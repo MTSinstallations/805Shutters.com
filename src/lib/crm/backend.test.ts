@@ -2270,7 +2270,9 @@ function calendarCancelRecorder(opts: { event: CrmCalendarEvent; job?: CrmJob | 
       rpcCalls.push({ name, args });
       if(name === "booking_schedule_snapshot") return {data:{revision:"1",events:[opts.event],slots:[],protectedIds:[],bufferExceptions:[]},error:null};
       if (name === "booking_admin_create") {
-        return { data: { ...opts.event, ...(args.p_event as object) }, error: null };
+        const record = args.p_event as CrmCalendarEvent;
+        return { data: { ...opts.event, ...record, notifications_status: "sending", notify_staff: true,
+          send_customer_confirmation: record.meta?.sendCustomerConfirmation === true }, error: null };
       }
       if (name === "booking_admin_cancel") {
         const payload = { id: args.p_event_id, meta: args.p_meta, status: "canceled" };
@@ -2347,6 +2349,27 @@ describe("rescheduleCrmCalendarEvent admin override", () => {
         expect(sendAppointmentConfirmation).not.toHaveBeenCalled();
       }
     } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("keeps staff routing independent when the UI confirmation checkbox is off", async () => {
+    vi.stubEnv("JESSICA_805_APPOINTMENT_SMS_NUMBER", "8055550102");
+    vi.stubEnv("MIKE_805_APPOINTMENT_SMS_NUMBER", "8055550103");
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "test");
+    vi.stubEnv("TWILIO_FROM_PHONE", "+18055501000");
+    const send = vi.fn(async () => Response.json({ sid: "SMtest", status: "queued" }));
+    vi.stubGlobal("fetch", send);
+    try {
+      const { supabase, updates } = calendarCancelRecorder({ event });
+      const saved = await createCrmCalendarEvent(supabase, { ...event, send_customer_confirmation: false }, actor);
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(saved.customerConfirmation.sent).toBe(false);
+      expect(saved.staffNotification.sent).toBe(true);
+      expect(updates.at(-1)?.payload.notifications_status).toBe("skipped");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("links a return visit without reopening or rescheduling the existing job", async () => {

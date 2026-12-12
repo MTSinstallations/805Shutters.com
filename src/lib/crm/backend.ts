@@ -51,8 +51,7 @@ import { CrmAuthError } from "@/lib/crm/auth";
 import { maybeSendCustomerCloseoutForQuote } from "@/lib/crm/customer-closeout";
 import { hydrateLeadSource, isMissingLeadSourceColumnError, withLeadSourceMeta } from "@/lib/lead-source";
 import { isMikePaymentAdminEmail } from "@/lib/crm/allowed-users";
-import { sendAppointmentConfirmation } from "@/lib/booking/confirmation-message";
-import { isBookingDeliveryEnabled } from "@/lib/booking/delivery-config";
+import { sendBookingNotifications } from "./booking-notifications";
 import { sendCalendarAssignmentSms } from "@/lib/crm/calendar-notifications";
 import { calendarQuoteStatus } from "@/lib/crm/calendar-event-sales";
 import { loadSentDeliveryQuoteIds } from "@/lib/crm/sent-quote-deliveries";
@@ -2714,7 +2713,11 @@ export async function createCrmCalendarEvent(
     end_at: endAt,
     location: optionalText(payload.location),
     notes: optionalText(payload.notes),
-    meta: { ...metadataWithActor(payload, actor, "createdBy"), ...(isReturnVisit ? { returnVisit: true, appointmentCustomer } : {}) }
+    meta: {
+      ...metadataWithActor(payload, actor, "createdBy"),
+      sendCustomerConfirmation: payload.send_customer_confirmation === true,
+      ...(isReturnVisit ? { returnVisit: true, appointmentCustomer } : {})
+    }
   };
 
   // Manual CRM entry is staff-authoritative, just like manual rescheduling.
@@ -2744,35 +2747,16 @@ export async function createCrmCalendarEvent(
     }
   }
 
-  // The calendar trigger queues booking_outbox. The booking worker writes Google.
-  const assignedSalespersonSms = await sendCalendarAssignmentSms({
-    assignedTo,
-    title,
-    startAt,
-    endAt,
-    location: optionalText(payload.location) || linkedJob?.address || null,
-    customerName: appointmentCustomer?.name || linkedJob?.customer_name || null,
-    phone: appointmentCustomer?.phone || linkedJob?.phone || null,
-    productInterest: appointmentCustomer?.productInterest || linkedJob?.product_interest || null
-  });
-
-  // Explicit form choice only; legacy callers and non-consultation events do
-  // not start sending customer messages. Failure must not undo a saved visit.
-  const customerConfirmation = payload.send_customer_confirmation === true
-    && eventType === "sales_consult" && record.status === "scheduled"
-    && startDate.getTime() > Date.now() && isBookingDeliveryEnabled()
-    ? await sendAppointmentConfirmation({
-        phone: appointmentCustomer?.phone || linkedJob?.phone,
-        startAt: startDate.toISOString(), assignedTo,
-        productInterest: appointmentCustomer?.productInterest || linkedJob?.product_interest || undefined,
-      }).catch(() => ({ sent: false, error: "Customer confirmation unavailable" }))
-    : { sent: false, skipped: "Customer confirmation not requested or unavailable" };
+  // booking_admin_create owns this insert. Google sync remains on booking_outbox.
+  const { staffNotification: assignedSalespersonSms, customerConfirmation, outcome } =
+    await sendBookingNotifications(supabase, data, { linkedJob });
+  const saved = { ...data, ...outcome };
 
   await recordCrmActivity(supabase, actor, {
     entityType: "calendar_event",
     entityId: data.id,
     action: "create",
-    after: data,
+    after: saved,
     metadata: {
       jobId: payload.job_id || null,
       assignedSalespersonSms,
@@ -2781,7 +2765,7 @@ export async function createCrmCalendarEvent(
     }
   });
 
-  return { ...data, customerConfirmation, staffNotification: assignedSalespersonSms } as CrmCalendarEvent & {
+  return { ...saved, customerConfirmation, staffNotification: assignedSalespersonSms } as CrmCalendarEvent & {
     customerConfirmation: typeof customerConfirmation;
     staffNotification: typeof assignedSalespersonSms;
   };
