@@ -38,8 +38,18 @@ describe("manufacturer-specific valance artwork", () => {
   });
 
   it('installs the selected crown even when the blind operating system lacks a drawing', () => {
-    const html = renderToStaticMarkup(createElement(ContractProductIllustration, {productType:'Wood Blinds', valanceArtId:'norman-designer-crown', size:'anatomy', options:['Lift System: Continuous Cord Loop', 'Control Side: Left']}));
+    const html = renderToStaticMarkup(createElement(ContractProductIllustration, {productType:'Wood Blinds', valanceArtId:'norman-designer-crown', size:'anatomy', options:['Lift System: Unknown system', 'Control Side: Left']}));
     expect(html).toContain('data-family-reference="true"');
+    expect(html).toContain('data-valance-artwork="norman-designer-crown"');
+    expect(html).toContain('data-valance-layout="below"');
+    expect(html).not.toContain('data-anatomy-anchor="wand"');
+    expect(html).not.toContain('<dialog');
+  });
+  it('installs the selected crown together with a left-hand continuous loop', () => {
+    const html = renderToStaticMarkup(createElement(ContractProductIllustration, {productType:'Wood Blinds', valanceArtId:'norman-designer-crown', size:'anatomy', options:['Lift System: Continuous Cord Loop', 'Control Side: Left']}));
+    expect(html).not.toContain('data-family-reference="true"');
+    expect(html).toContain('data-control-side="left"');
+    expect(html).toContain('data-anatomy-anchor="cord-loop"');
     expect(html).toContain('data-valance-artwork="norman-designer-crown"');
     expect(html).toContain('data-valance-layout="below"');
     expect(html).not.toContain('data-anatomy-anchor="wand"');

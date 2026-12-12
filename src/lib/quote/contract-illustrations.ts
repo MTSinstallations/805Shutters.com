@@ -33,6 +33,13 @@ export function contractIllustration(productType: string, options: readonly stri
   if (productType.trim().toLowerCase() === 'drapery' && (draperyStyleFromOptions(options) ||
     !options.some(o=>/^(?:stack:|stack option|smartdrape |stacking:|control type:|lift system:|operating system:)/i.test(o)))) {
     const style = draperyStyleFromOptions(options);
+    // Keep the selected heading while adding a specified operating mechanism.
+    if (style && options.some(o=>/^(?:control type|lift system|operating system):/i.test(o))) {
+      const mechanism = contractIllustration('Smart Drapes',options);
+      if (mechanism && (mechanism.loopSide || mechanism.wandSide || mechanism.remote)) {
+        return {...mechanism, src:draperySketch(style), mirror:false, alt:style.title + ' · ' + mechanism.alt};
+      }
+    }
     return style ? { src: draperySketch(style), alt: `${style.title} drapery — pencil style reference`, remote: false, mirror: false, referenceNote: 'Heading style reference; fabric, dimensions and hardware are specified in the selections.' } : null;
   }
   const product = contractProductFamily(productType);

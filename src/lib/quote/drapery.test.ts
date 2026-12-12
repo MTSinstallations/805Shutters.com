@@ -29,6 +29,10 @@ describe('manual drapery quote integration', () => {
     expect(illustration?.src).toBe(draperySketch(style));
     expect(existsSync(`public${draperySketch(style)}`)).toBe(true);
     expect(renderToStaticMarkup(createElement(ContractProductIllustration, {productType:"Drapery", options}))).toContain(draperySketch(style));
+    for (const side of ['left','right']) {
+      expect(contractIllustration('Drapery',[...options,'Control type: Continuous Loop','Control side: '+side]))
+        .toMatchObject({src:draperySketch(style),loopSide:side});
+    }
     const photo = draperyReferencePhoto(style);
     if (photo) expect(existsSync(`public${photo}`)).toBe(true);
     const customerDesign = describeDesign({product_id:'custom',program_id:'custom',fabric:'Custom pricing',details:{quote_v2_customer_configuration:customer}} as never);

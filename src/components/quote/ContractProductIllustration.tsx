@@ -81,7 +81,6 @@ export function ContractProductIllustration({ productType: savedProductType, opt
       {integratedValance ? <figcaption className={styles.rollerLabel}>{integratedValance.label}</figcaption> : null}
       {art?.referenceNote ? <figcaption className={styles.reference}><strong>Product reference</strong><span>{art.referenceNote}</span></figcaption> : null}
       {art?.operationReference ? <figcaption className={styles.operation}>
-        {opening && <img className={styles.opening} src="/images/contract-illustrations/controls-v1/window-opening.png" alt="" />}
         {art.panels ? <img src={art.operationReference.src} alt={art.operationReference.label} width={160} height={140} /> : null}
         <span>{art.operationReference.label}</span>
       </figcaption> : null}
