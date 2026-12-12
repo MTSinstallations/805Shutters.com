@@ -64,7 +64,7 @@ export function specialtyShutterSketch(productType: string, options: readonly st
   const tiltEntries = new Set(values('tilt','tilt type').map(value => /hidden|invisible/i.test(value) ? 'hidden' : /offset/i.test(value) ? 'offset' : /^standard$|standard tilt|front center|center ?tilt|tilt bar/i.test(value) ? 'center' : 'unknown'));
   if (tiltEntries.size > 1 || tiltEntries.has('unknown')) return null;
   const flag = (...keys: string[]) => {
-    const entries = new Set(values(...keys).map(value => /^(yes|true|1)$/i.test(value) ? true : /^(no|false|0|none)$/i.test(value) ? false : null));
+    const entries = new Set(values(...keys).map(value => (/^(yes|true|1)$/i.test(value) || (keys.includes('divider rail count') && /^[23]$/.test(value))) ? true : /^(no|false|0|none)$/i.test(value) ? false : null));
     return entries.has(null) || entries.size > 1 ? null : entries.has(true);
   };
   const inlineSplit = values('tilt','tilt type').some(value => /[,;]\s*split tilt\b/i.test(value));

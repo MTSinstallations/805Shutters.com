@@ -58,3 +58,15 @@
 
 .figure .controlPart { position:absolute; top:12%; height:68%; width:3.5%; object-fit:fill; mix-blend-mode:multiply; pointer-events:none; }
 .figure .controlPart[data-anatomy-anchor="cord-loop"] { width:5%; }
+
+/* The graphite sill makes the open bottom distinct from a top-down only shade.
+   The transparent space around each original differs by collection. */
+.figure [data-open-both-ends] { isolation:isolate; aspect-ratio:1; }
+.figure .opening { position:absolute; inset:0; width:100%; height:100%; }
+.figure [data-open-both-ends] .product { position:absolute; width:100%; height:100%; object-fit:fill; mix-blend-mode:multiply; transform-origin:top center; transform:translateY(1%) scale(.97,.82); }
+.figure [data-open-both-ends="honeycomb"] .product { transform:translate(-1.6%,3%) scale(1.15,.82); }
+.figure [data-open-both-ends="woven"] .product { transform:translateY(0) scale(1.04,.81); }
+.figure [data-open-both-ends] .loopLeft { left:11.6%; top:9%; }
+.figure [data-open-both-ends] .loopRight { right:11.6%; top:9%; }
+.figure [data-open-both-ends] .pullTab { top:67% !important; }
+.figure [data-open-both-ends="honeycomb"] .pullTab { display:none; } /* drawn on the rail */

@@ -54,7 +54,7 @@ describe("approved C contract illustrations", () => {
     ["Faux Wood Blinds", ["Control Side: Left", "Lotus Blind Count: 3"]],
     ["Roller Shades", ["Lift System: Cordless", "Operating System: Motorized"]],
     ["Roller Shades", ["Lift System: Cordless", "Shade Type: Dual Rollers"]],
-    ["Honeycomb Shades", ["Lift System: Cord Loop TDBU", "Chain Location: Left"]],
+    ["Honeycomb Shades", ["Lift System: Cord Loop TDBU", "Chain Location: Left", "Control side: Right"]],
     ["Honeycomb Shades", ["Lift System: Cord Loop TD", "Chain Location: Left", "Control side: Right"]],
     ["Unknown product", ["Lift System: Cordless"]],
   ] as const)("does not invent artwork for %s with %j", (product, options) => {
@@ -115,6 +115,15 @@ describe("approved C contract illustrations", () => {
     expect(existsSync(`public${art?.src}`)).toBe(true);
   });
 
+  it.each(["Left","Right"])("composes recorded TDBU with a %s cord, even if the supplier repeats the application",side=>{
+    for(const options of [["Lift System: Cord Loop TDBU"],["Lift System: Continuous Loop","Shade Type: Top Down Bottom Up","Shade Type: Top Down Bottom Up"]]){
+      const html=renderToStaticMarkup(createElement(ContractProductIllustration,{productType:"Honeycomb Shades",options:[...options,"Chain Location: "+side]}));
+      expect(html).toContain('data-open-both-ends="honeycomb"');
+      expect(html).toContain('data-control-side="'+side.toLowerCase()+'"');
+      expect(html).toContain('window-opening.png');
+      expect(html).toContain('honeycomb-tdbu.webp');
+    }
+  });
   it("keeps TDBU specialty and conflicting operations out of the standard illustration", () => {
     expect(contractIllustration("Honeycomb Shades", ["Lift System: Motorized TDBU", "Application: Skylight"])).toBeNull();
     expect(contractIllustration("Honeycomb Shades", ["Lift System: Cordless TDBU", "Operating System: Motorized"])).toBeNull();

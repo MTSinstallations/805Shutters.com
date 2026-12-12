@@ -147,7 +147,9 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
     <g transform={`translate(0 ${angleRise}) matrix(1 -.045 0 1 0 0)`} filter={`url(#${id}-soft-shadow)`}>
     {parts.map((p,index)=>{
       const start=p.horizontalStart??p.y+10, end=p.y+p.h-11;
-      const mid=geometry?.dividerHeightFraction&&sketch.divider?p.y+p.h*(1-geometry.dividerHeightFraction):(start+end)/2;
+      const rails=sketch.divider?(geometry?.railFractions??[geometry?.dividerHeightFraction??.5]).map(f=>p.y+p.h*(1-f)):[];
+      const splits=sketch.split?(geometry?.splitFractions??[.5]).map(f=>p.y+p.h*(1-f)):[];
+      const breaks=[...new Set([...rails,...splits])].filter(y=>y>start&&y<end).sort((a,b)=>a-b);
       // No meeting stiles are invented when the panel layout was never saved.
       const count=parts.length>1?(index===1&&totalPanels>=3?totalPanels-2:1):totalPanels||1, panelW=(p.w-20)/count;
       const firstPanel=parts.length===1||index===0?0:index===1?1:totalPanels-1;
@@ -170,7 +172,7 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
           <g clipPath={`url(#${id}-inner-${index})`}>
           <defs><clipPath id={`${id}-inner-${index}`}><path d={p.path} transform={innerTransform}/></clipPath></defs>
           {!fixed&&rows.map((y,n)=>{
-            const lower=sketch.split&&y>mid, bladeH=pitch*(lower?.92:.4);
+            const lower=splits.filter(cut=>y>cut).length%2===1, bladeH=pitch*(lower?.92:.4);
             return <g key={n} data-louver-section={lower?'lower-more-closed':'upper-open'} data-louver-close-direction="up" data-horizontal-arch-crown={sketch.code==='YS64'&&index===1&&y<start||undefined}>
               <svg x={p.x+9} y={y-bladeH/2} width={p.w-18} height={bladeH} viewBox="18 235 2135 265" preserveAspectRatio="none" overflow="hidden"><use href={`#${id}-pencil-louver`}/></svg>
             </g>;
@@ -192,11 +194,11 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
           {!fixed&&Array.from({length:count},(_,n)=>{
             if(!sketch.tilt||sketch.tilt==='hidden')return null;
             const x=p.x+10+(n+(sketch.tilt==='offset'?.18:.5))*panelW;
-            const segments=sketch.split||sketch.divider?[[start+12,mid-7],[mid+8,end-8]]:[[start+12,end-8]];
+            const segments=[...breaks,end].map((finish,i)=>[i?breaks[i-1]+8:start+12,finish-7]);
             if(sketch.code==='YS64'&&index===1)segments.unshift([p.y+18,start-18]);
             return <g key={n} clipPath={`url(#${id}-inner-${index})`}>{segments.map(([a,b],j)=><rect key={j} data-front-tilt-rod={sketch.tilt} data-tilt-section={j} x={x-2} y={a} width={4} height={Math.max(0,b-a)} rx="1.6" fill={`url(#${id}-rod)`} stroke="#87857e" strokeWidth=".5"/>)}</g>;
           })}
-          {!fixed&&sketch.divider&&<rect data-divider-rail="true" x={p.x+8} y={mid-6} width={p.w-16} height={12} fill={`url(#${id}-grain)`} stroke="#77746b" strokeWidth=".9"/>}
+          {!fixed&&rails.map((mid,i)=><rect key={i} data-divider-rail="true" x={p.x+8} y={mid-6} width={p.w-16} height={12} fill={`url(#${id}-grain)`} stroke="#77746b" strokeWidth=".9"/>)}
           {sketch.curvedTilt==='rear'&&sketch.code==='YS05'&&<path data-rear-tilt-reference="true" d={`M${p.x+p.w/2} ${p.y+p.h*.1}V${p.y+p.h*.33}`} stroke="#77746b" strokeWidth="2" strokeDasharray="3 3"/>}
           {sketch.fixedTop&&<path data-fixed-top-louver="true" d={`M${p.x+10} ${p.y+27}h${p.w-20}`} stroke="#57544c" strokeWidth="3"/>}
           </g>

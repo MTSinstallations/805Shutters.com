@@ -31,11 +31,13 @@ export function shutterIllustration(fields: readonly string[][]) {
   const inlineSplit = values("tilt", "tilt type").some(value => /[,;]\s*split tilt\b/i.test(value));
   const splits = booleans([...values("split tilt"), ...(inlineSplit ? ["yes"] : [])].map((value) => value.toLowerCase()));
   // Onyx stores an unselected divider rail as "Standard".
-  const rails = booleans(values("divider rail", "divider rail count").map((value) => value.toLowerCase()), /^(?:no|false|0|none|standard)$/);
+  const railCounts = [...new Set(values("divider rail count").map(Number))];
+  if (railCounts.length>1 || railCounts.some(n=>!Number.isInteger(n)||n<0||n>3)) return null;
+  const rails = booleans(values("divider rail", "divider rail count").map((value) => /^[23]$/.test(value) ? "yes" : value.toLowerCase()), /^(?:no|false|0|none|standard)$/);
   if (splits.has(null) || rails.has(null) || splits.size > 1 || rails.size > 1) return null;
   const split = splits.has(true);
   const divider = rails.has(true);
   const variant = split && divider ? "split-divider" : split ? "split" : divider ? "divider" : "plain";
   const details = [panels === 1 ? "1 panel" : `${panels} panels`, layout, tilt === "hidden" ? "Hidden tilt" : "Center tilt bar", ...(split ? ["Split tilt: upper louvers open, lower louvers closed"] : []), ...(divider ? ["Divider rail"] : [])];
-  return { asset: `shutter-${tilt}-${variant}`, panels, layout, detail: details.join(" · ") };
+  return { ...(railCounts[0]>1 ? {railCount:railCounts[0]}:{}), asset: `shutter-${tilt}-${variant}`, panels, layout, detail: details.join(" · ") };
 }

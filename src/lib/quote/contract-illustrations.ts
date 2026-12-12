@@ -21,6 +21,7 @@ export type ContractIllustration = {
   bothWands?: boolean;
   beaded?: boolean;
   panels?: number;
+  railCount?: number;
   shutterLayout?: string;
   operationReference?: { src: string; label: string };
 };
@@ -30,7 +31,7 @@ const normalize = (value: string) => value.replace(/([a-z])([A-Z])/g, "$1 $2").t
 /** Consume the same labeled specifications printed alongside the drawing. */
 export function contractIllustration(productType: string, options: readonly string[] = []): ContractIllustration | null {
   if (productType.trim().toLowerCase() === 'drapery' && (draperyStyleFromOptions(options) ||
-    !options.some(o=>/^(?:stack option|smartdrape |stacking:|control type:|lift system:|operating system:)/i.test(o)))) {
+    !options.some(o=>/^(?:stack:|stack option|smartdrape |stacking:|control type:|lift system:|operating system:)/i.test(o)))) {
     const style = draperyStyleFromOptions(options);
     return style ? { src: draperySketch(style), alt: `${style.title} drapery — pencil style reference`, remote: false, mirror: false, referenceNote: 'Heading style reference; fabric, dimensions and hardware are specified in the selections.' } : null;
   }
@@ -78,7 +79,7 @@ export function contractIllustration(productType: string, options: readonly stri
     if (/specialty|arch|french door|exterior|patio|zip.?screen|cable.guided/i.test(productType)) return null;
   }
   if (values("specialty shape").some((value) => value && !["none", "rectangle", "rectangular"].includes(value))) return null;
-  const special = values("application", "shade type", "shutter type", "honeycomb application", "roller application", "specialty shape").join(" ");
+  const special = [...new Set(values("application", "shade type", "shutter type", "honeycomb application", "roller application", "specialty shape"))].join(" ");
   // Separate the assembly from its control. A combined supplier choice and
   // its shorter customer-facing control can both appear on the same quote.
   if (product === "honeycomb") {
@@ -125,17 +126,19 @@ export function contractIllustration(productType: string, options: readonly stri
   // even when its exact drawing identity is missing or contradictory.
   if (product === "shutters" && (/\barch\b|\barches\b|\braked?\b|\btrapezoid\b|\bcircle\b|\boval\b|\bsunburst\b/.test(special)
     || values("shape").some(value => /\bsunburst\b/.test(value)))) return null;
-  const tdbuPattern = /\btdbu\b|top down[ /]*bottom up/;
+  const tdbuPattern = /\btdbu\b|top ?down[ /]*bottom ?up/;
   const tdbu = ["honeycomb", "woven", "roman"].includes(product) && tdbuPattern.test(special + " " + savedOperations.join(" "));
   const operationValues = [...new Set(savedOperations)].map((value) => {
     if (!tdbu) return value;
     // The legacy Top Down-Bottom Up selection denotes the cordless system.
-    if (value === "top down bottom up" || value === "top down/bottom up") return "cordless";
+    if (tdbuPattern.test(value) && !value.replace(tdbuPattern, "").trim()) {
+      return savedOperations.some(v=>v!==value && v.replace(tdbuPattern,"").trim()) ? "" : "cordless";
+    }
     return sketchControlName(value.replace(tdbuPattern, "").trim());
-  });
+  }).filter(Boolean);
   const operation = operationValues.join(" ");
   const track = product === "shutters" ? shutterOperationReference(fields) : null;
-  const specialConfiguration = (tdbu ? special.replace(tdbuPattern, "") : special).replace(track ? /tracked/g : /$^/, "");
+  const specialConfiguration = (tdbu ? special.replace(new RegExp(tdbuPattern.source,"g"), "") : special).replace(track ? /tracked/g : /$^/, "");
   // These need their own approved drawings, rather than an ordinary rectangular shade.
   if (/specialty|arched|arch top|skylight|vertical|day.*night|top.*down|\btdbu\b|\btd\b|coupled|dual|common valance|french door|tracked|lightguard|light guard/.test(specialConfiguration + " " + operation)) return null;
   if (values("faux blind count", "lotus blind count", "blind count").some((count) => Number(count) > 1)) return null;
@@ -158,11 +161,11 @@ export function contractIllustration(productType: string, options: readonly stri
   if (operationValues.some(value => !motorSystem.test(value) && !cordlessSystem.test(value) &&
       !["cord loop", "motor wand", "wand", "manual"].includes(value))) return null;
   if ([motorized,loop,cordless,wand && !(horizontalBlind && cordless && !motorWand)].filter(Boolean).length > 1) return null;
-  if (tdbu && (operationValues.length > 0 && !motorized && !cordless || loop)) return null;
+  if (tdbu && operationValues.length > 0 && !motorized && !cordless && !loop && !wand) return null;
   if (product === "shutters") {
     if (operation) return null;
     const shutter = shutterIllustration(fields);
-    return shutter ? { src: `${CONTRACT_ART_ROOT}/${shutter.asset}.webp`, alt: `${productType} · ${shutter.detail} — pencil illustration`, remote: false, mirror: false, panels: shutter.panels, shutterLayout: shutter.layout, ...(track ? { operationReference: track } : {}) } : track ? { src: track.src, alt: `${track.label} — pencil illustration`, remote: false, mirror: false, operationReference: track } : null;
+    return shutter ? { src: `${CONTRACT_ART_ROOT}/${shutter.asset}.webp`, alt: `${productType} · ${shutter.detail} — pencil illustration`, remote: false, mirror: false, panels: shutter.panels, railCount:shutter.railCount, shutterLayout: shutter.layout, ...(track ? { operationReference: track } : {}) } : track ? { src: track.src, alt: `${track.label} — pencil illustration`, remote: false, mirror: false, operationReference: track } : null;
   }
   let asset = tdbu ? "honeycomb-tdbu" : product === "roller" ? "roller-open-roll" : product;
   let mirror = false;
@@ -178,7 +181,7 @@ export function contractIllustration(productType: string, options: readonly stri
   const controls = "/images/contract-illustrations/controls-v1/";
   const zebra = product === "sheer" && (/zebra/i.test(productType) || values("sundance zebra control").length > 0);
   const reverse = product === "roller" && values("roll type", "fabric roll", "roll direction", "sundance shade roll").some(v=>/^reverse( roll)?$/.test(v));
-  let src = reverse ? controls + "roller-reverse.webp" : zebra ? controls + "zebra.webp" : tdbu && product !== "honeycomb" ? controls + product + "-tdbu.webp"
+  let src = tdbu && product === "honeycomb" ? CONTRACT_ART_ROOT + "/honeycomb-tdbu.webp" : reverse ? controls + "roller-reverse.webp" : zebra ? controls + "zebra.webp" : tdbu && product !== "honeycomb" ? controls + product + "-tdbu.webp"
     : "/images/contract-illustrations/" + OFFICIAL_CATEGORY_SKETCHES[product as keyof typeof OFFICIAL_CATEGORY_SKETCHES];
   if (product === "vertical" || product === "smart-drapes") {
     const stack = stackDrawing(product === "vertical" ? "vertical" : "drape", stacks);
@@ -194,6 +197,11 @@ export function contractIllustration(productType: string, options: readonly stri
       return {src, mirror, remote:false, wandSide:"left", bothWands:true, alt:"Center stack with a wand on each side"};
     if (!wand && !loop && !motorized && side === undefined) return {src, mirror, alt: productType + (stack ? " · " + stack.position + " stack" : ""), remote:false};
   }
+  if (horizontalBlind && (loop || motorized)) {
+    if (loop && side === null) return null;
+    return {src, mirror:false, remote:motorized, alt:productType + (loop ? " · continuous cord loop" : " · Motorized"),
+      ...(loop ? {loopSide:side ?? "right", beaded:beadedChain, ...(!side ? {referenceNote:illustrativeLoopNote}:{})} : {})};
+  }
   if (motorWand || (wand && !horizontalBlind) || (["vertical","smart-drapes","vinyl","fabric-blind"].includes(product) && sideValues.length && !loop && !motorized)) {
     const position = motorWand ? recordedSide([...sideValues, ...values("motor position", "motor side")]) : side;
     if (position === null) return null;
@@ -201,7 +209,7 @@ export function contractIllustration(productType: string, options: readonly stri
       alt: productType + (motorWand ? " · Motorized wand" : " · Wand") + (position ? " · " + position : ""),
       ...(position ? {} : {referenceNote:"Wand shown on the right for illustration. Control side was not recorded."})};
   }
-  if (loop && (reverse || beadedChain || ["roman","sheer","woven","smart-drapes","vertical"].includes(product))) {
+  if (loop && (tdbu || reverse || beadedChain || ["roman","sheer","woven","smart-drapes","vertical"].includes(product))) {
     if (side === null) return null;
     const beaded = beadedChain;
     return {src, mirror, remote:false, loopSide:side ?? "right", beaded,

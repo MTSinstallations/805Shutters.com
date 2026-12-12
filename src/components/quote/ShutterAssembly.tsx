@@ -1,11 +1,12 @@
+import { panelSections, ShutterPanelSections } from './ShutterPanelSections';
 import type { ShutterFrameProfile } from '@/lib/quote/shutter-frame-profiles';
 import { useId } from "react";
 import type { ShutterIllustrationGeometry } from "@/lib/quote/shutter-illustration-geometry";
 import styles from "./ContractProductIllustration.module.css";
 
 /** One opening: align the original pencil panels, frame them, then angle the whole unit. */
-export function ShutterAssembly({ src, alt, panels, layout, geometry, frameProfile }: {
-  src: string; alt: string; panels: number; layout: string; geometry?: ShutterIllustrationGeometry; frameProfile?: ShutterFrameProfile | null;
+export function ShutterAssembly({ src, alt, panels, layout, railCount, geometry, frameProfile }: {
+  src: string; alt: string; panels: number; layout: string; railCount?:number; geometry?: ShutterIllustrationGeometry; frameProfile?: ShutterFrameProfile | null;
 }) {
   const grainId = `shutter-grain-${useId().replace(/:/g, "")}`;
   const panelHeight = 320;
@@ -26,6 +27,9 @@ export function ShutterAssembly({ src, alt, panels, layout, geometry, frameProfi
     return { token, index, x };
   });
   const width = cursor + frame;
+  const configured = !!(geometry || railCount);
+  const firstRail = panelSections(src,geometry,0,railCount).rails[0];
+  const blade = grainId+'-blade';
   const rise = width * 0.045;
   const hingePositions = [...new Set(pieces.flatMap(({ token, x }) => token === "L" ? [x] : token === "R" ? [x + panelWidth] : []))];
   return <svg className={styles.shutterAssembly} width={width + 15} height={height + rise + 8} style={{aspectRatio: `${width + 15} / ${height + rise + 8}`}}
@@ -34,6 +38,7 @@ export function ShutterAssembly({ src, alt, panels, layout, geometry, frameProfi
     data-selected-frame={frameProfile?.id} data-frame-face={bullnose ? "bullnose-z" : undefined}
     data-panel-count={panels} data-shutter-layout={layout} data-opening-aspect-ratio={width / height}>
     <defs>
+      {configured && <image id={blade} href="/images/contract-illustrations/specialty-v1/louver-up.webp" width="2167" height="726"/>}
       <pattern id={grainId} width="19" height="11" patternUnits="userSpaceOnUse">
         <rect width="19" height="11" fill="#e9e8e5" />
         <path d="M0 2L19 1M2 5L16 4M0 9L13 8M9 11L19 10" stroke="#b5b3ae" strokeWidth=".35" opacity=".55" />
@@ -49,7 +54,11 @@ export function ShutterAssembly({ src, alt, panels, layout, geometry, frameProfi
       <path d={`M0 0l${frame} ${frame}M${width} 0l-${frame} ${frame}M0 ${height}l${frame} -${frame}M${width} ${height}l-${frame} -${frame}`} stroke="#999791" strokeWidth=".7" />
       {pieces.map(({ token, index, x }) => token === "T"
         ? <rect key={index} data-shutter-post="true" x={x} y={frame} width={postWidth} height={panelHeight} fill={`url(#${grainId})`} stroke="#8d8b85" strokeWidth=".7" />
-        : <image key={index} data-shutter-panel={token} href={src} x={x} y={frame} width={panelWidth} height={panelHeight} preserveAspectRatio="none" />)}
+        : <g key={index} data-shutter-panel={token} transform={`translate(${x} ${frame})`}>
+          <image href={src} width={panelWidth} height={panelHeight} preserveAspectRatio="none" />
+          {configured && <ShutterPanelSections src={src} geometry={geometry} panel={pieces.slice(0,index).filter(p=>p.token!=="T").length}
+            railCount={railCount} width={panelWidth} height={panelHeight} frame={frame} blade={blade} grain={grainId} />}
+        </g>)}
       {(['left', 'right'] as const).map(side => {
         const selectedPanels = pieces.filter(piece => piece.token !== 'T');
         const panel = selectedPanels[side === 'left' ? 0 : selectedPanels.length - 1];
@@ -72,7 +81,7 @@ export function ShutterAssembly({ src, alt, panels, layout, geometry, frameProfi
           <rect key={`${name}-${side}`} data-shutter-target={`${name}-${side}`} x={tx} y={ty} width={tw} height={th} fill="transparent" pointerEvents="none" aria-hidden="true" />);
       })}
       {src.includes('shutter-center-') && <rect data-shutter-target="tilt-detail" x={frame + panelWidth * .48} y={frame + panelHeight * .22} width={panelWidth * .04} height={panelHeight * .08} fill="transparent" pointerEvents="none" aria-hidden="true" />}
-      {src.includes('divider') && <rect data-shutter-target="divider-detail" x={frame + panelWidth * .2} y={frame + panelHeight * .49} width={panelWidth * .6} height={panelHeight * .02} fill="transparent" pointerEvents="none" aria-hidden="true" />}
+      {firstRail != null && <rect data-shutter-target="divider-detail" x={frame + panelWidth * .2} y={height * (1-firstRail)-3} width={panelWidth * .6} height={panelHeight * .02} fill="transparent" pointerEvents="none" aria-hidden="true" />}
       <rect x={frame} y={frame} width={width - 2 * frame} height={panelHeight} fill="none" stroke="#777570" strokeWidth="1" />
       {hingePositions.flatMap(x => [62, height - 62].map(y =>
         <g key={`${x}-${y}`} data-shutter-hinge={x}>

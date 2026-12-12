@@ -237,3 +237,20 @@ describe('imported contract panel counts', () => {
     expect(contractIllustration('Shutters', ['Panel count: 1', 'Configuration: L', 'Tilt: hidden, SPLIT TILT', 'Split tilt: No'])).toBeNull();
   });
 });
+
+it('draws independently positioned sections in CRM, compact customer and print assemblies',async()=>{
+  const {shutterIllustrationGeometry}=await import('./shutter-illustration-geometry');
+  for(const size of ['compact','anatomy'] as const) for(const split of ['Yes','No'])for(const rail of ['Yes','No']){
+    const options=['Tilt: Standard','Panel configuration: LRTLR','Split tilt: '+split,'Divider rail: '+rail];
+    if (split==='Yes') options.push('Split tilt height: 42');
+    if (rail==='Yes') options.push('Divider-rail count: 2','Divider-rail positions: 18", 32"');
+    const geometry=shutterIllustrationGeometry(96,60,options);
+    const html=renderToStaticMarkup(createElement(ContractProductIllustration,{size,productType:'Shutters',options,illustrationGeometry:geometry}));
+    expect(html.match(/data-shutter-panel=/g)).toHaveLength(4);
+    expect(html.match(/data-shutter-post=/g)).toHaveLength(1);
+    expect(html.includes('lower-more-closed')).toBe(split==='Yes');
+    expect(html.match(/data-divider-rail=/g)??[]).toHaveLength(rail==='Yes'?8:0);
+    if(rail==='Yes')expect(html).toContain('data-rail-fraction="0.3"');
+    if(split==='Yes')expect(geometry?.splitFractions).toEqual([.7]);
+  }
+});

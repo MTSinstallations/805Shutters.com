@@ -273,6 +273,12 @@ export const V2_CUSTOMER_CONFIGURATION_FIELDS = [
   ["honeycomb_panel_net_widths", "Panel net widths"],
   ["honeycomb_panel_net_heights", "Panel net heights"],
   ["stacking_configuration", "Stacking"],
+  ["sundance_shade_panel_count", "Panel count"],
+  ["chain_type", "Chain type"],
+  ["roll_type", "Roll direction"],
+  ["sundance_sheerview_cord_option", "Cord option"],
+  ["sundance_shade_roll", "Roll direction"],
+  ["sundance_shade_chain", "Operating chain finish"],
   ["vertical_stacking", "Stacking"],
   ["honeycomb_side_mount_kit", "Side mount support kit"],
   ["honeycomb_extra_charging_kits", "Extra Charging Kits for This Line"],
@@ -384,6 +390,8 @@ export const V2_CUSTOMER_CONFIGURATION_FIELDS = [
   ["louver_size_inches", "Louver size"],
   ["tilt_type", "Tilt"],
   ["split_tilt", "Split tilt"],
+  ["split_tilt_location", "Split tilt location"],
+  ["split_tilt_height", "Split tilt height"],
   ["divider_rail_location", "Divider rail location"],
   ["divider_rail_height", "Divider rail height"],
   ["offset_tilt_distance_inches", "Offset tilt distance"],
@@ -505,12 +513,30 @@ export function customerConfigurationFromSelection(
     }
     selections[key] = safe;
   }
+  // Retain the selected operating details when the configurator uses supplier
+  // keys. Never copy the supplier record or default an absent side.
+  const aliases: Partial<Record<V2CustomerConfigurationKey, string[]>> = {
+    control_type: ["control_system", "sundance_cellular_system", "sundance_shade_control",
+      "sundance_sheerview_control", "sundance_walden_control", "sundance_portfolio_control", "sundance_zebra_control"],
+    control_side: ["sundance_shade_wand", "sundance_shade_control_side", "sundance_blind_wand", "stock_vertical_wand_side", "wand_side"],
+    draw_direction: ["sundance_vertical_draw", "stock_vertical_draw_side"],
+    stacking_configuration: ["sundance_shade_stack", "stack_option", "sundance_cellular_stack", "lotus_vertical_stack"],
+    specialty_shape: ["sundance_cellular_shape"],
+    motor_position: ["sundance_track_motor_position"],
+  };
+  for (const [key, keys] of Object.entries(aliases)) {
+    const field = key as V2CustomerConfigurationKey;
+    if (selections[field] != null && selections[field] !== "") continue;
+    const values = new Set(keys.map(k=>source[k]).filter((v): v is string=>typeof v==="string" && !!v.trim()));
+    const [value] = values;
+    if (values.size === 1 && sanitizedValue(key, value) !== undefined) selections[field] = value;
+  }
   // Some shutter choices live only in the typed factory record. Copy their
   // customer meaning into existing public fields, never the record/geometry.
   const shutterFields: Record<string, V2CustomerConfigurationKey> = {
     "Shutter type": "shutter_type", "Specialty shape": "specialty_shape", "Frame": "frame_type",
     "Panel configuration": "panel_configuration", "Motor": "motor_type", "Divider rail": "divider_rail",
-    "Divider rail location": "divider_rail_location",
+    "Divider rail location": "divider_rail_location", "Split tilt location":"split_tilt_location",
     "Track system": "track_system", "French-door cutout type": "french_door_cutout_type",
     "Arch style": "arch_style", "Curved section tilt": "curved_section_tilt", "Top louver": "top_louver",
     "Top shape": "top_shape", "Handle side": "handle_side", "Quarter arch side": "quarter_arch_side", "Split tilt": "split_tilt",
@@ -610,6 +636,7 @@ export function v2CustomerConfigurationOptions(
       if (selected == null && ["specialty_shape","arch_style","curved_section_tilt","top_louver","top_shape","french_door_cutout","french_door_cutout_type","handle_side","quarter_arch_side"].includes(key)) return [];
       if (key === "temporary_shade") return selected === true ? ["Complementary temporary paper shade: Free"] : [];
       if (key === "order_type" && /^onyx$/i.test(configuration.manufacturerId)) return [`Shutter type: ${displayValue(key, selected)}`];
+      if (["split_tilt_height","split_tilt_location","sundance_shade_panel_count", "chain_type", "roll_type", "sundance_shade_roll", "sundance_sheerview_cord_option", "sundance_shade_chain"].includes(key) && (selected == null || selected === "")) return [];
       if ((key === "control_side" || key === "chain_location") && (selected === null || selected === "")) return [];
       return [`${LABELS.get(key) ?? fallbackLabel}: ${displayValue(key, selected)}`];
     }),

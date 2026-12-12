@@ -7,6 +7,9 @@ export type ShutterIllustrationGeometry = {
   leftLegHeightFraction?: number;
   rightLegHeightFraction?: number;
   dividerHeightFraction?: number;
+  railFractions?: number[];
+  splitFractions?: number[];
+  panels?: { rails?:number[]; splits?:number[] }[];
 };
 
 export function sketchInches(value: string): number | null {
@@ -22,13 +25,45 @@ export function shutterIllustrationGeometry(width: number | null | undefined, he
   if (typeof width !== 'number' || typeof height !== 'number' || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
   const fields = new Map(options.map(option => {
     const colon = option.indexOf(':');
-    return [option.slice(0, colon).trim().toLowerCase(), option.slice(colon+1).trim()];
+    return [option.slice(0, colon).trim().toLowerCase().replace(/[-_]/g,' '), option.slice(colon+1).trim()];
   }));
   const fraction = (label: string) => {
     const inches = sketchInches(fields.get(label) ?? '');
     return inches && inches <= height ? inches/height : undefined;
   };
+  const positions = (...keys:string[]) => [...new Set(keys.flatMap(key => (fields.get(key) || '').split(/[,;]/)
+    .map(sketchInches).flatMap(v=>v && v < height ? [v/height]:[])))];
+  const railFractions = positions('divider rail positions', 'divider rail positions inches');
+  const count = Number(fields.get('divider rail count'));
+  if (!railFractions.length && (count===2 || count===3) && /^center|factory[ _]even$/i.test(fields.get('divider rail location')??'')) {
+    for (let i=1; i<=count; i++) railFractions.push(i/(count+1));
+  }
+  const splitFractions = positions('split tilt height','split tilt location','split tilt positions');
+  const panels:NonNullable<ShutterIllustrationGeometry['panels']> = [];
+  for (const [field,description] of fields) {
+    if (!['divider rail location','split tilt location'].includes(field)) continue;
+    for(const match of description.matchAll(/Panel (\d+), (rail|split) \d+: ([\d . /]+)["″]/gi)){
+      const index=Number(match[1])-1, value=sketchInches(match[3]);
+      if (index<0 || index>15 || !value || value>=height) continue;
+      const panel = panels[index] ??= {};
+      (panel[match[2].toLowerCase()==='rail'?'rails':'splits'] ??= []).push(value/height);
+    }
+  }
+  const layout=fields.get('panel configuration') ?? fields.get('panel config') ?? fields.get('configuration');
+  if (layout && /^[lrt ]+$/i.test(layout)) {
+    const count=layout.replace(/[^lr]/gi,'').length;
+    if (count<=16 && panels.length && count>=panels.length) {
+      for (let i=0;i<count;i++) {
+        const panel = panels[i] ??= {};
+        if (fields.get('divider rail location')?.includes('Panel ') && !panel.rails) panel.rails=[];
+        if (fields.get('split tilt location')?.includes('Panel ') && !panel.splits) panel.splits=[];
+      }
+    }
+  }
   return {aspectRatio: width/height,
+    ...(railFractions.length ? {railFractions}:{}),
+    ...(splitFractions.length ? {splitFractions}:{}),
+    ...(panels.length ? {panels}:{}),
     ...(fraction('louver size') ? {louverPitchFraction: fraction('louver size')} : {}),
     ...(fraction('leg height') ? {legHeightFraction: fraction('leg height')} : {}),
     ...(fraction('left leg height') ? {leftLegHeightFraction: fraction('left leg height')} : {}),

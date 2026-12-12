@@ -2,7 +2,7 @@ import { customerShutterDetails } from '@/lib/crm/customer-shutter-details';
 import { NORMAN_SHUTTER_PANEL_RECORD, type NormanShutterPanelRecord } from './norman-shutter-panels';
 
 const visualFields = {
- 'Shutter type':'shutter_type', 'Divider rail':'divider_rail', 'Divider rail location':'divider_rail_location', 'Split tilt':'split_tilt',
+ 'Shutter type':'shutter_type', 'Divider rail':'divider_rail', 'Divider rail location':'divider_rail_location', 'Split tilt':'split_tilt', 'Split tilt location':'split_tilt_location',
  'Specialty shape':'specialty_shape', 'Arch style':'arch_style', 'Curved section tilt':'curved_section_tilt',
  'Top louver':'top_louver', 'Top shape':'top_shape', 'French-door cutout type':'french_door_cutout_type',
  'Handle side':'handle_side', 'Quarter arch side':'quarter_arch_side',

@@ -32,3 +32,8 @@ describe('measured specialty shutter proportions', () => {
     expect(shutterIllustrationGeometry(70,45,['Louver size: 3 1/2"','Divider rail height: 20"','Left leg height: 25"'])).toEqual({aspectRatio:70/45,louverPitchFraction:3.5/45,dividerHeightFraction:20/45,leftLegHeightFraction:25/45});
   });
 });
+
+it('keeps the recorded split and rail on the matching panel only',()=>{
+ const result=shutterIllustrationGeometry(84,80,['Panel configuration: LTR','Divider rail location: Panel 1, rail 1: 32 5/8" to rail center (window measurement)','Split tilt location: Panel 2, split 1: 50"']);
+ expect(result?.panels).toEqual([{rails:[32.625/80],splits:[]},{rails:[],splits:[50/80]}]);
+});

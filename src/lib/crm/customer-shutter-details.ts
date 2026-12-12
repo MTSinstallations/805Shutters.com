@@ -28,6 +28,10 @@ export function customerShutterDetails(options: Record<string, unknown>): Array<
     });
   });
   if (record.panels.some(panel => panel.dividerDetails && (["equal", "custom"].includes(panel.dividerDetails.splitTiltMode ?? '') || panel.dividerDetails.splitTiltCentersInches.length > 0))) add("Split tilt", "Yes");
+  const splitPositions = record.panels.flatMap((panel,i) =>
+    (panel.dividerDetails?.splitTiltCentersInches ?? []).map((inches,j) =>
+      `Panel ${i+1}, split ${j+1}: ${formatInches(inches)}`));
+  if (splitPositions.length) add("Split tilt location",splitPositions.join("; "));
   if (specifiedRails.length) add("Divider rail location", specifiedRails.join("; "));
 
   if (record.application === "specialty" && record.specialty) {

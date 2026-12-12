@@ -6211,7 +6211,8 @@ function StandardDesignCard({
           </Tabs>
         )}
 
-        <QuoteSelectionSketch design={currentDesign} productType={lineItem.product_type} />
+        <QuoteSelectionSketch width={measurementToInches(lineItem.width_whole,lineItem.width_fraction)}
+          height={measurementToInches(lineItem.height_whole,lineItem.height_fraction)} design={currentDesign} productType={lineItem.product_type} />
 
         {showLabCatalogControls && !authoritativeV2 && (
           <QuoteLabCatalogControls

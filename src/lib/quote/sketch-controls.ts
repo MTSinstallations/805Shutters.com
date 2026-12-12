@@ -13,14 +13,16 @@ export const sketchSideFields = [
 
 export const illustrativeLoopNote = 'Continuous loop shown on the right for illustration. Control side was not recorded.';
 
-export function sketchControlName(value: string) {
+export function sketchControlName(value: string):string {
   const name = value.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_*-]/g, ' ').replace(/\s+/g, ' ').trim();
   if (name === 'woven cordless' || name === 'woven cordless tdbu') return name.replace('woven ', '');
+  if (name === 'simphony concerto tdbu') return 'motorized tdbu';
+  const combo = /^(.+?) (?:tdbu|top ?down[ /]*bottom ?up)$/.exec(name);
+  if (combo) return sketchControlName(combo[1]) + ' tdbu';
   if (name === 'topdownbottomup') return 'top down bottom up';
-  if (/^(?:continuous (?:loop|cord)|beaded chain|clutch and loop|spring assist clutch|3 to 1 clutch|(?:continuous )?(?:cord|chain) ?loop|ccl|smart ?release|auto ?release)$/.test(name)) return 'cord loop';
+  if (/^(?:continuous (?:loop|cord|chord loop)|beaded chain|clutch and loop|spring assist clutch|3 to 1 clutch|(?:continuous )?(?:cord|chain) ?loop|ccl|smart ?release|auto ?release)$/.test(name)) return 'cord loop';
   if (/^(?:quiet touch wand|pro wand|auto ?wand|wand motor|motorized wand|rechargeable motor with wand)$/.test(name)) return 'motor wand';
   if (/^(?:wand|wand tilt|cordless wand operation|safe wand)$/.test(name)) return 'wand';
-  if (name === 'simphony concerto tdbu') return 'motorized tdbu';
   if (/^(?:alpha|simphony)(?: motor)? (?:24v dc|(?:(?:30|40|50) )?\d+nm (?:li ion|110v))$/.test(name)
     || /^(?:somfy )?(?:sonesse )?(?:ultra )?(?:30|40|50) (?:rts 24v dc|li ion|110v|wire free rts li ion)$/.test(name)
     || /^(?:(?:somfy )?(?:cord lift wire free tl25|roll up 28 rts v2)|simphony cell shade wire free)$/.test(name)

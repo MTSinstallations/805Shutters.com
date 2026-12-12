@@ -1,3 +1,4 @@
+import { shutterIllustrationGeometry } from '@/lib/quote/shutter-illustration-geometry';
 import { catalogSketchProduct } from '@/lib/quote/contract-product-family';
 import type { SalesQuoteDesign } from '@mts/types/quote';
 import { getQuoteDesignDetails } from '@mts/lib/quoteDesignDetails';
@@ -5,10 +6,11 @@ import { ContractProductIllustration } from '@/components/quote/ContractProductI
 import { sketchControlFields, sketchSideFields } from '@/lib/quote/sketch-controls';
 
 /** Derive each preview directly from the active design, including unsaved edits. */
-export function QuoteSelectionSketch({ design, productType }: { design?: SalesQuoteDesign; productType: string }) {
+export function QuoteSelectionSketch({ design, productType, width, height }: { width?:number|null; height?:number|null; design?: SalesQuoteDesign; productType: string }) {
   const product = catalogSketchProduct(design?.product_type || productType, design?.options_json?.catalog_product_id);
   if (!product) return null;
   const details = design ? getQuoteDesignDetails(design) : [];
+  const options = details.map(row => row.label + ": " + row.value);
   const fields = [...sketchControlFields, ...sketchSideFields, 'motor position', 'motor type', 'fold style',
     'tilt type', 'panel config', 'stack option', 'draw direction', 'sundance cellular stack', 'sundance vertical draw',
     'stock vertical draw side', 'sundance shade stack', 'operating chain', 'sundance shade chain', 'sundance shade roll'];
@@ -20,7 +22,7 @@ export function QuoteSelectionSketch({ design, productType }: { design?: SalesQu
     return [row.value];
   })));
   return <section aria-label="Selected product sketch" className="flex flex-wrap items-center gap-4 rounded-xl border border-stone-200 bg-white p-3">
-    <ContractProductIllustration productType={product} options={details.map(row => row.label + ': ' + row.value)} />
+    <ContractProductIllustration productType={product} options={options} illustrationGeometry={shutterIllustrationGeometry(width,height,options)} />
     <div className="min-w-0 flex-1 basis-32 text-sm">
       <h4 className="font-semibold">{product}</h4>
       <p aria-live="polite" className="mt-1 text-stone-600">{selections.join(' · ')}</p>

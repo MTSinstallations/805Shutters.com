@@ -95,6 +95,8 @@ beforeAll(async()=>{
  await db.exec(migration('20260620010000_quote_version_uniqueness'));
  await db.exec(migration('20261006204813_allow_multiple_customer_contracts'));
  await db.exec(migration('20261006204813_allow_multiple_customer_contracts'));
+ await db.exec(migration('20261212233236_quote_sketch_customer_controls'));
+ await db.exec(migration('20261212233236_quote_sketch_customer_controls'));
  await db.query('insert into crm_profiles values($1,true,$2)',[id(50),'805shutters@gmail.com']);
 },30000);
 afterAll(()=>db.close());
@@ -694,4 +696,24 @@ it('preserves saved specialty and door meaning through native SQL snapshots with
  }
  const reset=specialtyShutterCustomerOptions({...base,application:'regular',panels:[{heightInches:80,divider:'none'}]});
  expect(reset).toMatchObject({specialty_shape:null,french_door_cutout:null,french_door_cutout_type:null,handle_side:null,top_shape:null,split_tilt:null,divider_rail:null});
+});
+
+it('preserves control hardware and measured sections in saved customer formatting without leaking raw data',async()=>{
+ const configurations:Record<string,SelectionValue>[]=[
+  ...['Left','Right'].flatMap((side):Record<string,SelectionValue>[]=>[
+    {sundance_cellular_system:'Cordloop',control_side:side},
+    {sundance_shade_control:'3-to-1 Clutch',sundance_shade_control_side:side,sundance_shade_chain:'Metal chain',sundance_shade_roll:'Reverse'},
+    {sundance_sheerview_control:'Continuous Cord Loop',sundance_sheerview_cord_option:'Safe Wand',control_side:side},
+    {sundance_shade_wand:side,sundance_shade_control:'Wand',sundance_shade_panel_count:'4',sundance_shade_stack:side},
+  ]),
+  {control_type:'Cordless',sundance_cellular_system:'Cordloop',sundance_blind_wand:'Left',sundance_shade_wand:'Right'},
+  {sundance_cellular_system:'Simphony Concerto TDBU'},
+  {panel_config:'LRTLR',tilt_type:'Standard',split_tilt:'Yes',split_tilt_height:42,divider_rail_count:2,divider_rail_positions_inches:[18,32]},
+ ];
+ for(const configuration of configurations){
+  const value:SelectionContext={...selection,programId:price.programId,catalogAsOf:'2026-12-12',configuration:{...configuration,private_memo:'private',internal_cost:999},options:{}};
+  const actual=(await db.query<any>('select quote_v2_customer_safe_configuration($1) as configuration',[value])).rows[0].configuration;
+  expect(actual).toEqual(customerConfigurationFromSelection(value));
+  expect(JSON.stringify(actual)).not.toMatch(/private|internal_cost/);
+ }
 });
