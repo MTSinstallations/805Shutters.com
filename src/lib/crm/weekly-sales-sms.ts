@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { losAngelesDateString, losAngelesTimeString, zonedTimeToUtc } from "@/lib/booking/availability";
@@ -72,7 +73,15 @@ export async function runWeeklySalesSms(supabase: SupabaseClient, now = new Date
     }
     if (claimError) throw claimError;
     let result;
-    try { result = await smsSender({ to: recipient.phone, body: report.body, ...(recipient.name === "Mike" ? { ownerAlert: true } : {}) }); }
+    try {
+      result = await smsSender(recipient.name === "Mike" ? {
+        to: recipient.phone, ownerAlert: true,
+        ...ownerMessage(recipient.phone, report.body, {
+          kind: "weekly", period: report.week.label, totalCents: report.week.totalCents,
+          count: report.week.sales.length, review: report.reviewCount,
+        }),
+      } : { to: recipient.phone, body: report.body });
+    }
     catch { result = { sent: false, error: "Provider outcome uncertain; review before resending." }; }
     const providerAccepted = Boolean(result.sent && result.sid);
     const { error: saveError } = await supabase.from("crm_activity_events").update({

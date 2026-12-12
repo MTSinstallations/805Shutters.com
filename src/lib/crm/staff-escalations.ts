@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServiceClient } from "@/lib/supabase-server";
-import { bearerToken, defaultStaffAlertDeps, deliverHeldStaffAlerts, isPacificQuietHours, nextPacificSevenAm, processStaffAlert, secretsMatch, type StaffAlertDeps } from "./staff-alert";
+import { sendOwnerReminders } from "./owner-reminders";
+import { dailyOwnerRecipient, bearerToken, defaultStaffAlertDeps, deliverHeldStaffAlerts, isPacificQuietHours, nextPacificSevenAm, processStaffAlert, secretsMatch, type StaffAlertDeps } from "./staff-alert";
 import { loadStaffTextContext } from "./staff-text-context";
 import type { EscalationFields, EscalationKind } from "./staff-escalation-message";
 import {
@@ -136,10 +137,13 @@ export async function handleStaffEscalations(
   }
   const now = deps.now();
   const candidates = expandStaffTextCandidates(loaded, context, now);
+  const budget = deps.textBudget ?? { remaining: staffTextCap(deps.env) };
+  const daily = await sendOwnerReminders({ ...deps, textBudget: budget }, now, candidates, context);
+  const individual = recipients.phones.filter(to => to !== dailyOwnerRecipient(deps.env));
   const plan = buildStaffTextPlan({
     enabled: true,
-    recipients: recipients.phones,
-    cap: staffTextCap(deps.env),
+    recipients: individual,
+    cap: budget.remaining,
     goLiveAt: staffTextGoLiveAt(deps.env),
     candidates,
     context,
@@ -147,7 +151,6 @@ export async function handleStaffEscalations(
   await recordUnverified(deps, plan.unverified);
 
   const allowed = new Set(plan.send.map((item) => `${item.eventType}:${item.jobId}:${item.quoteId || ""}`));
-  const budget = deps.textBudget ?? { remaining: staffTextCap(deps.env) };
   const runDeps: StaffAlertDeps = {
     ...deps,
     textBudget: budget,
@@ -156,7 +159,7 @@ export async function handleStaffEscalations(
       return allowed.has(key) ? "text" : "clear";
     },
   };
-  const counts = { sent: 0, held: 0, deduped: 0, failed: 0 };
+  const counts = { sent: daily === "accepted" ? 1 : 0, held: 0, deduped: 0, failed: daily === "failed" ? 1 : 0 };
   for (const item of plan.send) {
     const response = await processStaffAlert({
       customer: item.customer,
@@ -188,6 +191,7 @@ export async function handleStaffEscalations(
   const status = counts.failed ? "failed" : plan.unverified.length && !plan.send.length && !plan.digest ? "unverified" : "ok";
   return NextResponse.json({
     delivered,
+    daily,
     status,
     checked: candidates.length,
     suppressed: plan.suppressed,

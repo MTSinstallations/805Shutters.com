@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { isMikeAlertRecipient } from "@/lib/notify/owner-alert-routing";
 // Meta (Facebook/Instagram) Lead Ads webhook — the "speed to lead" pipeline.
 // When an Instant Form is submitted, Meta POSTs a leadgen event here; we fetch
@@ -165,7 +166,9 @@ export async function POST(request: NextRequest) {
         `${mapped.phone ? ` ${mapped.phone}` : ""}${mapped.city ? ` (${mapped.city})` : ""}. ` +
         `Auto-text sent - call them while it's hot.`;
       for (const to of staffSmsRecipients()) {
-        await sendSms({ to, body: staffBody, ...(isMikeAlertRecipient(to) ? { ownerAlert: true } : {}) });
+        await sendSms(isMikeAlertRecipient(to)
+        ? { to, ownerAlert: true, ...ownerMessage(to, staffBody, { kind: "facebook", name: leadRecord.name, phone: mapped.phone, city: mapped.city }) }
+        : { to, body: staffBody });
       }
     } catch (error) {
       console.error("meta-leads processing failed", leadgenId, error);

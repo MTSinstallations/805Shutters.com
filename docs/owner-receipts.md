@@ -1,6 +1,16 @@
 # Branded owner receipts
 
-The owner can receive one PNG in place of the existing SMS for Stripe payments, sold contracts and new bookings on the shared 805 sender. The feature never adds recipients or creates another send. It leaves customer confirmations, other staff alerts, cancellations, reschedules, the dedicated voice-agent service, and cash/check alerts on their existing paths.
+Mike can receive a single branded PNG for Stripe payments, sold contracts, new bookings, reschedules, cancellations, weekly sales, Facebook leads and Ask 805 questions. Only existing alerts to the configured owner number qualify. Customer messages, Jessica’s alerts, pending requests, overdue payment alerts and non-Stripe payment notifications retain their existing formats. No additional recipients are configured.
+
+Calendar alerts share a date tile and Pacific times. Teal means booked, amber shows a new time with the previous slot below, and red means cancelled. Missing previous start times preserve the original SMS. A phone number in an image may require manual dialing.
+
+The weekly image uses the existing verified report snapshot and review count. The website weekly cron remains unscheduled. Per docs/weekly-sales-sms.md, Calendar and Quote Manager owns that schedule. Verify its integration with this route before activation. Avoid scheduling a second report.
+
+## Daily staff reminders
+
+When OWNER_RECEIPTS_ENABLED is true for the configured Mike number, his managed quote, order, deposit and shipping reminders are consolidated. This includes filtering him from individual sends, held items and the historical digest. The staff pause switch, recipient allowlist, hourly authenticated job, shared per-run send budget and separate staff Twilio service remain in effect. Verify that service supports MMS separately. Do not turn on paused staff alerts as part of image setup.
+
+The first eligible hourly run during 5 PM Pacific rechecks open work and sends only if there are verified outstanding items. Previous individual messages do not hide unresolved work from later days. The oldest 16 items appear by name, followed by counts by action for any overflow. There is no second message. One deterministic Pacific-date claim in crm_activity_events reserves the day before submission. Review claimed or uncertain outcomes manually. Missing image configuration falls back to one consolidated text while the switch is on. Turning the feature off restores prior staff routing, so check the staff pause switch before rollback.
 
 Stripe uses the request purpose, received amount and recorded balance. A missing amount for the sale or balance displays as unavailable. Only a zero balance means paid in full. The sold alert reports the contract deposit independently of payment receipt. Only an electronic signing event gets a signed stamp. In-home sales get a sold stamp. The week and month share the same ledger snapshot as the original text. Booking times are Pacific.
 

@@ -150,9 +150,10 @@ export async function sendCalendarAssignmentSms(
   const body = buildCalendarAssignmentSms(input);
   const deliveries = await Promise.all(
     targets.map(async ({ rep, to }) => {
-      const message = rep === "Mike" && (!input.action || input.action === "created")
+      const message = rep === "Mike"
         ? ownerMessage(to, body, {
-            kind: "booking", name: cleanText(input.customerName) || customerNameFromTitle(input.title) || "New customer",
+            kind: "booking", action: input.action, previousStartAt: input.previousStartAt,
+            previousEndAt: input.previousEndAt, name: cleanText(input.customerName) || customerNameFromTitle(input.title) || "New customer",
             startAt: input.startAt, endAt: input.endAt, address: input.location, phone: input.phone,
             details: [
               `Assigned to ${input.assignedTo}`, cleanText(input.productInterest) || "",

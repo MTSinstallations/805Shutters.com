@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { isMikeAlertRecipient } from "@/lib/notify/owner-alert-routing";
 import { NextRequest, NextResponse } from "next/server";
 import { classifyLeadSource, isMissingLeadSourceColumnError, withLeadSourceMeta } from "@/lib/lead-source";
@@ -146,7 +147,9 @@ export async function POST(request: NextRequest) {
     .join("\n");
 
   const staffResults = await Promise.all(
-    staffSmsRecipients().map((to) => sendSms({ to, body: staffBody, ...(isMikeAlertRecipient(to) ? { ownerAlert: true } : {}) }))
+    staffSmsRecipients().map((to) => sendSms(isMikeAlertRecipient(to)
+        ? { to, ownerAlert: true, ...ownerMessage(to, staffBody, { kind: "question", name: name || "Website visitor", phone, question: message, page: pagePath }) }
+        : { to, body: staffBody }))
   );
   const staffSmsSent = staffResults.some((result) => result.sent);
 

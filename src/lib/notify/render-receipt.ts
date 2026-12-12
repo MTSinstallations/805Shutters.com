@@ -139,7 +139,16 @@ export async function renderReceipt(card: OwnerReceipt) {
       row("This month", card.month);
       y += 25;
     } else {
-      rect(0, 0, 900, 150, teal);
+      const cancelled = card.kind === "booking" && card.action === "canceled";
+      const moved = card.kind === "booking" && card.action === "rescheduled";
+      const [subject, accent] = cancelled ? ["CANCELLED", "#b41d32"]
+        : moved ? ["RESCHEDULED", "#925008"]
+        : card.kind === "facebook" ? ["FACEBOOK LEAD", "#155bcb"]
+        : card.kind === "question" ? ["ASK 805", "#5a3c8f"]
+        : card.kind === "weekly" ? ["WEEKLY SALES", green]
+        : card.kind === "reminders" ? ["STAFF REMINDERS", navy]
+        : ["NEW BOOKING", teal];
+      rect(0, 0, 900, 150, accent);
       const whiteLogo = createCanvas(195, 128);
       const mark = whiteLogo.getContext("2d");
       mark.drawImage(logo, 0, 0, 195, 128);
@@ -147,25 +156,90 @@ export async function renderReceipt(card: OwnerReceipt) {
       mark.fillStyle = "#ffffff";
       mark.fillRect(0, 0, 195, 128);
       c.drawImage(whiteLogo, 42, 12);
-      text("NEW BOOKING", 852, 74, 39, "#ffffff", "right", 535, 1.5);
-      const format = (raw: string, opts: Intl.DateTimeFormatOptions) =>
-        new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "America/Los_Angeles" }).format(new Date(raw));
-      const time = (raw: string) => format(raw, { hour: "numeric", minute: "2-digit" });
-      const end = card.endAt && Number.isFinite(Date.parse(card.endAt)) ? " – " + time(card.endAt) : "";
-      c.strokeStyle = "#d9e1e5"; c.lineWidth = 3; c.strokeRect(48, 193, 161, 163);
-      rect(48, 193, 161, 55, "#bb3b30");
-      text(format(card.startAt, { month: "short" }).toUpperCase(), 128, 220, 34, "#ffffff", "center", 151, 1);
-      text(format(card.startAt, { day: "numeric" }), 128, 301, 77, navy, "center", 145, 2);
-      text(format(card.startAt, { weekday: "long" }) + " · " + format(card.startAt, { year: "numeric" }), 250, 228, 40);
-      text(time(card.startAt) + end, 250, 308, end ? 52 : 78, navy, "left", 602, 2.4);
-      rect(48, 395, width, 3, "#dce4e9");
-      y = 425;
-      paragraph(card.name || "Customer", 55, navy, false, 1.8);
-      y += 16;
-      paragraph(card.address, 39);
-      for (const detail of card.details) { y += 8; paragraph(detail, 37, teal); }
-      y += 39;
-      footer("Booked", phone(card.phone), teal, "#e4f4f6");
+      text(subject, 852, 74, 42, "#ffffff", "right", 565, 1.7);
+      y = 190;
+      if (card.kind === "weekly") {
+        paragraph(card.period, 40);
+        y += 28;
+        text("Gross sales", 48, y + 24, 38, green, "left", width, 1);
+        text(cents(card.totalCents), 44, y + 117, 100, navy, "left", width, 3.7);
+        y += 219;
+        rect(48, y, width, 3, "#dce4e9");
+        y += 24;
+        row("Verified sales", String(card.count));
+        if (card.review) row("Needs review", String(card.review), "#974e09");
+        y += 21;
+        rect(0, y, 900, 105, "#e9faf2");
+        text("Sunday cutoff", 48, y + 52, 38, green);
+        text("5 PM Pacific", 852, y + 52, 38, green, "right", 400, 1);
+        y += 105;
+      } else if (card.kind === "reminders") {
+        text(card.date, 48, y + 32, 39, navy, "left", 520, 1);
+        text(card.total + " open", 852, y + 32, 41, teal, "right", 257, 1.4);
+        y += 96;
+        for (const [name, action] of card.rows) {
+          rect(48, y, width, 2, "#dce4e9");
+          text(name, 48, y + 43, 38, navy, "left", 421, 1);
+          text(action, 852, y + 43, 35, teal, "right", 360);
+          y += 86;
+        }
+        y += 23;
+        rect(0, y, 900, 102, "#edf2fa");
+        text("Daily list", 48, y + 51, 36);
+        text("5 PM Pacific", 852, y + 51, 36, navy, "right", 400, 1);
+        y += 102;
+      } else if (card.kind === "facebook" || card.kind === "question") {
+        paragraph(card.name, 58, navy, false, 2);
+        y += 22;
+        if (card.kind === "question") {
+          rect(48, y, width, 3, "#e0dbea");
+          y += 24;
+          paragraph(card.question, 43);
+          if (card.page) { y += 22; paragraph(card.page, 34, accent); }
+        } else {
+          paragraph(card.city, 42, accent);
+          y += 31;
+          rect(48, y, width, 3, "#dce4e9");
+          y += 20;
+          row("Source", "Facebook Lead Ads");
+        }
+        y += 36;
+        rect(0, y, 900, 120, card.kind === "question" ? "#f3eefc" : "#edf5ff");
+        text(card.kind === "question" ? "Text back" : "Phone", 48, y + 60, 39, accent);
+        text(phone(card.phone) || "Not provided", 852, y + 60, 46, accent, "right", 524, 1.6);
+        y += 120;
+      } else {
+        const format = (raw: string, opts: Intl.DateTimeFormatOptions) =>
+          new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "America/Los_Angeles" }).format(new Date(raw));
+        const time = (raw: string) => format(raw, { hour: "numeric", minute: "2-digit" });
+        const end = card.endAt && Number.isFinite(Date.parse(card.endAt)) ? " – " + time(card.endAt) : "";
+        c.strokeStyle = "#d9e1e5"; c.lineWidth = 3; c.strokeRect(48, 193, 161, 163);
+        rect(48, 193, 161, 55, accent);
+        text(format(card.startAt, { month: "short" }).toUpperCase(), 128, 220, 34, "#ffffff", "center", 151, 1);
+        text(format(card.startAt, { day: "numeric" }), 128, 301, 77, navy, "center", 145, 2);
+        text(format(card.startAt, { weekday: "long" }) + " · " + format(card.startAt, { year: "numeric" }), 250, 228, 40);
+        text(time(card.startAt) + end, 250, 308, end ? 52 : 78, navy, "left", 602, 2.4);
+        rect(48, 395, width, 3, "#dce4e9");
+        y = 425;
+        if (moved && card.previousStartAt) {
+          const was = format(card.previousStartAt, { month: "short", day: "numeric", year: "numeric" });
+          const priorEnd = card.previousEndAt && Number.isFinite(Date.parse(card.previousEndAt)) ? " – " + time(card.previousEndAt) : "";
+          text("Previously", 48, y + 25, 36, accent);
+          text(was + " · " + time(card.previousStartAt) + priorEnd, 852, y + 25, 35, accent, "right", 590, 1);
+          y += 88;
+        }
+        paragraph(card.name || "Customer", 55, navy, false, 1.8);
+        y += 16;
+        paragraph(card.address, 39);
+        for (const detail of card.details) { y += 8; paragraph(detail, 37, teal); }
+        y += 39;
+        if (cancelled) {
+          rect(0, y, 900, 118, "#ffe8eb");
+          text("Cancelled", 48, y + 59, 41, accent, "left", 360, 1.6);
+          text(phone(card.phone), 852, y + 59, 41, accent, "right", 410, 1.5);
+          y += 118;
+        } else footer(moved ? "New time" : "Booked", phone(card.phone), accent, moved ? "#fff2dc" : "#e4f4f6");
+      }
     }
   }
   if (y > canvas.height) throw new Error("Receipt too tall");

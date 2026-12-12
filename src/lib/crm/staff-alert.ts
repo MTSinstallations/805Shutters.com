@@ -2,7 +2,7 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAgentStaffSmsConfig } from "@/lib/notify/agent-staff-sms";
-import { OWNER_ALERT_FROM_PHONE } from "@/lib/notify/owner-alert-routing";
+import { OWNER_ALERT_FROM_PHONE, OWNER_PHONE } from "@/lib/notify/owner-alert-routing";
 import { toE164 } from "@/lib/notify/phone";
 import { getSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -99,7 +99,7 @@ export type StaffAlertDeps = {
   now: () => Date;
   env: Env;
   store: StaffAlertStore | null;
-  send: (input: { to: string; body: string; env: Env }) => Promise<SmsSendResult>;
+  send: (input: { to: string; body: string; mediaUrls?: readonly string[]; env: Env }) => Promise<SmsSendResult>;
   replyCode?: () => string;
   /** Shared SMS budget for one cron run. Default cap applies when this is omitted. */
   textBudget?: { remaining: number };
@@ -381,10 +381,12 @@ export function staffAlertClaimIsOpen(
   return true;
 }
 
-export function staffAlertRecipients(env: Env): { ok: true; phones: string[] } | { ok: false; reason: string } {
+export function staffAlertRecipients(env: Env, eventType?: string): { ok: true; phones: string[] } | { ok: false; reason: string } {
   const resolved = resolveStaffTextRecipients(env);
-  if (resolved.disabled) return { ok: false, reason: "disabled" };
-  return { ok: true, phones: resolved.phones };
+  const phones = eventType && isManagedStaffText(eventType)
+    ? resolved.phones.filter(to => to !== dailyOwnerRecipient(env))
+    : resolved.phones;
+  return phones.length ? { ok: true, phones } : { ok: false, reason: "disabled" };
 }
 
 export function staffTextOpenedBeforeGoLive(row: { created_at: string; open_hours?: number | null; event_type: string }, goLiveAt: string): boolean {
@@ -393,17 +395,23 @@ export function staffTextOpenedBeforeGoLive(row: { created_at: string; open_hour
   return Date.parse(row.created_at) - Number(row.open_hours) * 3600000 < Date.parse(goLiveAt);
 }
 
-export async function send805TwilioSms(input: { to: string; body: string; env: Env }): Promise<SmsSendResult> {
+export function dailyOwnerRecipient(env: Env) {
+  return env.OWNER_RECEIPTS_ENABLED === "true" && toE164(env.MIKE_805_SALES_SMS_NUMBER) === OWNER_PHONE
+    ? OWNER_PHONE : null;
+}
+
+export async function send805TwilioSms(input: Parameters<StaffAlertDeps["send"]>[0]): Promise<SmsSendResult> {
   if (!staffTextAlertsEnabled(input.env)) return { ok: false, skipped: "paused", error: "Staff text alerts are off." };
   if (!isStaffTextRecipient(input.to, input.env)) return { ok: false, skipped: "disabled", error: "Recipient is not a staff number." };
   const config = read805StaffAlertTwilio(input.env);
   if (!config.ok) return { ok: false, error: config.reason };
   const params = new URLSearchParams({
     To: input.to,
-    Body: input.body,
     MessagingServiceSid: config.messagingServiceSid,
     From: config.fromPhone,
   });
+  if (input.body) params.set("Body", input.body);
+  for (const media of input.mediaUrls || []) params.append("MediaUrl", media);
   try {
     const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages.json`, {
       method: "POST",
@@ -740,7 +748,7 @@ export async function processStaffAlert(payload: unknown, deps: StaffAlertDeps, 
   }
 
   if (!staffTextAlertsEnabled(deps.env)) return NextResponse.json({ status: "paused" });
-  const gated = staffAlertRecipients(deps.env);
+  const gated = staffAlertRecipients(deps.env, input.event_type);
   if (!gated.ok && gated.reason === "disabled") return NextResponse.json({ status: "disabled" });
 
   const since = new Date(deps.now().getTime() - DEDUPE_WINDOW_MS).toISOString();
@@ -772,7 +780,7 @@ export async function processStaffAlert(payload: unknown, deps: StaffAlertDeps, 
   }
 
   const config = read805StaffAlertTwilio(deps.env);
-  const recipients = staffAlertRecipients(deps.env);
+  const recipients = staffAlertRecipients(deps.env, input.event_type);
   if (!recipients.ok && recipients.reason === "disabled") return NextResponse.json({ status: "disabled" });
   if (!config.ok || !recipients.ok) {
     const reason = config.ok === false ? config.reason : recipients.ok === false ? recipients.reason : "Staff alert is not configured.";
@@ -821,7 +829,7 @@ export async function processStaffAlert(payload: unknown, deps: StaffAlertDeps, 
 async function queueStaffEscalation(input: ParsedAlert, deps: StaffAlertDeps, queueOnly = false) {
   if (!deps.store?.enqueueEscalation || !deps.store.claimEscalation) return jsonError(503, "Staff escalation queue is unavailable.");
   if (!staffTextAlertsEnabled(deps.env)) return NextResponse.json({ status: "paused" });
-  const recipients = staffAlertRecipients(deps.env);
+  const recipients = staffAlertRecipients(deps.env, input.event_type);
   if (!recipients.ok && recipients.reason === "disabled") return NextResponse.json({ status: "disabled" });
   try {
     const decision = deps.confirmStaffText
@@ -889,13 +897,16 @@ async function deliverClaimedStaffAlerts(claimed: StaffAlertRecord[], deps: Staf
       if (isPacificQuietHours(deps.now())) return;
       const row = claimed[next++];
       if (!row.claim_token) continue;
-      if (isManagedStaffText(row.event_type) && staffTextOpenedBeforeGoLive(row, staffTextGoLiveAt(deps.env))) {
+      const phones = isManagedStaffText(row.event_type)
+        ? recipients.phones.filter(to => to !== dailyOwnerRecipient(deps.env))
+        : recipients.phones;
+      if (!phones.length || (isManagedStaffText(row.event_type) && staffTextOpenedBeforeGoLive(row, staffTextGoLiveAt(deps.env)))) {
         try {
           await store.finish(row.id, row.claim_token, {
             status: "failed",
             sent_at: null,
             twilio_sids: [],
-            error: "Stale backlog is not texted individually.",
+            error: phones.length ? "Stale backlog is not texted individually." : "Replaced by daily reminder list.",
           });
         } catch (error) {
           console.warn("[staff-alert] stale release failed", error instanceof Error ? error.name : "Error");
@@ -905,14 +916,14 @@ async function deliverClaimedStaffAlerts(claimed: StaffAlertRecord[], deps: Staf
       if (isManagedStaffText(row.event_type)) {
         const budget = deps.textBudget ?? { remaining: staffTextCap(deps.env) };
         deps.textBudget = budget;
-        if (budget.remaining < recipients.phones.length) continue;
-        budget.remaining -= recipients.phones.length;
+        if (budget.remaining < phones.length) continue;
+        budget.remaining -= phones.length;
       }
       const body = staffAlertSmsBody(row);
       const sids: string[] = [];
       const errors: string[] = [];
       let skipped: "paused" | "disabled" | null = null;
-      for (const to of recipients.phones) {
+      for (const to of phones) {
         const result = await deps.send({ to, body, env: deps.env });
         if (result.ok) sids.push(result.sid);
         else if (result.skipped) skipped = result.skipped;
@@ -920,13 +931,13 @@ async function deliverClaimedStaffAlerts(claimed: StaffAlertRecord[], deps: Staf
       }
       if (sids.length === 0 && skipped && errors.length === 0) continue;
       try {
-        if (errors.length === 0 && sids.length === recipients.phones.length) {
+        if (errors.length === 0 && sids.length === phones.length) {
           const saved = await store.finish(row.id, row.claim_token, {
             status: "sent",
             sent_at: deps.now().toISOString(),
             twilio_sids: sids,
             error: null,
-            recipient_phones: [...recipients.phones],
+            recipient_phones: [...phones],
           });
           if (saved) delivered += 1;
         } else {

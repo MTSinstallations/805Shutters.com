@@ -993,3 +993,21 @@ it("skips PAUSED staff numbers without an error and without marking anything sen
   expect(store.rows.some((row) => row.status === "sent")).toBe(false);
   expect(store.rows).toEqual([]);
 });
+
+it("keeps both held and immediate managed reminders off the owner's individual route", async () => {
+  const { OWNER_PHONE } = await import("@/lib/notify/owner-alert-routing");
+  const { deps, clock } = harness("2026-01-16T04:00:00Z");
+  deps.env.MIKE_805_SALES_SMS_NUMBER = OWNER_PHONE;
+  const fetch = twilioOk();
+  await handleStaffAlert(request({ ...escalationBody, kind: "quote_not_sent_24h" }, TOKEN), deps);
+  deps.env.OWNER_RECEIPTS_ENABLED = "true";
+  clock.now = new Date("2026-01-16T16:00:00Z");
+  await deliverHeldStaffAlerts(deps);
+  await handleStaffAlert(request({ ...escalationBody, kind: "order_not_entered_24h" }, TOKEN), deps);
+  expect(fetch.mock.calls.map(call => new URLSearchParams(call[1].body).get("To"))).toEqual([JESSICA, JESSICA]);
+  await send805TwilioSms({ to: OWNER_PHONE, env: deps.env, body: "", mediaUrls: ["https://example.test/media"] });
+  const form = new URLSearchParams(fetch.mock.calls[2][1].body);
+  expect(form.has("Body")).toBe(false);
+  expect(form.get("MediaUrl")).toBe("https://example.test/media");
+  expect(form.get("From")).toBe(FROM);
+});

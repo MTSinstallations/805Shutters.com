@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { OWNER_PHONE } from "@/lib/notify/owner-alert-routing";
+import { openReceipt } from "@/lib/notify/owner-receipt";
 import { GET } from "@/app/api/cron/weekly-sales/route";
 import { getSupabaseServiceClient } from "@/lib/supabase-server";
 import { loadWeeklySalesSmsReport, runWeeklySalesSms, weeklySalesCutoff } from "@/lib/crm/weekly-sales-sms";
@@ -101,6 +103,18 @@ describe("weekly sales SMS", () => {
     expect(sender.mock.calls.map(call => (call as unknown as [{ ownerAlert?: boolean }])[0].ownerAlert)).toEqual([undefined, true]);
     expect([...db.events.values()].filter(row => row.action === "weekly_sales_sms.accepted")).toHaveLength(2);
     expect([...db.events.values()].filter(row => row.action === "weekly_sales_sms.report")).toHaveLength(1);
+  });
+
+  it("renders only the owner's verified weekly snapshot as media", async () => {
+    vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", OWNER_PHONE);
+    vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+    vi.stubEnv("OWNER_RECEIPT_KEY", "a".repeat(64));
+    const db = database([quote("one", "2026-09-15T12:00:00Z")]);
+    const sender = vi.fn().mockResolvedValue({ sent: true, sid: "MM-test" });
+    await runWeeklySalesSms(db.client, now, sender);
+    expect(sender.mock.calls[0][0].body).toContain("$100.25");
+    const url = new URL(sender.mock.calls[1][0].mediaUrls[0]);
+    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ kind: "weekly", count: 1, totalCents: 10025 });
   });
 
   it("preserves the same saved message and never blindly resends an uncertain SMS", async () => {

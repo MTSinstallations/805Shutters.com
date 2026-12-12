@@ -8,14 +8,21 @@ import { stripeLabels } from "./render-receipt";
 import { sendSms } from "./twilio";
 
 const base = { name: "Sample Home", reference: "805-TEST" };
-const samples: OwnerReceipt[] = [
+const samples = [
   { ...base, kind: "stripe", purpose: "deposit", amountCents: 230373, totalCents: 460745, balanceCents: 230372 },
   { ...base, kind: "stripe", purpose: "balance", amountCents: 230372, totalCents: 460745, balanceCents: 0 },
   { ...base, kind: "sold", signed: true, total: 4607.45, deposit: 2303.73, customerPhone: "8055550142",
     customerAddress: "11 Sample Road, Oxnard, CA 93030", week: "$25,180.97", month: "Unavailable" },
   { kind: "booking", name: "Sample Home", startAt: "2026-12-15T18:00:00Z", endAt: "2026-12-15T20:00:00Z",
     phone: "+18055550186", address: "814 Sample Lane, Camarillo, CA 93010", details: ["Assigned to Jessica"] },
-];
+  { kind: "booking", name: "Example", action: "rescheduled", startAt: "2026-12-16T18:00:00Z",
+    previousStartAt: "2026-12-15T18:00:00Z", details: [] },
+  { kind: "booking", name: "Example", action: "canceled", startAt: "2026-12-16T18:00:00Z", details: [] },
+  { kind: "facebook", name: "Example", city: "Ventura", phone: "8055550142" },
+  { kind: "question", name: "Example", question: "Do you have shades?", phone: "8055550142", page: "/shades/" },
+  { kind: "weekly", period: "Mon, Dec 7–Sun, Dec 13, 2026", totalCents: 310420, count: 2, review: 1 },
+  { kind: "reminders", date: "Sat, Dec 12", total: 1, rows: [["Example", "Send quote"]] },
+] satisfies OwnerReceipt[];
 beforeEach(() => {
   vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
   vi.stubEnv("OWNER_RECEIPT_KEY", randomBytes(32).toString("hex"));
@@ -53,7 +60,7 @@ it("rejects tampering, expiry and wrong keys", async () => {
 
 it("keeps SMS for other destinations, excessive input or missing configuration", () => {
   expect(ownerMessage("+18055550111", "text", samples[0])).toEqual({ body: "text" });
-  expect(ownerMessage(OWNER_PHONE, "text", { ...samples[0], name: "X".repeat(2000) })).toEqual({ body: "text" });
+  expect(ownerMessage(OWNER_PHONE, "text", { kind: "facebook", name: "X".repeat(2000) })).toEqual({ body: "text" });
   vi.stubEnv("OWNER_RECEIPTS_ENABLED", "false");
   expect(ownerMessage(OWNER_PHONE, "text", samples[0])).toEqual({ body: "text" });
   vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
@@ -85,7 +92,7 @@ it("submits a single media-only message and never echoes a provider media URL er
   expect(form.get("StatusCallback")).toBe("https://example.test/status");
 });
 
-it("keeps other staff, cancellations and reschedules on the existing text route", async () => {
+it("limits booking, reschedule and cancellation images to the owner", async () => {
   vi.stubEnv("MIKE_805_APPOINTMENT_SMS_NUMBER", OWNER_PHONE);
   vi.stubEnv("JESSICA_805_APPOINTMENT_SMS_NUMBER", "+18055550110");
   const sender = vi.fn().mockResolvedValue({ sent: true, sid: "MMfixture" });
@@ -95,7 +102,12 @@ it("keeps other staff, cancellations and reschedules on the existing text route"
   expect(sender.mock.calls[0][0].mediaUrls).toBeUndefined();
   expect(sender.mock.calls[1][0].mediaUrls).toHaveLength(1);
   for (const action of ["rescheduled", "canceled"] as const) {
-    await sendCalendarAssignmentSms({ ...appointment, action }, sender);
-    expect(sender.mock.calls.at(-1)![0].mediaUrls).toBeUndefined();
+    const previousStartAt = "2026-12-14T19:00:00Z";
+    await sendCalendarAssignmentSms({ ...appointment, action, previousStartAt }, sender);
+    expect(sender.mock.calls.at(-2)![0].mediaUrls).toBeUndefined();
+    const url = new URL(sender.mock.calls.at(-1)![0].mediaUrls[0]);
+    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ action, previousStartAt, startAt: appointment.startAt });
   }
+  await sendCalendarAssignmentSms({ ...appointment, action: "rescheduled" }, sender);
+  expect(sender.mock.calls.at(-1)![0].mediaUrls).toBeUndefined();
 });

@@ -7,10 +7,19 @@ export type SoldReceipt = {
   reference?: string | null; customerPhone?: string | null; customerAddress?: string | null;
 };
 type Booking = {
+  action?: "created" | "rescheduled" | "canceled";
+  previousStartAt?: string | null; previousEndAt?: string | null;
   kind: "booking"; name: string; startAt: string; endAt?: string;
   phone?: string | null; address?: string | null; details: string[];
 };
-export type OwnerReceipt = Booking | (SoldReceipt & {
+export type ReminderCard = {
+  kind: "reminders"; date: string; total: number; rows: [string, string][];
+};
+export type OwnerReceipt = ReminderCard
+  | { kind: "facebook"; name: string; phone?: string | null; city?: string | null }
+  | { kind: "question"; name: string; phone: string; question: string; page?: string | null }
+  | { kind: "weekly"; period: string; totalCents: number; count: number; review: number }
+  | Booking | (SoldReceipt & {
   kind: "sold"; signed: boolean; week: string; month: string;
 }) | {
   kind: "stripe"; purpose: string; name: string; amountCents: number;
@@ -35,11 +44,19 @@ export function ownerMessage(to: string | null, body: string, receipt?: OwnerRec
     const secret = key();
     if (!secret || !receipt || toE164(to) !== OWNER_PHONE) return fallback;
     if (receipt.kind === "booking" && !Number.isFinite(Date.parse(receipt.startAt))) return fallback;
+    if (receipt.kind === "booking" && receipt.action === "rescheduled" &&
+      !Number.isFinite(Date.parse(receipt.previousStartAt || ""))) return fallback;
+    if (receipt.kind === "reminders" && (!receipt.rows.length || receipt.rows.length > 24)) return fallback;
     if (receipt.kind === "sold" && ![receipt.total, receipt.deposit].every(Number.isFinite)) return fallback;
     // Use the original text if a long or unsupported field could be clipped by the image.
     const lines = receipt.kind === "booking" ? [receipt.name, receipt.address, ...receipt.details]
-      : receipt.kind === "sold" ? [receipt.name, receipt.customerAddress] : [receipt.name];
-    if (lines.join("").length > 360 || lines.some(line => line && /[^\x20-\x7E\s\u00A0-\u00FF\u2010-\u2027]/u.test(line))) return fallback;
+      : receipt.kind === "sold" ? [receipt.name, receipt.customerAddress]
+      : receipt.kind === "question" ? [receipt.name, receipt.question, receipt.page]
+      : receipt.kind === "weekly" ? [receipt.period]
+      : receipt.kind === "facebook" ? [receipt.name, receipt.city]
+      : receipt.kind === "reminders" ? receipt.rows.flat() : [receipt.name];
+    const limit = receipt.kind === "reminders" ? 800 : 360;
+    if (lines.join("").length > limit || lines.some(line => line && /[^\x20-\x7E\s\u00A0-\u00FF\u2010-\u2027]/u.test(line))) return fallback;
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", secret, iv);
     cipher.setAAD(context);
