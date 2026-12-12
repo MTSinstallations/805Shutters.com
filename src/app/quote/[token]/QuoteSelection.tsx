@@ -478,7 +478,7 @@ function PricingSummary({ quote, live, computing, totalSavings }: { quote: Publi
   return <div style={pricingSummary}>
     <Row label="Subtotal" value={money(live.subtotal)} />
     {quote.fees.map((fee, i) => <Row key={i} label={customerQuoteText(fee.name) || "Additional fee"} value={money(fee.amount)} />)}
-    {live.discount > 0 ? <Row label="Discount" value={`- ${money(live.discount)}`} /> : null}
+    {live.discount > 0 ? <div style={{ color: "#dc2626", fontWeight: 700 }} data-discount-row><Row label={contractDiscountLabel(quote.adjustments)} value={`- ${money(live.discount)}`} /></div> : null}
     {live.tax > 0 ? <Row label="Tax" value={money(live.tax)} /> : null}
     {quote.sourceTotalAdjustment ? <Row label="Contract adjustment" value={`${quote.sourceTotalAdjustment > 0 ? "" : "- "}${money(Math.abs(quote.sourceTotalAdjustment))}`} /> : null}
     <div style={{ borderTop: "2px solid #0b0b0b", marginTop: 8, paddingTop: 8 }}><Row label="Total" value={money(live.total)} strong /></div>
@@ -487,6 +487,12 @@ function PricingSummary({ quote, live, computing, totalSavings }: { quote: Publi
     {totalSavings > 0 ? <div style={{ color: "#047857", borderTop: "1px solid #d1d5db", marginTop: 8, paddingTop: 8 }} data-total-savings><Row label="Total You Save" value={money(totalSavings)} strong /></div> : null}
     {computing ? <p style={{ fontSize: 12, opacity: 0.6, margin: "6px 0 0" }}>Updating total…</p> : null}
   </div>;
+}
+
+/** Name the percent only when it alone produced the discount. */
+export function contractDiscountLabel(adj: Pick<PublicQuote["adjustments"], "discountPercent" | "discountFlat">): string {
+  const percent = Number(adj.discountPercent) || 0;
+  return percent > 0 && !(Number(adj.discountFlat) > 0) ? `Discount (${Number(percent.toFixed(2))}%)` : "Discount";
 }
 
 function Row({ label, value, strong, highlight }: { label: string; value: string; strong?: boolean; highlight?: boolean }) {

@@ -350,3 +350,26 @@ describe("contract communication payment options", () => {
     expect(mail.html).toContain("$2,125.00");
   });
 });
+
+describe("buildQuoteEmail discount", () => {
+  it("shows the discount in red with its percent and the customer's savings", () => {
+    const mail = buildQuoteEmail("Jon Loring", "https://www.805shutters.com/quote/t", 1283.44, {
+      quoteNumber: "805-231", subtotal: 1426.05, discount: 142.61, discountPercent: 10, savings: 142.61,
+      depositDue: 641.72, balanceDue: 641.72,
+    });
+    expect(mail.html).toContain("Discount (10%)");
+    expect(mail.html).toContain("color:#dc2626;font-weight:700\">Discount (10%)");
+    expect(mail.html).toContain("- $142.61");
+    expect(mail.html).toContain("You save");
+    expect(mail.html).toContain("includes your $142.61 discount");
+    expect(mail.text).toContain("Discount (10%): - $142.61");
+    expect(mail.text).toContain("You save: $142.61");
+  });
+
+  it("adds no discount or savings rows when there is no discount", () => {
+    const mail = buildQuoteEmail("Jane", "https://www.805shutters.com/quote/t", 1000, { subtotal: 1000 });
+    expect(mail.html).not.toContain("Discount");
+    expect(mail.html).not.toContain("You save");
+    expect(mail.text).not.toContain("You save");
+  });
+});

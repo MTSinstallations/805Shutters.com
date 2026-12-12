@@ -117,6 +117,10 @@ export type QuoteEmailDetails = {
   subtotal?: number;
   fees?: QuoteEmailFee[];
   discount?: number;
+  /** Shown in the discount label, e.g. "Discount (10%)". */
+  discountPercent?: number;
+  /** Everything the customer saves: line discounts plus the quote discount. */
+  savings?: number;
   tax?: number;
   sourceTotalAdjustment?: number;
   depositDue?: number;
@@ -273,7 +277,7 @@ export function buildQuoteEmail(customerName: string, url: string, total: number
     balanceDue: details.balanceDue,
     logoUrl: details.logoUrl
   });
-  const text = `Hi ${name},${personalNoteText}\n\nYour contract from 805 Shutters is ready${total > 0 ? ` (${amount})` : ""}.${versionsText}${itemText}\n\nPay your deposit: Zelle ${ZELLE_DESTINATION}.\n\nReview and approve it here:\n${url}${financing.text}\n\nThank you,\n805 Shutters\n\n${officialContactLine}`;
+  const text = `Hi ${name},${personalNoteText}\n\nYour contract from 805 Shutters is ready${total > 0 ? ` (${amount})` : ""}.${versionsText}${itemText}${savingsText(details, total)}\n\nPay your deposit: Zelle ${ZELLE_DESTINATION}.\n\nReview and approve it here:\n${url}${financing.text}\n\nThank you,\n805 Shutters\n\n${officialContactLine}`;
   const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="border-collapse:collapse;margin:0;padding:0;background:#ffffff!important;background-color:#ffffff!important;color:#0b0b0b!important;font-family:'Helvetica Neue',Arial,sans-serif">
   <tr>
     <td bgcolor="#ffffff" style="background:#ffffff!important;background-color:#ffffff!important;color:#0b0b0b!important">
@@ -282,7 +286,7 @@ export function buildQuoteEmail(customerName: string, url: string, total: number
       ${details.logoUrl ? `<div align="center" style="display:block;text-align:center;background:#ffffff!important;background-color:#ffffff!important;margin:0 0 16px 0"><img src="${escapeAttr(details.logoUrl)}" alt="805 Shutters" width="176" style="display:block;width:176px;max-width:100%;height:auto;margin:0 auto;border:0"></div>` : `<div style="font-size:18px;font-weight:700;letter-spacing:0.04em;margin-bottom:16px;color:#0b0b0b">805 SHUTTERS</div>`}
       <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#0b0b0b">${escapeHtml(quoteLabel)}</div>
       <h1 style="margin:6px 0 0 0;font-size:26px;line-height:1.18;font-weight:700;color:#0b0b0b">Ready for review</h1>
-      <p style="margin:10px 0 0 0;font-size:15px;line-height:1.55;color:#0b0b0b">Hi ${escapeHtml(name)}, your contract${total > 0 ? ` for <strong>${amount}</strong>` : ""} is ready to review and approve.</p>
+      <p style="margin:10px 0 0 0;font-size:15px;line-height:1.55;color:#0b0b0b">Hi ${escapeHtml(name)}, your contract${total > 0 ? ` for <strong>${amount}</strong>` : ""}${details.discount && details.discount > 0 ? ` <span style="color:${DISCOUNT_RED};font-weight:700">(includes your ${money(details.discount)} discount)</span>` : ""} is ready to review and approve.</p>
     </div>
     ${personalNote ? `<div style="border:1px solid #d8d8d2;background:#ffffff;padding:14px 16px;margin:0 0 20px 0;font-size:14px;line-height:1.55;color:#0b0b0b">${escapeHtml(personalNote).replace(/\n/g, "<br>")}</div>` : ""}
     ${reviewContractButton(url, "0 0 20px 0")}
@@ -475,19 +479,41 @@ function quoteSummary(details: QuoteEmailDetails, total: number): string {
   const rows = [
     typeof details.subtotal === "number" ? summaryRow("Subtotal", details.subtotal) : "",
     ...(details.fees ?? []).map((fee) => summaryRow(customerQuoteText(fee.name) || "Additional fee", fee.amount)),
-    details.discount && details.discount > 0 ? summaryRow("Discount", -details.discount) : "",
+    details.discount && details.discount > 0 ? summaryRow(discountLabel(details), -details.discount, DISCOUNT_RED) : "",
     details.tax && details.tax > 0 ? summaryRow("Tax", details.tax) : "",
     details.sourceTotalAdjustment ? summaryRow("Contract adjustment", details.sourceTotalAdjustment) : "",
     `<tr><td style="padding:10px 0 0 0;border-top:2px solid #0b0b0b;font-size:16px;font-weight:700;color:#0b0b0b">Total</td><td align="right" style="padding:10px 0 0 0;border-top:2px solid #0b0b0b;font-size:18px;font-weight:700;color:#0b0b0b">${money(total)}</td></tr>`,
     details.depositDue && details.depositDue > 0 ? summaryRow("Deposit due", details.depositDue) : "",
     details.balanceDue && details.balanceDue > 0 ? summaryRow("Balance", details.balanceDue) : "",
+    details.savings && details.savings > 0 ? `<tr><td style="padding:10px 0 4px 0;border-top:1px solid #d1d5db;font-size:15px;font-weight:700;color:${SAVINGS_GREEN}">You save</td><td align="right" style="padding:10px 0 4px 0;border-top:1px solid #d1d5db;font-size:15px;font-weight:700;color:${SAVINGS_GREEN}">${money(details.savings)}</td></tr>` : "",
   ].filter(Boolean).join("");
 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:4px 0 0 auto;max-width:320px">${rows}</table>`;
 }
 
-function summaryRow(label: string, value: number): string {
-  return `<tr><td style="padding:4px 0;font-size:14px;color:#0b0b0b">${escapeHtml(label)}</td><td align="right" style="padding:4px 0;font-size:14px;color:#0b0b0b">${money(value)}</td></tr>`;
+const DISCOUNT_RED = "#dc2626";
+const SAVINGS_GREEN = "#047857";
+
+export function discountLabel(details: Pick<QuoteEmailDetails, "discountPercent">): string {
+  const percent = Number(details.discountPercent) || 0;
+  return percent > 0 ? `Discount (${Number(percent.toFixed(2))}%)` : "Discount";
+}
+
+function summaryRow(label: string, value: number, color?: string): string {
+  const style = color ? `color:${color};font-weight:700` : "color:#0b0b0b";
+  return `<tr><td style="padding:4px 0;font-size:14px;${style}">${escapeHtml(label)}</td><td align="right" style="padding:4px 0;font-size:14px;${style}">${money(value)}</td></tr>`;
+}
+
+function savingsText(details: QuoteEmailDetails, total: number): string {
+  if (!(details.discount && details.discount > 0) && !(details.savings && details.savings > 0)) return "";
+  return [
+    "",
+    "",
+    typeof details.subtotal === "number" ? `Subtotal: ${money(details.subtotal)}` : "",
+    details.discount && details.discount > 0 ? `${discountLabel(details)}: ${money(-details.discount)}` : "",
+    `Total: ${money(total)}`,
+    details.savings && details.savings > 0 ? `You save: ${money(details.savings)}` : "",
+  ].filter((line, index) => index < 2 || line).join("\n");
 }
 
 function textLine(line: QuoteEmailLine, _index: number): string {

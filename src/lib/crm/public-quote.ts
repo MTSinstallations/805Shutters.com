@@ -1,7 +1,7 @@
 import { businessToday } from "@/lib/crm/business-date";
 import { assertContractArtworkReady } from './contract-artwork-readiness';
 import { draperyStyle } from '@/lib/quote/drapery';
-import { originalContractLineTotal } from "@/lib/quote/contract-line-pricing";
+import { contractTotalSavings, originalContractLineTotal, type ContractLinePrice } from "@/lib/quote/contract-line-pricing";
 import { IN_HOUSE_SCHEDULE, scheduleAmounts, type PaymentSchedule } from "./payment-schedule";
 import { loadPublicPaymentPlan, type PublicPaymentPlan } from "./in-house-plan-public";
 import { customerQuoteOptionRows } from "./public-quote-options";
@@ -1355,6 +1355,28 @@ export function buildQuoteShareSms(url: string): string {
   return `805 Shutters: Thank you for the opportunity to cover your windows. Your contract is ready to review and approve:\n\nContract: ${url}\n\nOfficial contact: ${brandIdentity.domain} | ${brandIdentity.phone}`;
 }
 
+/** Money rows every customer contract email shows, so each sender reports the
+ * same discount and savings as the customer's quote page. */
+export function publicQuoteEmailMoney(pub: Pick<PublicQuote, "lines" | "subtotal" | "fees" | "discount" | "tax" | "sourceTotalAdjustment" | "depositDue" | "balanceDue" | "adjustments">) {
+  const priceLines = pub.lines.filter((line) => line.priceReady)
+    .flatMap<ContractLinePrice>((line) => line.showDesignOptions && line.designOptions.length > 1
+      ? line.designOptions.map((option) => ({ ...option, id: `${line.id}/${option.id}` })) : [line]);
+  const percent = Number(pub.adjustments?.discountPercent) || 0;
+  const flat = Number(pub.adjustments?.discountFlat) || 0;
+  return {
+    subtotal: pub.subtotal,
+    fees: pub.fees,
+    discount: pub.discount,
+    // Name the percent only when it alone produced the discount.
+    discountPercent: pub.discount > 0 && percent > 0 && flat <= 0 ? percent : undefined,
+    savings: contractTotalSavings(priceLines, pub.discount),
+    tax: pub.tax,
+    sourceTotalAdjustment: pub.sourceTotalAdjustment,
+    depositDue: pub.depositDue,
+    balanceDue: pub.balanceDue,
+  };
+}
+
 export function publicQuoteUrl(token: string): string {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || brandIdentity.website).replace(/\/+$/, "");
   return `${base}/quote/${token}`;
@@ -2369,13 +2391,7 @@ export async function sendQuoteToCustomer(
   const mail = selectedQuotes.length > 1 ? buildSeparateQuotesEmail(customerName, selectedQuotes, note) : buildQuoteEmail(customerName, url, total, {
     quoteNumber: publicQuote?.quoteNumber,
     lines: publicQuote?.lines,
-    subtotal: publicQuote?.subtotal,
-    fees: publicQuote?.fees,
-    discount: publicQuote?.discount,
-    tax: publicQuote?.tax,
-    sourceTotalAdjustment: publicQuote?.sourceTotalAdjustment,
-    depositDue: publicQuote?.depositDue,
-    balanceDue: publicQuote?.balanceDue,
+    ...publicQuoteEmailMoney(publicQuote),
     versions: publicQuote?.versions,
     logoUrl: publicAssetUrl("/brand/805-shutters-logo-header.png"),
     businessPhone: publicQuote?.business.phone,

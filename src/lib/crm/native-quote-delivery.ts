@@ -154,7 +154,7 @@ async function reserveNativeSalesQuote(db: SupabaseClient, quote: Row, actor: { 
  * retry follows an uncertain result or a process crash after claiming. */
 export async function deliverFrozenNativeQuote(db: SupabaseClient, delivery: Delivery, actorId: string) {
   runtimeGuard();
-  const { loadPublicQuoteByToken, publicQuoteUrl, buildQuoteShareSms } = await import("./public-quote");
+  const { loadPublicQuoteByToken, publicQuoteUrl, buildQuoteShareSms, publicQuoteEmailMoney } = await import("./public-quote");
   const pub = await loadPublicQuoteByToken(db, delivery.share_token);
   if (pub?.signed) throw new CrmAuthError(409, "This contract is already signed. Use its signed contract or payment link.");
   if (!pub || !pub.allPriced || Math.round(pub.total * 100) !== Math.round(Number(delivery.customer_payload.total) * 100)) {
@@ -173,8 +173,8 @@ export async function deliverFrozenNativeQuote(db: SupabaseClient, delivery: Del
     separate.push({ label: selected.quoteNumber || "Quote", url: publicQuoteUrl(sibling.share_token), total: selected.total });
   }
   const mail = separate.length > 1 ? buildSeparateQuotesEmail(pub.customerName, separate, delivery.request.note) : buildQuoteEmail(pub.customerName, url, pub.total, {
-    quoteNumber: pub.quoteNumber, lines: pub.lines, subtotal: pub.subtotal, depositDue: pub.depositDue,
-    balanceDue: pub.balanceDue, versions: pub.versions, personalNote: delivery.request.note || undefined,
+    quoteNumber: pub.quoteNumber, lines: pub.lines, ...publicQuoteEmailMoney(pub),
+    versions: pub.versions, personalNote: delivery.request.note || undefined,
   });
   const { data: rows, error: readError } = await db.from("sales_quote_v2_delivery_attempts").select("*").eq("delivery_id", delivery.id).eq("send_key", delivery.send_key || "initial").order("id");
   rpcError(readError, "Delivery recipients could not be loaded.");

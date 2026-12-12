@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const mocks = vi.hoisted(() => ({ email: vi.fn(), sms: vi.fn(), pub: vi.fn(), prepare: vi.fn() }));
 vi.mock("@/lib/notify/email", () => ({ sendEmail: mocks.email, buildQuoteEmail: () => ({ subject: "Quote", html: "safe", text: "safe" }) }));
 vi.mock("@/lib/notify/twilio", () => ({ sendSms: mocks.sms, toE164: (v: string) => /^\+1\d{10}$/.test(v) ? v : null }));
-vi.mock("./public-quote", () => ({ loadPublicQuoteByToken: mocks.pub, publicQuoteUrl: (t: string) => `https://805shutters.com/quote/${t}`, buildQuoteShareSms: (url: string) => url }));
+vi.mock("./public-quote", () => ({ loadPublicQuoteByToken: mocks.pub, publicQuoteUrl: (t: string) => `https://805shutters.com/quote/${t}`, buildQuoteShareSms: (url: string) => url, publicQuoteEmailMoney: () => ({}) }));
 vi.mock("./sales-quote-v2-send", async (importOriginal) => ({ ...await importOriginal<typeof import("./sales-quote-v2-send")>(), prepareV2CustomerSendPayloadFromDatabase: mocks.prepare }));
 import { deliverFrozenNativeQuote, prepareNativeInPersonQuote, nativeDeliveryRequest, nativeQuoteDeliveryCapability, sendNativeSalesQuote } from "./native-quote-delivery";
 import { V2SendPreparationError } from "./sales-quote-v2-send";
