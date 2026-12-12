@@ -32,9 +32,13 @@ export function appointmentConfirmationMessage(input: {
 
 export async function sendAppointmentConfirmation(input: {
   phone: string | null | undefined;
+  statusCallback?: string;
   startAt: string;
   assignedTo?: string | null;
   productInterest?: string;
 }): Promise<SmsResult> {
-  return sendSms({ to: input.phone, ...appointmentConfirmationMessage(input), timeoutMs: 15000 });
+  return sendSms({
+    to: input.phone, ...appointmentConfirmationMessage(input), timeoutMs: 15000,
+    ...(input.statusCallback ? { statusCallback: input.statusCallback } : {})
+  });
 }

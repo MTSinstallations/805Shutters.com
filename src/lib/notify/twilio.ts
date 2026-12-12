@@ -13,6 +13,7 @@ export type SmsResult = {
   sent: boolean;
   skipped?: string;
   error?: string;
+  errorCode?: string;
   sid?: string;
   /** Twilio's initial Message resource status, such as queued or accepted. */
   providerStatus?: string;
@@ -95,10 +96,14 @@ export async function sendSms(input: {
       sid?: string;
       status?: string;
       message?: string;
+      code?: number;
     };
     if (!res.ok) {
-      console.warn("Twilio send failed:", data.message || res.status);
-      return { sent: false, error: data.message || `Twilio error ${res.status}`, uncertain: res.status >= 500 };
+      console.warn("Twilio send failed:", res.status);
+      return {
+        sent: false, error: data.message || `Twilio error ${res.status}`, uncertain: res.status >= 500,
+        ...(typeof data.code === "number" ? { errorCode: String(data.code) } : {})
+      };
     }
     if (!data.sid) {
       console.warn("Twilio accepted SMS without returning a Message SID.");
@@ -111,7 +116,7 @@ export async function sendSms(input: {
     }
     return { sent: true, sid: data.sid, providerStatus: data.status };
   } catch (e) {
-    console.warn("Twilio send threw:", e);
+    console.warn("Twilio send failed without a response.");
     return {
       sent: false,
       error: e instanceof Error ? e.message : "send failed",

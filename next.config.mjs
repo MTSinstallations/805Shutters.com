@@ -265,10 +265,10 @@ const trailingSlashRedirects = [
   },
   {
     // The end anchor prevents an already-slashed URL from matching again.
-    // Mercury POST and the bot pay-link must reach their handlers at the
+    // Mercury, bot pay-link and booking webhooks must reach their handlers at the
     // registered non-slash URL. A 308 would let clients drop Authorization.
     // proxy.ts preserves Mercury's redirect for every other method.
-    source: "/:notfile((?!api/webhooks/mercury$)(?!api/bot/pay-link$)(?!\\.well-known(?:/.*)?)(?:[^/]+/)*[^/\\.]+$)",
+    source: "/:notfile((?!api/webhooks/mercury$)(?!api/bot/pay-link$)(?!api/internal/booking-notify$)(?!api/twilio/status$)(?!\\.well-known(?:/.*)?)(?:[^/]+/)*[^/\\.]+$)",
     destination: "/:notfile/",
     permanent: true
   }

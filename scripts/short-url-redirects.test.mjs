@@ -81,3 +81,11 @@ test("bot pay-link reaches its handler with or without a trailing slash", () => 
   assert.equal(new RegExp(slashRule.regex).test("/api/bot/other"), true);
   assert.equal(new RegExp(slashRule.regex).test("/api/webhooks/mercury"), false);
 });
+
+for (const endpoint of ["/api/internal/booking-notify", "/api/twilio/status"]) {
+  test(`${endpoint} receives signed POSTs without a slash redirect`, () => {
+    const slashRule = compiled.find((route) => route.destination === "/:notfile/");
+    assert.equal(new RegExp(slashRule.regex).test(endpoint), false);
+    assert.equal(new RegExp(slashRule.regex).test(endpoint + "-other"), true);
+  });
+}

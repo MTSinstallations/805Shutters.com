@@ -120,7 +120,8 @@ export type CalendarAssignmentSmsResult = {
 };
 
 export async function sendCalendarAssignmentSms(
-  input: CalendarAssignmentSmsInput
+  input: CalendarAssignmentSmsInput,
+  sender: typeof sendSms = sendSms
 ): Promise<CalendarAssignmentSmsResult> {
   const reps = assignmentRecipientReps(input.assignedTo);
   if (!reps.length) return { sent: false, deliveries: [], skipped: "no sms recipients for assignee" };
@@ -147,7 +148,7 @@ export async function sendCalendarAssignmentSms(
 
   const body = buildCalendarAssignmentSms(input);
   const deliveries = await Promise.all(
-    targets.map(async ({ rep, to }) => ({ rep, result: await sendSms({ to, body, ...(rep === "Mike" ? { ownerAlert: true } : {}) }) }))
+    targets.map(async ({ rep, to }) => ({ rep, result: await sender({ to, body, ...(rep === "Mike" ? { ownerAlert: true } : {}) }) }))
   );
 
   return { sent: deliveries.some((delivery) => delivery.result.sent), deliveries: [...deliveries, ...skipped] };
