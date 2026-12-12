@@ -330,3 +330,26 @@ describe("recordSoldQuoteSmsProviderStatus", () => {
     );
   });
 });
+
+it("issues one owner image from the sale snapshot, keeping other recipients on text", async () => {
+  const { openReceipt } = await import("@/lib/notify/owner-receipt");
+  const db = fakeSupabase({ claimRows: [{ id: "delivery-1", attempt_count: 1 }] });
+  const sender = vi.fn().mockResolvedValue({ sent: true, sid: "MMtest" });
+  vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+  vi.stubEnv("OWNER_RECEIPT_KEY", "bc".repeat(32));
+  try {
+    await sendSoldQuoteSmsNotifications(db.client, {
+      quoteId: "00000000-0000-0000-0000-000000000001", source: "public_contract_accept",
+      recipientEnv: defaultRecipientEnv, buildMessage: () => "signed",
+      receipt: { name: "Sample Home", total: 1234.56, deposit: 617.28, customerPhone: "8055550142" },
+    }, sender);
+    expect(sender).toHaveBeenCalledTimes(2);
+    const url = new URL(sender.mock.calls[0][0].mediaUrls[0]);
+    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({
+      kind: "sold", signed: true, week: "$1,234.56", month: "$1,234.56", deposit: 617.28,
+    });
+    expect(sender.mock.calls[1][0].mediaUrls).toBeUndefined();
+    expect(sender.mock.calls[1][0].body).toContain("Monthly total: $1,234.56");
+    expect(JSON.stringify(db.rpc.mock.calls)).not.toContain(url.href);
+  } finally { vi.unstubAllEnvs(); }
+});

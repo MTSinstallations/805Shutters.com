@@ -27,7 +27,7 @@ function money(value: number): string {
   });
 }
 
-function soldDepositAmount(quote: SoldQuoteSmsInput): number {
+export function soldDepositAmount(quote: Pick<SoldQuoteSmsInput, "deposit_paid" | "total_amount">): number {
   const depositPaid = Number(quote.deposit_paid) || 0;
   if (depositPaid > 0) return depositPaid;
   return (Number(quote.total_amount) || 0) * 0.5;

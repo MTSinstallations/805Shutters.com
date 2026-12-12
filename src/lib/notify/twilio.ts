@@ -71,7 +71,8 @@ export async function sendSms(input: {
 
   const sid = process.env.TWILIO_ACCOUNT_SID as string;
   const token = process.env.TWILIO_AUTH_TOKEN as string;
-  const params = new URLSearchParams({ To: to, Body: input.body });
+  const params = new URLSearchParams({ To: to });
+  if (input.body || !input.mediaUrls?.length) params.set("Body", input.body);
   if (process.env.TWILIO_MESSAGING_SERVICE_SID) {
     params.set("MessagingServiceSid", process.env.TWILIO_MESSAGING_SERVICE_SID);
   } else {
@@ -101,7 +102,7 @@ export async function sendSms(input: {
     if (!res.ok) {
       console.warn("Twilio send failed:", res.status);
       return {
-        sent: false, error: data.message || `Twilio error ${res.status}`, uncertain: res.status >= 500,
+        sent: false, error: (!input.mediaUrls?.length && data.message) || `Twilio error ${res.status}`, uncertain: res.status >= 500,
         ...(typeof data.code === "number" ? { errorCode: String(data.code) } : {})
       };
     }
@@ -119,7 +120,7 @@ export async function sendSms(input: {
     console.warn("Twilio send failed without a response.");
     return {
       sent: false,
-      error: e instanceof Error ? e.message : "send failed",
+      error: !input.mediaUrls?.length && e instanceof Error ? e.message : "send failed",
       uncertain: true,
     };
   }

@@ -284,6 +284,7 @@ const nextConfig = {
   },
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "pdf-parse", "@napi-rs/canvas"],
   outputFileTracingIncludes: {
+    "/api/owner-receipt": ["./src/fonts/theano-didot-latin.woff2", "./node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf", "./public/brand/805-shutters-logo-header.png"],
     "/api/booking/confirmation-image": ["./public/images/team/jessica-design-consultant.png", "./public/brand/805-shutters-logo-header.png"],
     "/api/cron/customer-signed-contract-email": ["./node_modules/@sparticuz/chromium/bin/**/*"],
     "/api/crm/quote-front-door/batch-next-field": ["./data/quote-button-catalog.json"],

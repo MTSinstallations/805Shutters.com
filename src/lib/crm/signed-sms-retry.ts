@@ -39,7 +39,7 @@ export async function processSignedSmsRetries(db: SupabaseClient, options: { lim
     deliver: async claim => {
       // No quote rebuilding, technical measure generation, or customer messages.
       const { data: q, error } = await db.from("crm_quotes")
-        .select("id,job_id,status,archived_at,signed_at,customer_signature,customer_printed_name,customer_name,customer_phone,customer_address,quote_total,deposit_required,meta")
+        .select("id,job_id,quote_number,status,archived_at,signed_at,customer_signature,customer_printed_name,customer_name,customer_phone,customer_address,quote_total,deposit_required,meta")
         .eq("id", claim.quote_id).single();
       if (error) throw new Error(`Signed quote could not be read: ${error.message}`);
       if (!q.signed_at || !q.customer_signature?.trim() || q.archived_at || ["archived", "lost"].includes(q.status)
@@ -51,12 +51,16 @@ export async function processSignedSmsRetries(db: SupabaseClient, options: { lim
       if (jobError) throw new Error(`Signed customer contact could not be read: ${jobError.message}`);
       if (!job || job.source === "mts_bookkeeping_import" || job.meta?.no_external_notification === true
         || job.meta?.historical_recordkeeping_only === true) return null;
+      const receipt = {
+        name: q.customer_printed_name || q.customer_name || job?.customer_name || "Customer",
+        total: Number(q.quote_total), deposit: Number(q.deposit_required) || 0, reference: q.quote_number,
+        customerPhone: q.customer_phone || job?.phone, customerAddress: q.customer_address || job?.address,
+      };
       return sendSoldQuoteSmsNotifications(db, {
         quoteId: q.id, source: "signed_sms_retry",
+        receipt,
         buildMessage: (recipient, primary) => buildSignedShopSmsForRecipient(recipient,
-          q.customer_printed_name || q.customer_name || job?.customer_name || "Customer",
-          Number(q.quote_total), Number(q.deposit_required) || 0,
-          { customerPhone: q.customer_phone || job?.phone, customerAddress: q.customer_address || job?.address }, primary),
+          receipt.name, receipt.total, receipt.deposit, receipt, primary),
       });
     },
     finish: async (claim, outcome, availableAt) => {

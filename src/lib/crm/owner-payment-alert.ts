@@ -1,9 +1,10 @@
+import { OWNER_PHONE } from "@/lib/notify/owner-alert-routing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isTwilioConfigured, sendSms } from "@/lib/notify/twilio";
 import { toE164 } from "@/lib/notify/phone";
 
 /** Mike's owner cell. Owner payment texts never use a number from the request. */
-export const OWNER_PAYMENT_ALERT_TO = "+18052985555";
+export const OWNER_PAYMENT_ALERT_TO = OWNER_PHONE;
 export const MANUAL_OWNER_ALERT_CALLBACK =
   "https://www.805shutters.com/api/webhooks/twilio/owner-payment-alert/";
 export const OWNER_PAYMENT_ALERT_TEST_CONFIRM = "SEND_ONE_OWNER_TEST";

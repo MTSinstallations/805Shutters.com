@@ -36,7 +36,7 @@ import {
 import { loadHistoricalSalesQuoteMirrorPricing } from "@/lib/crm/historical-sales-quote-pricing";
 import { legacyShareTokenPatch } from "@/lib/crm/legacy-share-token";
 import {
-  build805SoldQuoteSmsMessageForRecipient,
+  build805SoldQuoteSmsMessageForRecipient, soldDepositAmount,
 } from "@mts/lib/quoteSoldNotification";
 import { sendSoldQuoteSmsNotifications } from "@/lib/crm/sold-quote-notifications";
 import { getQuoteDesignDetails } from "@mts/lib/quoteDesignDetails";
@@ -132,6 +132,13 @@ export async function markSalesQuoteSold(
   const notifications = await sendSoldQuoteSmsNotifications(supabase, {
     quoteId: crmQuote.id,
     source: "in_home_sold",
+    receipt: {
+      name: soldSource.customer_name || "Unknown customer", reference: crmQuote.quote_number,
+      total: Number(soldSource.total_amount), deposit: soldDepositAmount({
+        deposit_paid: soldSource.deposit_paid, total_amount: soldSource.total_amount,
+      }),
+      customerPhone: soldSource.customer_phone, customerAddress: soldSource.customer_address,
+    },
     buildMessage: (recipient, isPrimary) =>
       build805SoldQuoteSmsMessageForRecipient(recipient, {
         account_id: soldSource.account_id,

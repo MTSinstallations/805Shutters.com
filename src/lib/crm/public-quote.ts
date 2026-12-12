@@ -1866,6 +1866,8 @@ export async function acceptPublicQuote(
         await sendSoldQuoteSmsNotifications(supabase, {
           quoteId: quote.id,
           source: "public_contract_retry",
+          receipt: { name: printedName, total: retryPublicQuote.total, deposit: retryPublicQuote.depositDue, reference: quote.quote_number,
+            customerPhone: retryShopSmsContact.customerPhone, customerAddress: retryShopSmsContact.customerAddress },
           buildMessage: (recipient, isPrimary) =>
             buildSignedShopSmsForRecipient(
               recipient,
@@ -2103,6 +2105,8 @@ export async function acceptPublicQuote(
     await sendSoldQuoteSmsNotifications(supabase, {
       quoteId: signedQuote.id,
       source: "public_contract_accept",
+      receipt: { name: printedName, total: soldTotal, deposit: signedPub.depositDue, reference: signedQuote.quote_number,
+        customerPhone: shopSmsContact.customerPhone, customerAddress: shopSmsContact.customerAddress },
       buildMessage: (recipient, isPrimary) =>
         buildSignedShopSmsForRecipient(
           recipient,

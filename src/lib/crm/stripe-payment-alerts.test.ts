@@ -112,3 +112,19 @@ it("labels missing contact information and normalizes line breaks", () => {
   expect(body).toContain("Ref: Not recorded"); expect(body).toContain("Balance left: Not recorded");
   expect(body).not.toContain("\n\n");
 });
+
+it("builds the owner image only for a claimed payment and keeps media URLs out of the ledger", async () => {
+  const { openReceipt } = await import("@/lib/notify/owner-receipt");
+  vi.stubEnv("STRIPE_OWNER_ALERTS_ENABLED", "true");
+  vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+  vi.stubEnv("OWNER_RECEIPT_KEY", "ab".repeat(32));
+  const { db, writes } = fixture();
+  sender.mockResolvedValue({ sent: true, sid: "MMfixture", providerStatus: "queued" });
+  await deliverStripePaymentAlerts(db, sender, { paymentIntentId: "pi_paid" });
+  expect(sender).toHaveBeenCalledTimes(1);
+  const url = new URL(sender.mock.calls[0][0].mediaUrls[0]);
+  expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({
+    kind: "stripe", purpose: "deposit", amountCents: 12345, balanceCents: 87655, name: "Signed Name",
+  });
+  expect(JSON.stringify(writes)).not.toContain(url.href);
+});

@@ -25,8 +25,8 @@ export function soldQuoteSalesTotals(report: CrmClosedSalesReport, quoteId: stri
   return { weeklyCents: week.totalCents, monthlyCents: month.grossCents };
 }
 
-/** Append-only: keep every existing recipient-specific alert detail intact. */
-export async function loadSoldQuoteSalesTotalsText(supabase: SupabaseClient, quoteId: string) {
+/** Share one reporting snapshot between the text and image formats. */
+export async function loadSoldQuoteSalesTotals(supabase: SupabaseClient, quoteId: string) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5_000);
   try {
@@ -34,7 +34,7 @@ export async function loadSoldQuoteSalesTotalsText(supabase: SupabaseClient, quo
     const money = (cents: number) => new Intl.NumberFormat("en-US", {
       style: "currency", currency: "USD",
     }).format(cents / 100);
-    return `\n\nWeekly total: ${money(totals.weeklyCents)}\n\nMonthly total: ${money(totals.monthlyCents)}`;
+    return { week: money(totals.weeklyCents), month: money(totals.monthlyCents) };
   } finally {
     clearTimeout(timeout);
   }

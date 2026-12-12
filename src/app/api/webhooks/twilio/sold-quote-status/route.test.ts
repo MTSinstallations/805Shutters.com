@@ -66,7 +66,7 @@ describe("sold quote Twilio status callback", () => {
     expect(mocks.getSupabaseServiceClient).not.toHaveBeenCalled();
   });
 
-  it("records a signed final delivery callback by provider SID", async () => {
+  it.each([messageSid, "MM" + "b".repeat(32)])("records a signed final delivery callback by provider SID %s", async (messageSid) => {
     const response = await POST(requestFor(new URLSearchParams({
       AccountSid: "AC123",
       MessageSid: messageSid,

@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendSms } from "@/lib/notify/twilio";
 import { stripeConfig } from "@/lib/finance/stripe";
@@ -62,7 +63,7 @@ export async function deliverStripePaymentAlerts(
       .single();
     if (job.error) throw new Error("Stripe alert customer unavailable.");
     const quote = request.data.quote_id
-      ? await db.from("crm_quotes").select("quote_number,customer_name,balance_due,meta")
+      ? await db.from("crm_quotes").select("quote_number,customer_name,balance_due,quote_total,meta")
         .eq("id", request.data.quote_id).eq("job_id", request.data.job_id).single()
       : { data: null, error: null };
     if (quote.error) throw new Error("Stripe alert quote unavailable.");
@@ -72,12 +73,13 @@ export async function deliverStripePaymentAlerts(
     if (entry.error) throw new Error("Stripe alert ledger unavailable.");
     const amountCents = centsFromDollars(Number(request.data.amount_cents) / 100);
     if (amountCents == null) throw new Error("Stripe alert amount unavailable.");
-    const body = buildStripePaymentAlert({
+    const payment = {
       amountCents, purpose: request.data.purpose,
       name: quote.data?.customer_name || entry.data?.customer_name || job.data.customer_name,
       quoteNumber: quote.data?.quote_number,
       balanceCents: balanceCentsFromRecord(quote.data) ?? balanceCentsFromRecord(entry.data),
-    });
+    };
+    const body = buildStripePaymentAlert(payment);
     const claim = await db
       .from("crm_stripe_alerts")
       .update({
@@ -95,7 +97,11 @@ export async function deliverStripePaymentAlerts(
     const result = await sender({
       to: gate.to,
       ownerAlert: true,
-      body,
+      ...ownerMessage(gate.to, body, {
+        kind: "stripe", purpose: payment.purpose, amountCents,
+        name: payment.name || "Not recorded", reference: payment.quoteNumber,
+        totalCents: centsFromDollars(quote.data?.quote_total), balanceCents: payment.balanceCents,
+      }),
       statusCallback: `${STRIPE_OWNER_ALERT_CALLBACK}?alert=${encodeURIComponent(alert.id)}`,
       timeoutMs: 10000,
     });

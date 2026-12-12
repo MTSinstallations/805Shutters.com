@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { isMikeAlertRecipient } from "@/lib/notify/owner-alert-routing";
 import { sendSms, SmsResult } from "@/lib/notify/twilio";
 import { toE164 } from "@/lib/notify/phone";
@@ -148,7 +149,19 @@ export async function sendCalendarAssignmentSms(
 
   const body = buildCalendarAssignmentSms(input);
   const deliveries = await Promise.all(
-    targets.map(async ({ rep, to }) => ({ rep, result: await sender({ to, body, ...(rep === "Mike" ? { ownerAlert: true } : {}) }) }))
+    targets.map(async ({ rep, to }) => {
+      const message = rep === "Mike" && (!input.action || input.action === "created")
+        ? ownerMessage(to, body, {
+            kind: "booking", name: cleanText(input.customerName) || customerNameFromTitle(input.title) || "New customer",
+            startAt: input.startAt, endAt: input.endAt, address: input.location, phone: input.phone,
+            details: [
+              `Assigned to ${input.assignedTo}`, cleanText(input.productInterest) || "",
+              input.followUpRequested == null ? "" : input.followUpRequested ? "Follow-up requested" : "No follow-up needed",
+            ].filter(Boolean),
+          })
+        : { body };
+      return { rep, result: await sender({ to, ...message, ...(rep === "Mike" ? { ownerAlert: true } : {}) }) };
+    })
   );
 
   return { sent: deliveries.some((delivery) => delivery.result.sent), deliveries: [...deliveries, ...skipped] };

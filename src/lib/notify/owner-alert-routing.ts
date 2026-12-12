@@ -1,5 +1,7 @@
 import { toE164 } from "./phone";
 
+export const OWNER_PHONE = "+18052985555";
+
 /** Only explicitly identified alerts to Mike use this sender. */
 export const OWNER_ALERT_FROM_PHONE = "+18057931853";
 

@@ -10,7 +10,7 @@ import { getSupabaseServiceClient } from "@/lib/supabase-server";
 
 export const runtime = "nodejs";
 
-const TWILIO_MESSAGE_SID = /^SM[0-9a-f]{32}$/i;
+const TWILIO_MESSAGE_SID = /^(SM|MM)[0-9a-f]{32}$/i;
 
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();

@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetaSource } from "@/lib/meta-booking-alert";
@@ -38,7 +39,11 @@ export async function sendMetaBookingSms(db: SupabaseClient, input: MetaBookingS
   if (duplicate) return { sent: false, skipped: duplicate.code === "23505" ? "duplicate" : "database_unavailable" };
 
   const result = await sender({
-    to, ownerAlert: true, body: metaBookingMessage(input), timeoutMs: 8000,
+    to, ownerAlert: true, timeoutMs: 8000,
+    ...ownerMessage(to, metaBookingMessage(input), {
+      kind: "booking", name: input.name, phone: input.phone, address: input.address,
+      startAt: input.startAt, details: [`Via ${input.metaSource}`],
+    }),
     statusCallback: `https://www.805shutters.com/api/webhooks/meta-booking-sms/?id=${id}`,
   });
   // Keep the reservation even on failure: an uncertain provider request must never be resent.

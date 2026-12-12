@@ -1,3 +1,4 @@
+import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { isMikeAlertRecipient, OWNER_ALERT_FROM_PHONE } from "@/lib/notify/owner-alert-routing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brandIdentity, officialContactLine } from "@/lib/brand-identity";
@@ -95,7 +96,9 @@ function formatAppointmentForSms(startAt: string) {
   }).format(new Date(startAt));
 }
 
-async function sendSmsMessage({ to, body, ownerAlert }: { to: string; body: string; ownerAlert?: boolean }) {
+async function sendSmsMessage({ to, body, ownerAlert, mediaUrls }: {
+  to: string; body: string; ownerAlert?: boolean; mediaUrls?: string[];
+}) {
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;
   const fromPhone = process.env.TWILIO_FROM_PHONE;
@@ -111,10 +114,9 @@ async function sendSmsMessage({ to, body, ownerAlert }: { to: string; body: stri
     return false;
   }
 
-  const form = new URLSearchParams({
-    To: toPhone,
-    Body: body,
-  });
+  const form = new URLSearchParams({ To: toPhone });
+  if (body) form.set("Body", body);
+  for (const url of mediaUrls || []) form.append("MediaUrl", url);
 
   if (messagingServiceSid) {
     form.set("MessagingServiceSid", messagingServiceSid);
@@ -137,7 +139,7 @@ async function sendSmsMessage({ to, body, ownerAlert }: { to: string; body: stri
     );
 
     if (!response.ok) {
-      console.error(await response.text());
+      console.error("Staff alert rejected", response.status);
       return false;
     }
 
@@ -184,7 +186,20 @@ async function sendStaffSmsAlerts(details: BookingAutomationDetails) {
     .join("\n");
 
   const results = await Promise.all(
-    recipients.map((to) => sendSmsMessage({ to, body, ownerAlert: isMikeAlertRecipient(to) })),
+    recipients.map((to) => {
+      const ownerAlert = isMikeAlertRecipient(to);
+      const message = ownerAlert ? ownerMessage(to, body, {
+        kind: "booking", name: details.name, startAt: details.startAt, endAt: details.endAt,
+        phone: details.phone, address: details.address,
+        details: [
+          details.email, details.productTypes.length ? details.productInterest : "",
+          details.windowCount ? `Windows: ${details.windowCount}` : "",
+          formatDuration(details.appointmentDurationMinutes),
+          details.followUpRequested ? "Follow-up requested" : "No follow-up needed",
+        ].filter(Boolean),
+      }) : { body };
+      return sendSmsMessage({ to, ...message, ownerAlert });
+    }),
   );
   return results.length > 0 && results.every(Boolean);
 }

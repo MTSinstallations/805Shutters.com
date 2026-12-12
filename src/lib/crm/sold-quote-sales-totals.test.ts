@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildClosedSalesReport } from "./dashboard-metrics";
-import { loadSoldQuoteSalesTotalsText, soldQuoteSalesTotals } from "./sold-quote-sales-totals";
+import { loadSoldQuoteSalesTotals, soldQuoteSalesTotals } from "./sold-quote-sales-totals";
 import type { CrmQuote, CrmCustomerContract, CrmBookkeepingPayment } from "./types";
 
 function quote(id: string, signed_at: string | null, quote_total: number) {
@@ -77,7 +77,7 @@ describe("sold-contract running sales totals", () => {
         };
         return query;
       } } as unknown as SupabaseClient;
-      const result = expect(loadSoldQuoteSalesTotalsText(client, "new")).rejects.toThrow("aborted");
+      const result = expect(loadSoldQuoteSalesTotals(client, "new")).rejects.toThrow("aborted");
       await vi.advanceTimersByTimeAsync(5_000);
       await result;
       expect(signals).toHaveLength(6);
