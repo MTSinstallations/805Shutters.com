@@ -114,7 +114,7 @@ describe("weekly sales SMS", () => {
     await runWeeklySalesSms(db.client, now, sender);
     expect(sender.mock.calls[0][0].body).toContain("$100.25");
     const url = new URL(sender.mock.calls[1][0].mediaUrls[0]);
-    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ kind: "weekly", count: 1, totalCents: 10025 });
+    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ kind: "weekly", count: 1, totalCents: 10025, period: "Sep 14 – 20, 2026" });
   });
 
   it("preserves the same saved message and never blindly resends an uncertain SMS", async () => {

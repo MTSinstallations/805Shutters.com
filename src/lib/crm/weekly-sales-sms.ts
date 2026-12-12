@@ -13,6 +13,15 @@ export function weeklySalesCutoff(now: Date): Date | null {
   return zonedTimeToUtc(date, "17:00");
 }
 
+function weeklyCardPeriod(week: CrmClosedSalesWeek) {
+  const start = new Date(week.startDate + "T12:00:00Z");
+  const end = new Date(week.endDate + "T12:00:00Z");
+  if (start.getUTCFullYear() !== end.getUTCFullYear()) return week.label;
+  const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const last = start.getUTCMonth() === end.getUTCMonth() ? end.getUTCDate() : monthDay.format(end);
+  return monthDay.format(start) + " – " + last + ", " + end.getUTCFullYear();
+}
+
 export function weeklySalesSmsBody(week: CrmClosedSalesWeek, reviewCount: number) {
   const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(week.totalCents / 100);
   return `805 Shutters weekly sales — ${week.label}. Gross sales as of Sunday 5:00 PM Pacific: ${amount}.`
@@ -77,7 +86,7 @@ export async function runWeeklySalesSms(supabase: SupabaseClient, now = new Date
       result = await smsSender(recipient.name === "Mike" ? {
         to: recipient.phone, ownerAlert: true,
         ...ownerMessage(recipient.phone, report.body, {
-          kind: "weekly", period: report.week.label, totalCents: report.week.totalCents,
+          kind: "weekly", period: weeklyCardPeriod(report.week), totalCents: report.week.totalCents,
           count: report.week.sales.length, review: report.reviewCount,
         }),
       } : { to: recipient.phone, body: report.body });

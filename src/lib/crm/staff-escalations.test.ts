@@ -251,3 +251,24 @@ it("keeps an uncertain send reserved for the day", async () => {
   await run(at);
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it("combines a large backlog in one image and accounts for all remaining items", async () => {
+  const { reminderCard } = await import("./owner-reminders");
+  const { ownerMessage } = await import("@/lib/notify/owner-receipt");
+  const { GET: imageRoute } = await import("@/app/api/owner-receipt/route");
+  dailyHarness();
+  const events = ["quote_not_sent_24h", "order_not_entered_24h", "deposit_missing_24h", "shipping_unconfirmed_24h"];
+  const items = Array.from({ length: 212 }, (_, i) => ({
+    customer: "Alexandra Christopher Montgomery", eventType: events[i % 4],
+    jobId: String(i), jobNumber: "805 job", quoteId: null, openHours: 48, openedAt: "2026-12-10T00:00:00Z",
+  }));
+  const card = reminderCard(items, new Date("2026-12-13T01:00:00Z"));
+  expect(card.total).toBe(212);
+  expect(card.rows).toHaveLength(20);
+  expect(card.rows.slice(16).every(([name]) => name === "49 more in CRM")).toBe(true);
+  const msg = ownerMessage(OWNER_PHONE, "fallback", card);
+  expect(msg.mediaUrls).toHaveLength(1);
+  const response = await imageRoute(new Request(msg.mediaUrls![0]));
+  expect(response.status).toBe(200);
+  expect((await response.arrayBuffer()).byteLength).toBeLessThan(500000);
+});

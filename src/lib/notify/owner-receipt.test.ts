@@ -111,3 +111,17 @@ it("limits booking, reschedule and cancellation images to the owner", async () =
   await sendCalendarAssignmentSms({ ...appointment, action: "rescheduled" }, sender);
   expect(sender.mock.calls.at(-1)![0].mediaUrls).toBeUndefined();
 });
+
+it("grows the light lead and question designs without clipping long fields", async () => {
+  for (const card of [
+    { kind: "facebook", name: "Alexandra Christopher Montgomery", city: "San Luis Obispo, CA" },
+    { kind: "question", name: "Alexandra Christopher Montgomery", phone: "+18055550131",
+      page: "/shades/", question: "Is a motorized shade available? ".repeat(9) },
+  ] satisfies OwnerReceipt[]) {
+    const msg = ownerMessage(OWNER_PHONE, "fallback", card);
+    const response = await GET(new Request(msg.mediaUrls![0]));
+    expect(response.status).toBe(200);
+    const png = Buffer.from(await response.arrayBuffer());
+    expect(png.readUInt32BE(20)).toBeGreaterThan(695);
+  }
+});
