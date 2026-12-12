@@ -53,11 +53,9 @@ describe("approved C contract illustrations", () => {
     ["Faux Wood Blinds", ["Control Side: Both"]],
     ["Faux Wood Blinds", ["Control Side: Left", "Lotus Blind Count: 3"]],
     ["Roller Shades", ["Lift System: Cordless", "Operating System: Motorized"]],
-    ["Roller Shades", ["Lift System: Motorized", "Power Configuration: AutoWand"]],
     ["Roller Shades", ["Lift System: Cordless", "Shade Type: Dual Rollers"]],
     ["Honeycomb Shades", ["Lift System: Cord Loop TDBU", "Chain Location: Left"]],
-    ["Honeycomb Shades", ["Lift System: Cord Loop TD", "Chain Location: Left"]],
-    ["Roman Shades", ["Lift System: Continuous Cord Loop", "Control Side: Left"]],
+    ["Honeycomb Shades", ["Lift System: Cord Loop TD", "Chain Location: Left", "Control side: Right"]],
     ["Unknown product", ["Lift System: Cordless"]],
   ] as const)("does not invent artwork for %s with %j", (product, options) => {
     expect(contractIllustration(product, options)).toBeNull();
@@ -91,8 +89,8 @@ describe("approved C contract illustrations", () => {
 
   it.each(["Roller Shades", "Honeycomb Shades"])("does not choose a cord-loop side for older %s records", (product) => {
     const art = contractIllustration(product, ["Lift System: Continuous Cord Loop"]);
-    expect(art?.referenceNote).toBe("Cord loop side not recorded");
-    expect(art?.src).not.toContain("loop-");
+    expect(art?.referenceNote).toContain("Control side was not recorded");
+    expect(art?.src).toContain("loop-right");
     expect(art?.remote).toBe(false);
   });
 

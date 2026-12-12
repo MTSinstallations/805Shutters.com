@@ -14,7 +14,7 @@ export const sundanceWaldenAccessories=[
  {key:'somfy_charger',label:'Somfy charger with 6-foot cable',price:80,controls:['Somfy Sonesse Ultra 30']},
 ];
 export function sundanceWaldenAccessoryKey(key:string){return `sundance_walden_accessory_${key}_qty`;}
-export function sundanceWaldenControlPatch(options:Record<string,unknown>,control:string){return{...Object.fromEntries(Object.entries(options).filter(([key])=>!key.startsWith('sundance_walden_accessory_'))),sundance_walden_control:control||null,sundance_walden_wand_length:null,sundance_walden_chain:null};}
+export function sundanceWaldenControlPatch(options:Record<string,unknown>,control:string){return{...Object.fromEntries(Object.entries(options).filter(([key])=>!key.startsWith('sundance_walden_accessory_'))),sundance_walden_control:control||null,...('control_side' in options ? {control_side:null} : {}),...('chain_location' in options ? {chain_location:null} : {}),sundance_walden_wand_length:null,sundance_walden_chain:null};}
 export function sundanceWaldenStylePatch(options:Record<string,unknown>,style:string){
  const next=style==='Valance Only'?sundanceWaldenControlPatch(options,''):{...options};
  return {...next,sundance_walden_style:style||null,sundance_walden_back_valance:null,sundance_walden_interior_valance:null,...(style==='Valance Only'?{walden_movable_liner:null,sundance_walden_assembly:'Single',sundance_walden_cutout_qty:null}: {})};

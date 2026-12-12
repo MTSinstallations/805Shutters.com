@@ -1,3 +1,4 @@
+import { cellularShapeArt, cellularShapeSketch } from './cellular-shape-artwork';
 import { OFFICIAL_CATEGORY_SKETCHES } from './anatomy-reference-artwork';
 import { FRENCH_DOOR_CATEGORY_SKETCH } from './french-door-artwork';
 import { FRENCH_DOOR_SKETCH_TYPES } from './specialty-shutter-illustrations';
@@ -23,3 +24,24 @@ export const OFFICIAL_ARCH_CONTROL_SKETCHES = ['center','hidden','offset'].flatM
   const id=`ys05-${tilt}${split?'-split':''}${divider?'-divider':''}`;
   return {id,label:`Louvered arch · ${tilt} tilt${split?' · split tilt':''}${divider?' · divider rail':''}`,src:`/images/contract-illustrations/catalog-v1/${id}.png`};
 })));
+
+/** The same configured assemblies the contract renderer uses for cellular shades. */
+export const OFFICIAL_CELLULAR_SKETCHES = [
+  { id: 'honeycomb-loop-left', label: 'Continuous cord loop on the left', src: '/images/contract-illustrations/c-v1/honeycomb-loop-left.webp' },
+  { id: 'honeycomb-loop-right', label: 'Continuous cord loop on the right', src: '/images/contract-illustrations/c-v1/honeycomb-loop-right.webp' },
+  { id: 'honeycomb-tdbu', label: 'Top-down / bottom-up', src: '/images/contract-illustrations/c-v1/honeycomb-tdbu.webp' },
+  { id: 'cellular-day-night', label: 'Cordless day/night', src: '/images/contract-illustrations/cellular-v1/day-night.webp' },
+  ...Object.entries(cellularShapeArt).map(([shape, id]) => ({ id: `cellular-${id}`, label: `Cellular ${shape}`, src: cellularShapeSketch(shape)! })),
+  { id: 'cellular-skylight', label: 'Skylight with side rails', src: '/images/contract-illustrations/cellular-v1/skylight.webp' },
+];
+
+export const OFFICIAL_CONTROL_SKETCHES = Object.entries({
+  'motor-track':'Motorized track', 'roller-reverse':'Reverse roll', 'panels-2':'Two panels', 'panels-3':'Three panels',
+  'panels-4':'Four panels', 'panels-5':'Five panels', guided:'Track-guided cellular', 'guided-dual':'Track-guided dual shade', 'guided-frame':'Track-guided with frame',
+  'guided-dual-frame':'Track-guided dual shade with frame', 'guided-sloped':'Sloped window', 'top-down':'Top-down cellular',
+  wand:'Wand', 'motor-wand':'Motorized wand', 'beaded-chain':'Beaded chain',
+  vertical:'Vertical blinds', 'vertical-left':'Vertical blinds · left stack', 'vertical-split':'Vertical blinds · split stack',
+  'drape-left':'Drape · left stack', 'drape-center':'Drape · center stack', 'drape-split':'Drape · split stack',
+  'cell-left':'Vertical cellular · left stack', 'cell-split':'Vertical cellular · split stack',
+  'woven-tdbu':'Woven · top-down / bottom-up', 'roman-tdbu':'Roman · top-down / bottom-up', zebra:'Zebra shade',
+}).map(([id,label])=>({id:'control-'+id,label,src:'/images/contract-illustrations/controls-v1/'+id+'.webp'}));

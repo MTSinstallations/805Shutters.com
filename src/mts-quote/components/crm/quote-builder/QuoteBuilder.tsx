@@ -1,4 +1,5 @@
 "use client";
+import { catalogSketchProduct } from '@/lib/quote/contract-product-family';
 import { InHousePayments } from "@/components/crm/InHousePayments";
 import { QuoteWindowPhotos } from "@/components/crm/QuoteWindowPhotos";
 import { incompleteQuoteLineIds, shouldCheckQuoteCompleteness } from "@/lib/quote/quote-completeness";
@@ -2318,7 +2319,7 @@ export function QuoteBuilder({
           {acceptedProjection.lineItems.map((item, index) => {
             const design = resolveSelectedQuoteDesign(designs.filter((design) => design.line_item_id === item.id));
             return <QuoteLineItemCard key={item.id} audience="internal" lineNumber={index + 1} room={item.room_name}
-              productType={design?.product_type || item.product_type} quantity={item.quantity}
+              productType={catalogSketchProduct(design?.product_type || item.product_type, design?.options_json?.catalog_product_id)} quantity={item.quantity}
               dimensions={formatDimensionsOrNull(item)}
               options={design ? getQuoteDesignDetails(design).map((detail) => `${detail.label}: ${detail.value}`) : []}
               price={formatCurrency(acceptedProjection.lineTotals.get(item.id)!)} priceLabel="Accepted item total"

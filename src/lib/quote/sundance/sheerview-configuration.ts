@@ -8,7 +8,7 @@ export const sundanceSheerviewCordOptions=['Cord','Metal Chain','Plastic Chain',
 export const sundanceSheerviewFlatFinishes=[['LD-322','Beige'],['LD-L334','Pecan'],['LD-S113','White'],['LD-S302','Sesame'],['LD-S378','Cocoa'],['LD-S414','Cornsilk'],['LD-S503','Dolphin Gray'],['LD-S823','Rattan'],['LD-V110','Night Sky'],['LD-V113','Blueberry'],['LD-ZY090','Sage']] as const;
 export const sundanceSheerviewHeadrailDepths:Record<string,number>={'Flat Square':3.7,Curved:4.2,'No Drill':2.7};
 export function sundanceSheerviewControlPatch(options:Record<string,unknown>,control:string) {
- return {...clearSundanceAccessoryQuantities('sheerview',options),sundance_sheerview_control:control||null,sundance_sheerview_cord_option:null,
+ return {...clearSundanceAccessoryQuantities('sheerview',options),sundance_sheerview_control:control||null,...('control_side' in options ? {control_side:null} : {}),...('chain_location' in options ? {chain_location:null} : {}),sundance_sheerview_cord_option:null,
   ...(control!=='Cordless'&&options.sundance_sheerview_headrail==='No Drill'?{sundance_sheerview_headrail:null,catalog_sundance_sheerview_valance_id:null}:{})};
 }
 export function sundanceSheerviewHeadrailPatch(options:Record<string,unknown>,headrail:string) {

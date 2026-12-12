@@ -1,4 +1,5 @@
 "use client";
+import { catalogSketchProduct } from '@/lib/quote/contract-product-family';
 import { contractTotalSavings, contractLinePrices, originalContractLineTotal } from "@/lib/quote/contract-line-pricing";
 import { SchedulePreview, InHousePayments } from "@/components/crm/InHousePayments";
 import { QuoteWindowPhotos } from "@/components/crm/QuoteWindowPhotos";
@@ -1052,7 +1053,7 @@ export function QuoteContract({
                         key={design.id}
                         audience="customer"
                         lineNumber={itemIndex + 1} room={item.room_name}
-                        productType={design.product_type || item.product_type}
+                        productType={catalogSketchProduct(design.product_type || item.product_type, design.options_json?.catalog_product_id)}
                         optionLabel={design.variant || "A"}
                         options={options}
                         valanceArtId={valanceIllustration(design.product_type || item.product_type, options, undefined, valanceSurchargeIds(design.options_json?.surcharges))}

@@ -1,4 +1,5 @@
 'use client';
+import { SundanceControlSide } from './SundanceControlSide';
 import {QuickQuoteSelect} from "./QuickQuoteSelect";
 import { nonNormanQuoteIssues } from "@/lib/quote/non-norman-ordering-only";
 import {SundanceWaldenTwinOptions} from './SundanceWaldenTwinOptions';
@@ -16,6 +17,7 @@ export function SundanceWaldenConfiguration({productId,options,widthInches,heigh
  return <>
  {select('sundance_walden_style','Style',['Standard','Waterfall','Valance Only'])}
  {!valanceOnly&&<label className="block text-sm">Operating system<QuickQuoteSelect aria-label="Sundance Walden operating system" className={classes} value={control} onChange={e=>onUpdateFields({options_json:sundanceWaldenControlPatch(options,e.target.value)})}><option value="">Select system</option>{sundanceWaldenControls(p).map(v=><option key={v}>{v}</option>)}</QuickQuoteSelect></label>}
+    {!valanceOnly && <SundanceControlSide control={options.sundance_walden_control} options={options} onUpdateFields={onUpdateFields} />}
  {!valanceOnly&&control==='Pro Wand'&&select('sundance_walden_wand_length','White Pro Wand length',['24','36','48','60'])}
  {!valanceOnly&&control==='Clutch and Loop'&&select('sundance_walden_chain','Chain',p==='sundance_walden_select'?['Nickel-plated standard','Stainless Steel']:['Metal standard'])}
  {!valanceOnly&&options.sundance_walden_style==='Waterfall'&&<>{select('sundance_walden_back_valance','Back valance',['None','Shade fabric',...(options.catalog_sundance_liner_grid_id?['Liner fabric']:[])])}{select('sundance_walden_interior_valance','Interior valance',['Standard when unlined or light-filtering','Requested interior valance'])}</>}

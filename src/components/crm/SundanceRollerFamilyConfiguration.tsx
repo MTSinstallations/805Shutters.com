@@ -1,4 +1,5 @@
 'use client';
+import { SundanceControlSide } from './SundanceControlSide';
 import {QuickQuoteSelect} from "./QuickQuoteSelect";
 import {sundanceRollerTopDimensions,sundanceDualBracketDimensions} from '@/lib/quote/sundance/installation-reference';
 import {SundanceEuropanelLayout} from './SundanceEuropanelLayout';
@@ -14,6 +15,7 @@ export function SundanceRollerFamilyConfiguration({productId:p,options:c,widthIn
  const issues=validateSundanceShadeConfiguration({productId:p,programId:program,widthInches,heightInches,configuration:c as SelectionRecord}),evidence=sundanceShadeOptionEvidence(p,program,c,widthInches);
  return <>
  <label className="block text-sm">Operating system<QuickQuoteSelect field="sundance_shade_control" aria-label="Sundance shade operating system" className={classes} value={String(c.sundance_shade_control??'')} onChange={e=>onUpdateFields({options_json:sundanceShadeConfigurationPatch(c,e.target.value)})}><option value="">Select system</option>{sundanceShadeControls(p).map(r=><option key={r.name}>{r.name}</option>)}</QuickQuoteSelect></label>
+    {control?.power !== 'manual' && <SundanceControlSide control={c.sundance_shade_control} options={c} onUpdateFields={onUpdateFields} />}
  {control&&<p className="text-sm">Published control capability: {control.minWidth>0?`${control.minWidth}–${control.maxWidth}`:`up to ${control.maxWidth}`} inches wide, up to {control.maxHeight} inches high. Exact fabric and product grid limits also apply; missing minimums require confirmation.</p>}
  {select('mount_type','Mount',kind==='europanel'?['Outside']:['Inside','Outside'])}
  {kind==='europanel'?<>{select('sundance_shade_wand','Wand side',['Left','Right'])}{select('sundance_shade_stack','One-way stack',['Left','Right'])}{select('sundance_shade_panel_count','Panel count',['2','3','4','5'])}{select('sundance_shade_channels','Headrail channels',['4','5'])}{select('sundance_shade_top','Valance',['None','Rounded Corner Valance'])}<p className="text-sm">Soft White headrail, ⅝ × 2¾ inches; mounting bracket 2⅞ × 4½. Rounded valance includes dust cover, 3¾ inches high × 3¼ deep. Each panel’s fabric width and overlap still require a complete panel layout.</p></>:<>

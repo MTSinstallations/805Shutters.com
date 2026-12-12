@@ -41,6 +41,17 @@ it('changes mount using buttons and clears stale mount measurements without chan
   expect(saved.options_json).toMatchObject({ mount_type: 'Outside', fabric_color_id: 'sundance_cellular:PU422SS-766', sundance_cellular_mount_depth: null, untouched: 'keep' });
   expect(button('Outside').getAttribute('aria-pressed')).toBe('true');
 });
+it('saves the selected Cordloop side and clears it when the control changes', async () => {
+  await click('Cordloop');
+  expect(saved.options_json?.control_side).toBeFalsy();
+  await click('Left');
+  expect(saved.options_json).toMatchObject({ sundance_cellular_system: 'Cordloop', control_side: 'Left', untouched: 'keep' });
+  await click('Right');
+  expect(saved.options_json?.control_side).toBe('Right');
+  await click('Cordless');
+  expect(saved.options_json?.control_side).toBeNull();
+  expect(host.querySelector('[role="group"][aria-label="Loop control side"]')).toBeNull();
+});
 it('clears the old fabric price route when its light-control filter changes', async () => {
   await click('Light Filtering');
   expect(saved.fabric).toBeNull();

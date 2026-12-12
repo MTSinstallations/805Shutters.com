@@ -1,4 +1,5 @@
 "use client";
+import { SundanceControlSide } from './SundanceControlSide';
 import {QuickQuoteSelect} from "./QuickQuoteSelect";
 import { nonNormanQuoteIssues } from "@/lib/quote/non-norman-ordering-only";
 import {sundancePortfolioBaseEvidence} from "@/lib/quote/sundance/portfolio-base-evidence";
@@ -34,6 +35,7 @@ export function SundancePortfolioOptions({options,onUpdateFields,widthInches=0,h
       <p className="text-sm text-amber-900">Standalone valance: maximum width 96 inches and length 18 inches. Its separate material-group schedule includes light-filtering liner; blackout adds 10% to source retail.</p>
     </> : <>
       <label className="block text-sm">Control<QuickQuoteSelect field="sundance_portfolio_control" aria-label="Sundance Portfolio control" className={classes} value={String(options.sundance_portfolio_control??"")} onChange={e=>field("sundance_portfolio_control",e.target.value)}><option value="">Select control</option>{sundancePortfolioControls.filter(control=>control!=="Cordless TDBU"||(options.roman_style==="Knife Pleat"&&selected?.tdbuAvailable)).map(control=><option key={control}>{control}</option>)}</QuickQuoteSelect></label>
+    <SundanceControlSide control={options.sundance_portfolio_control} options={options} onUpdateFields={onUpdateFields} />
       <label className="block text-sm">Shade drop<QuickQuoteSelect field="sundance_portfolio_drop" aria-label="Sundance Portfolio drop" className={classes} value={String(options.sundance_portfolio_drop??"")} onChange={e=>field("sundance_portfolio_drop",e.target.value)}><option value="">Select drop</option>{options.roman_style!=="Hobbled"&&<option>Standard</option>}{options.sundance_portfolio_control!=="Cordless TDBU"&&<option>Waterfall</option>}</QuickQuoteSelect></label>
       <label className="block text-sm">Mount<QuickQuoteSelect field="mount_type" aria-label="Sundance Portfolio shade mount" className={classes} value={String(options.mount_type??"")} onChange={e=>onUpdateFields({mount_type:e.target.value,options_json:sundancePortfolioDesignPatch(options,"mount_type",e.target.value)})}><option value="">Select mount</option><option>Inside</option><option>Outside</option></QuickQuoteSelect></label>
       {!pricingOnly&&options.mount_type==="Inside"&&<label className="block text-sm">Top mount bracket depth (inches)<input aria-label="Sundance Portfolio mount depth" type="number" step="0.0625" min="0.75" className={classes} value={String(options.sundance_portfolio_mount_depth??"")} onChange={e=>field("sundance_portfolio_mount_depth",e.target.value)}/></label>}

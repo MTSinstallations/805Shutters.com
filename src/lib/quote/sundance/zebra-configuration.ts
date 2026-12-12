@@ -18,7 +18,7 @@ export const sundanceZebraCassettes = ['3-inch Small Rounded with Fabric Insert'
 export const sundanceZebraCassetteColors = ['White', 'Ivory', 'Silver', 'Bronze', 'Black'] as const;
 export const sundanceZebraChains = ['White', 'Ivory', 'Gray', 'Bronze', 'Black', 'Nickel Plated', 'Stainless Steel'] as const;
 export function sundanceZebraControlPatch(options: Record<string, unknown>, control: string) {
-  return { ...clearSundanceZebraAccessories(options), sundance_zebra_control: control || null, sundance_zebra_chain: null };
+  return { ...clearSundanceZebraAccessories(options), sundance_zebra_control: control || null,...('control_side' in options ? {control_side:null} : {}),...('chain_location' in options ? {chain_location:null} : {}), sundance_zebra_chain: null };
 }
 export function validateSundanceZebraConfiguration(s: Pick<SelectionContext,'widthInches'|'heightInches'|'programId'|'configuration'> & {productId?:string}): ValidationIssue[] {
   const c=s.configuration, issues:ValidationIssue[]=[];

@@ -21,7 +21,7 @@ export function anatomySelectionGroup(label: string): typeof ANATOMY_SELECTION_G
   if (/colou?r|finish/.test(key)) return 'Design & color';
   if (/valance|cassette|fascia|top treatment|head pocket/.test(key)) return 'Valance';
   if (/fabric|material|opacity|light control|lining|texture|weave|banding|binding/.test(key)) return 'Design & color';
-  if (/operating system|tilt|lift|control|cord|chain|wand|motor|remote|power|battery|charger|draw|stack|roll type|roll direction/.test(key)) return 'Operation';
+  if (key === 'sundance cellular system' || /operating system|tilt|lift|control|cord|chain|wand|motor|remote|power|battery|charger|draw|stack|roll type|roll direction/.test(key)) return 'Operation';
   if (/frame|mount|hinge|track|panel|louver|slat|vane|cell|fold|rail|hem|cutout|handle|guide|return|bracket|recess|shape|shutter type|shade type|application|tube|width|height/.test(key)) return 'Construction & fit';
   return 'Additional details';
 }
@@ -51,7 +51,7 @@ export function anatomyPart(label: string, family: ContractProductFamily): Anato
   if (/light control/.test(key)) return 'surface';
   if (/remote/.test(key)) return 'remote';
   if (/roll type|roll direction/.test(key)) return 'roll';
-  if (/operating system|tilt|lift|control|cord|chain|wand|motor|remote|power|battery|charger|draw|stack|roll type|roll direction/.test(key)) return 'control';
+  if (key === 'sundance cellular system' || /operating system|tilt|lift|control|cord|chain|wand|motor|remote|power|battery|charger|draw|stack|roll type|roll direction/.test(key)) return 'control';
   if (/frame|mount|hinge|track|cutout|handle|panel|guide|return|bracket|recess/.test(key)) return 'frame';
   if (/fabric|color|colour|finish|material|opacity|light control|lining|texture|weave/.test(key)) return 'surface';
   return null;
@@ -69,7 +69,15 @@ export type ContractAnatomy = {
  * Unknown and nonvisual options always remain in the specification list. */
 export function contractAnatomy(productType: string, options: readonly string[], styleName = '', audience: 'customer' | 'internal' = 'internal'): ContractAnatomy {
   const family = contractProductFamily(contractReferenceProduct(productType, options));
-  const specifications = quoteProductDetails(styleName, [...options], { audience }).filter(detail => !/^(no|none|false|not applicable|not selected)$/i.test(detail.value.trim()) && !(/count|quantity|qty/i.test(detail.label) && /^0(?:\.0+)?$/.test(detail.value.trim()))).filter(detail => !(family === 'roller' && /^(roll type|roll direction|fabric roll)$/i.test(detail.label) && /^(standard|standard roll)$/i.test(detail.value.replace(/\*/g, '').trim())));
+  const seenControls = new Set<string>();
+  const specifications = quoteProductDetails(styleName, [...options], { audience }).filter(detail => {
+    const label = norm(detail.label);
+    if (!['control type', 'sundance cellular system', 'lift system', 'operating system'].includes(label)) return true;
+    const value = norm(detail.value);
+    if (seenControls.has(value)) return false;
+    seenControls.add(value);
+    return true;
+  }).filter(detail => !/^(no|none|false|not applicable|not selected)$/i.test(detail.value.trim()) && !(/count|quantity|qty/i.test(detail.label) && /^0(?:\.0+)?$/.test(detail.value.trim()))).filter(detail => !(family === 'roller' && /^(roll type|roll direction|fabric roll)$/i.test(detail.label) && /^(standard|standard roll)$/i.test(detail.value.replace(/\*/g, '').trim())));
   const shade = anatomyShadeStudy(productType, options);
   const art = shade || contractIllustration(productType, options);
   const specialty = specialtyShutterSketch(productType, options) || anatomyShutterStudy(productType, options);
@@ -99,7 +107,7 @@ export function contractAnatomy(productType: string, options: readonly string[],
     callouts.push({ part, title: part === 'slat' && family === 'shutters' ? 'Louvers' : part === 'surface' && slatted.has(family) ? 'Material & finish' : titles[part], details, point, ...(part === 'remote' ? { anchor: 'remote' as const } : part === 'control' && controlAnchor ? { anchor: controlAnchor.kind } : {}), side: ['top', 'surface', 'frame'].includes(part) ? 'left' : 'right' });
   }
   return { family, callouts, specifications, reference,
-    coverageNote: doorReference ? `Official French-door cutout sketch · ${specialty?.referenceNote || 'selected details shown in the labels'}.` : productType.trim().toLowerCase() === 'drapery' && art?.referenceNote ? art.referenceNote : reference ? 'Product reference · selected details appear in the labels. Exact configuration artwork is not yet available.' : 'Pencil illustration · selected details shown in the labels. Finish names identify the ordered color; artwork remains graphite.' };
+    coverageNote: doorReference ? `Official French-door cutout sketch · ${specialty?.referenceNote || 'selected details shown in the labels'}.` : art?.referenceNote ? art.referenceNote : reference ? 'Product reference · selected details appear in the labels. Exact configuration artwork is not yet available.' : 'Pencil illustration · selected details shown in the labels. Finish names identify the ordered color; artwork remains graphite.' };
 }
 
 export const isFinishDetail = (detail: { label: string }) => /fabric|colou?r|finish|material|opacity|light control|lining|texture|weave/i.test(detail.label);

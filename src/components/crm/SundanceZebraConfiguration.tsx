@@ -1,4 +1,5 @@
 'use client';
+import { SundanceControlSide } from './SundanceControlSide';
 import {QuickQuoteSelect} from "./QuickQuoteSelect";
 import { sundanceZebraAccessories, sundanceZebraAccessoryKey } from '@/lib/quote/sundance/zebra-accessories';
 import type { SelectionRecord } from '@/lib/quote-v2/core';
@@ -11,6 +12,7 @@ export function SundanceZebraConfiguration({productId='sundance_zebra',options,w
  const evidence=sundanceZebraOptionEvidence(options);
  return <>
   <label className="block text-sm">Operating system<QuickQuoteSelect field="sundance_zebra_control" aria-label="Sundance Zebra operating system" className={classes} value={String(options.sundance_zebra_control??'')} onChange={e=>onUpdateFields({options_json:sundanceZebraControlPatch(options,e.target.value)})}><option value="">Select system</option>{sundanceZebraControls.map(c=><option key={c.name}>{c.name}</option>)}</QuickQuoteSelect></label>
+    <SundanceControlSide control={options.sundance_zebra_control} options={options} onUpdateFields={onUpdateFields} />
   <label className="block text-sm">Cassette<QuickQuoteSelect field="sundance_zebra_cassette" aria-label="Sundance Zebra cassette" className={classes} value={String(options.sundance_zebra_cassette??'')} onChange={e=>field('sundance_zebra_cassette',e.target.value)}><option value="">Select cassette</option>{sundanceZebraCassettes.map(c=><option key={c}>{c}</option>)}</QuickQuoteSelect></label>
   <label className="block text-sm">Cassette color<QuickQuoteSelect field="sundance_zebra_cassette_color" aria-label="Sundance Zebra cassette color" className={classes} value={String(options.sundance_zebra_cassette_color??'')} onChange={e=>field('sundance_zebra_cassette_color',e.target.value)}><option value="">Select color</option>{sundanceZebraCassetteColors.map(c=><option key={c}>{c}</option>)}</QuickQuoteSelect></label>
   {options.sundance_zebra_control==='Beaded Chain'&&<label className="block text-sm">Chain<QuickQuoteSelect field="sundance_zebra_chain" aria-label="Sundance Zebra chain" className={classes} value={String(options.sundance_zebra_chain??'')} onChange={e=>field('sundance_zebra_chain',e.target.value)}><option value="">Select chain</option>{sundanceZebraChains.map(c=><option key={c}>{c}</option>)}</QuickQuoteSelect></label>}

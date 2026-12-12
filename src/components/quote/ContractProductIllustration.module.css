@@ -55,3 +55,6 @@
 .blindValance{position:absolute;top:7.5%;left:14.8%;width:72.2%;height:16.5%;object-fit:fill;transform:skewY(4deg) scaleX(-1);transform-origin:50% 0}
 
 .anatomy .shutterAssembly{width:100%;height:auto;max-height:560px;object-fit:contain}
+
+.figure .controlPart { position:absolute; top:12%; height:68%; width:3.5%; object-fit:fill; mix-blend-mode:multiply; pointer-events:none; }
+.figure .controlPart[data-anatomy-anchor="cord-loop"] { width:5%; }

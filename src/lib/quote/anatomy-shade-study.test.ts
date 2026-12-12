@@ -15,7 +15,7 @@ describe('custom shade components',()=>{
   });
   it('never fills in unknown hardware or treats SmartFold/day-night as an ordinary Roman',()=>{
     expect(anatomyShadeStudy('Roman Shades',['Lift System: AutoWand'])!.controlDrawn).toBe(false);
-    expect(anatomyShadeStudy('Roman Shades',['Lift System: Continuous Cord Loop'])!.loopSide).toBeUndefined();
+    expect(anatomyShadeStudy('Roman Shades',['Lift System: Continuous Cord Loop'])!.referenceNote).toContain('Control side was not recorded');
     expect(anatomyShadeStudy('SmartFold Shades',[])).toBeNull();
     expect(anatomyShadeStudy('Roman Shades',['Shade Type: Day & Night'])).toBeNull();
   });

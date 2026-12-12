@@ -10,14 +10,14 @@ describe('selected option render studies',()=>{
     expect(renderDrawingIdentity('Roller Shades',options)).toContain('loop-right.webp');
   });
   it('does not count an unchanged generic picture as a frame or roll direction drawing',()=>{
-    for(const [label,value] of [['Frame Type','Z Crest'],['Roll Type','Reverse Roll']]) {
+    for(const [label,value] of [['Frame Type','Z Crest'],['Roll Type','Unknown roll']]) {
       const p=label==='Frame Type'?anatomyPreviewProduct('norman_shutters')!:roller();
       const c={id:value,label:value,options:[`${label}: ${value}`]};
       expect(optionRenderStudy(p,{id:label,label,source:'test',choices:[c]},c).coverage).toBe('needs-artwork');
     }
   });
   it('renders visible controls and labels finishes without calling labels separate artwork',()=>{
-    for(const [label,value,coverage] of [['Lift System','Continuous Cord Loop','drawing'],['Lift System','Motorized','drawing'],['Color','White','named-detail']]) {
+    for(const [label,value,coverage] of [['Lift System','Continuous Cord Loop','drawing'],['Lift System','Motorized','drawing'],['Roll Type','Reverse Roll','drawing'],['Color','White','named-detail']]) {
       const c={id:value,label:value,options:[`${label}: ${value}`]};
       expect(optionRenderStudy(roller(),{id:label,label,source:'test',choices:[c]},c).coverage).toBe(coverage);
     }

@@ -1,3 +1,12 @@
+import { sketchHasManualSide } from './sketch-controls';
+import { sundanceVerticalDraws } from './sundance/vertical-configuration';
+import { sundanceCellularShapes, sundanceCellularSystems } from './sundance/cellular-configuration';
+import { sundanceShadeControls, sundanceRollerFamilyIds } from './sundance/shade-configuration';
+import { sundanceSheerviewControls } from './sundance/sheerview-configuration';
+import { sundancePortfolioControls } from './sundance/portfolio-configuration';
+import { sundanceWaldenControls } from './sundance/walden-configuration';
+import { sundanceWaldenProducts } from './sundance/supplemental-configuration';
+import { sundanceZebraControls } from './sundance/zebra-configuration';
 import { catalog } from './catalog';
 import { getDetailFieldsForProduct, getMotorizationGroupsForProduct } from './product-options';
 import { getProductColorOptions } from './product-color-options';
@@ -59,6 +68,43 @@ export function anatomyPreviewProduct(id: string): AnatomyPreviewProduct | null 
         const label=onyxBaselineLabels[key]||key;
         add(`onyx:${profile.id}:${key}`,label,source,(Array.isArray(values)?values:values?['Yes','No']:['No']).map(v=>choice(v,v,label)));
       }
+    }
+    // These are the same control menus used in the Sundance builder.
+    let controls: readonly string[] = [];
+    if (product.id === 'sundance_cellular') controls = sundanceCellularSystems.map(system => system.name);
+    else if (sundanceRollerFamilyIds.includes(product.id)) controls = sundanceShadeControls(product.id).map(system => system.name);
+    else if (product.id === 'sundance_sheerview') controls = sundanceSheerviewControls;
+    else if (product.id === 'sundance_portfolio_roman') controls = sundancePortfolioControls;
+    else if (sundanceWaldenProducts.includes(product.id)) controls = sundanceWaldenControls(product.id);
+    else if (['sundance_zebra', 'sundance_louvolite_zebra'].includes(product.id)) controls = sundanceZebraControls.map(system => system.name);
+    if (['sundance_cellular', 'sundance_cellular_shapes'].includes(product.id)) {
+      add('sundance:shapes', 'Cellular shape', 'Sundance Cellular Collection p. I-14',
+        sundanceCellularShapes.map(shape => ({ ...choice(shape, shape, 'Cellular shape'), options: ['Lift System: Specialty Shape', `Cellular shape: ${shape}`] })));
+    }
+    add('sundance:controls', 'Lift System', 'Sundance quote builder', controls.map(control => choice(control, control, 'Lift System')));
+    const manual = controls.find(sketchHasManualSide);
+    const panels = product.id.endsWith('europanels');
+    if (manual) {
+      add('sundance:sides', 'Control side', 'Sundance quote builder', ['Left','Right'].map(side => ({
+        id:side,label:side,options:['Lift System: '+manual,'Control Side: '+side,
+          ...(panels ? ['Stack: Left','Panel Count: 3'] : [])],
+      })));
+    }
+    if (panels) {
+      add('sundance:panels','Panel count','Sundance quote builder',['2','3','4','5'].map(count=>({
+        id:count,label:count,options:['Panel Count: '+count,'Stack: Left','Lift System: Wand'],
+      })));
+      add('sundance:stack','Stack','Sundance quote builder',['Left','Right'].map(stack=>({
+        id:stack,label:stack,options:['Stack: '+stack,'Panel Count: 3','Lift System: Wand'],
+      })));
+    }
+    if (product.id === 'sundance_cellular' || product.id === 'sundance_verticell') {
+      add('sundance:cell-stack','Stack','Sundance quote builder',['Left Stack','Right Stack','Center Split'].map(stack=>({
+        id:stack,label:stack,options:['Lift System: Verticell','Stack: '+stack],
+      })));
+    }
+    if (product.id === 'sundance_vertical_essence') {
+      add('sundance:draw','Draw','Sundance quote builder',sundanceVerticalDraws.map(v=>choice(v,v,'Sundance Vertical Draw')));
     }
     if(product.id==='onyx_woven') {
       const source='Onyx woven menu observations · 2026-09-20 · collection compatibility applies';

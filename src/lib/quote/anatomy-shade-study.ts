@@ -1,15 +1,14 @@
 import { contractProductFamily } from './contract-product-family';
-import { CONTRACT_ART_ROOT, type ContractIllustration } from './contract-illustrations';
+import { contractIllustration, CONTRACT_ART_ROOT, type ContractIllustration } from './contract-illustrations';
 
 export const OPTION_ART_ROOT = '/images/contract-illustrations/options-v1';
 export type ShadeStudy = ContractIllustration & {
   fold: string;
-  loopSide?: 'left' | 'right';
   controlDrawn: boolean;
 };
-const clean=(v:string)=>v.toLowerCase().replace(/[_*]/g,'').replace(/\s+/g,' ').trim();
+const clean=(v:string)=>v.toLowerCase().replace(/_/g,' ').replace(/\*/g,'').replace(/\s+/g,' ').trim();
 
-/** Preview assemblies only. Physical drawings do not certify supplier availability. */
+/** Shared quote and contract assemblies. Physical drawings do not certify supplier availability. */
 export function anatomyShadeStudy(product:string, options:readonly string[]):ShadeStudy|null {
   if(contractProductFamily(product)!=='roman'||/smart\s*fold/i.test(product))return null;
   const fields=options.map(o=>{const i=o.indexOf(':');return [clean(o.slice(0,i)),clean(o.slice(i+1))];});
@@ -30,17 +29,11 @@ export function anatomyShadeStudy(product:string, options:readonly string[]):Sha
   };
   const src=assets[fold];
   if(!src)return null;
-  const operations=values('lift system','operating system','control type','lift / control');
-  const operation=operations.length===1?operations[0]:'';
-  const sideValues=values('control side','chain location','chain side');
-  const sides=new Set(sideValues.map(v=>/^(left|l)$/.test(v)?'left':/^(right|r)$/.test(v)?'right':'unknown'));
-  const side=sides.size===1&&!sides.has('unknown')?[...sides][0] as 'left'|'right':undefined;
-  const loop=/^(continuous )?(cord|chain) loop$|^ccl$/.test(operation);
-  const remote=/^motorized$/.test(operation);
-  const cordless=/^(aerolite )?cordless$/.test(operation);
-  const controlDrawn=cordless||remote||(loop&&!!side);
-  return {src,fold,alt:`${product} · ${fold}${controlDrawn?` · ${operation}`:''} — custom pencil sketch`,remote,mirror:false,
-    ...(loop&&side?{loopSide:side}:{}),controlDrawn,
-    ...(!controlDrawn?{referenceNote:operations.length?'Selected control requires its own drawing.':'Operating system not recorded.'}:{}),
-  };
+  const control = contractIllustration(product, options);
+  if (!control) return {src, fold, alt: product + ' · ' + fold, remote:false, mirror:false,
+    referenceNote:'Selected control requires its own drawing.', controlDrawn:false};
+  const topDown = control.src.endsWith('/roman-tdbu.webp');
+  return {...control, src:topDown ? control.src : src, fold, controlDrawn:!control.referenceNote,
+    alt:control.alt + ' · ' + fold,
+    ...(topDown && folds.length ? {referenceNote:'Top-down operation shown. See the selections for the fold style.'} : {})};
 }

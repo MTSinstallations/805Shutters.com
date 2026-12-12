@@ -48,8 +48,21 @@ export function contractProductType(productType: string): string {
   return canonical[contractProductFamily(productType)] ?? productType;
 }
 
+/** Several distinct catalog designs share a generic sales line title. */
+export function catalogSketchProduct(title: string, id: unknown) {
+  const family = contractProductFamily(title);
+  if (family === 'sheer' && ['onyx_signature_zebra','sundance_zebra','sundance_louvolite_zebra'].includes(String(id))) return 'Zebra Shades';
+  if (family === 'roman' && /^sundance_walden_(premier|select)$/.test(String(id))) return 'Woven Roman Shades';
+  if (family === 'honeycomb' && id === 'sundance_verticell') return 'Vertical Honeycomb Shades';
+  if (family === 'vertical' && /^sundance_(?:louvolite_)?europanels$/.test(String(id))) return 'Europanels';
+  return title;
+}
+
 /** Resolve generic imported lines for display without modifying the saved quote. */
 export function contractSketchProduct(productType: string, options: readonly string[]): string {
+  const family = contractProductFamily(productType);
+  if (family === 'roman' && options.some(o => /^sundance walden (?:control|style):/i.test(o))) return 'Woven Roman Shades';
+  if (family === 'sheer' && options.some(o => /^sundance zebra control:/i.test(o))) return 'Zebra Shades';
   if (!/^(?:window treatments?)?$/.test(normalize(productType))) return productType;
   const types = options.filter(option => /^\s*shutter\s+type\s*:/i.test(option));
   if (!types.length || !types.every(option => /^\s*shutter\s+type\s*:\s*regular\s*$/i.test(option))) return productType;

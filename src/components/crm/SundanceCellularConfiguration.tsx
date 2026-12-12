@@ -1,4 +1,5 @@
 'use client';
+import { sketchControlName } from '@/lib/quote/sketch-controls';
 import { nonNormanQuoteIssues } from "@/lib/quote/non-norman-ordering-only";
 import { MobileQuoteField } from "./MobileQuoteField";
 import { QuoteChoiceButtons } from "./QuoteChoiceButtons";
@@ -15,6 +16,17 @@ export function SundanceCellularConfiguration({ options, widthInches = 0, height
   const issues = nonNormanQuoteIssues(validateSundanceCellularConfiguration({ widthInches, heightInches, programId: String(options.catalog_program_id ?? ''), configuration: options as SelectionRecord }), pricingOnly);
   return <>
     <MobileQuoteField field="sundance_cellular_system"><div className="block text-sm">Operating system<QuoteChoiceButtons aria-label="Sundance cellular operating system" value={String(options.sundance_cellular_system ?? '')} onChange={value => { const patch = sundanceCellularSystemPatch(options, value); onUpdateFields({ ...(patch.fabric_color_id == null ? { fabric: null } : {}), options_json: patch }); }}><option value="">Select operating system</option>{sundanceCellularSystems.map(system => <option key={system.name}>{system.name}</option>)}</QuoteChoiceButtons></div></MobileQuoteField>
+    {sketchControlName(String(options.sundance_cellular_system ?? '')) === 'cord loop' && (
+      <MobileQuoteField field="control_side">
+        <div className="block text-sm">Loop control side
+          <QuoteChoiceButtons aria-label="Loop control side" value={String(options.control_side ?? options.chain_location ?? '')}
+            onChange={value => onUpdateFields({ options_json: { ...options, control_side: value || null,
+              ...(options.chain_location ? { chain_location: value || null } : {}) } })}>
+            <option value="">Select side</option><option>Left</option><option>Right</option>
+          </QuoteChoiceButtons>
+        </div>
+      </MobileQuoteField>
+    )}
     {!quickQuote&&<MobileQuoteField field="mount_type"><div className="block text-sm">Mount<QuoteChoiceButtons aria-label="Sundance cellular mount" value={String(options.mount_type ?? '')} onChange={value => onUpdateFields({ mount_type: value, options_json: { ...options, mount_type: value, sundance_cellular_mount_depth: null, sundance_cellular_recess: null } })}><option value="">Select mount</option><option>Inside</option><option>Outside</option></QuoteChoiceButtons></div></MobileQuoteField>}
     {options.sundance_cellular_system === 'Specialty Shape' && <>
       <MobileQuoteField field="sundance_cellular_shape"><div className="block text-sm">Specialty shape<QuoteChoiceButtons aria-label="Sundance cellular specialty shape" value={String(options.sundance_cellular_shape ?? '')} onChange={value => onUpdateFields({ options_json: sundanceCellularShapePatch(options, value) })}><option value="">Select shape</option>{sundanceCellularShapes.map(shape => <option key={shape}>{shape}</option>)}</QuoteChoiceButtons></div></MobileQuoteField>

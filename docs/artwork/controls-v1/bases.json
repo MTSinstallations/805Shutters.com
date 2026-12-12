@@ -1,0 +1,10 @@
+{
+  "ref": [
+    "c-v1/vertical.webp",
+    "anatomy-v1/vertical-honeycomb.webp",
+    "anatomy-v1/woven.webp",
+    "c-v1/honeycomb.webp",
+    "c-v1/sheer.webp"
+  ],
+  "prompt": "Draw a landscape 3:2 sheet of SIX distinct 805 catalog product pencil drawings on white. Equal 3 columns by 2 rows, centered in their individual square cells with 10% margin on every side. NO TEXT, borders, arrows, dimensions or background. Follow supplied illustrations' soft graphite with realistic paper shading and small perspective. Do NOT include cords, wands, loops, pulls or remotes, those are composed separately. TOP LEFT: vertical louver blinds as in first reference, fully closed, all individual vanes and long thin horizontal track, no loop. TOP MIDDLE: vertical louver blinds partially open with vanes gathered at the left end of a full-width horizontal track, leaving the right third of track empty. TOP RIGHT: vertical louver blinds split stack with two equal groups at far ends of a full-width track and gap in the middle. BOTTOM LEFT: vertical honeycomb shade as second reference, center opening, vertical pleats gathered toward both sides leaving a distinct empty central opening with continuous top and bottom tracks. BOTTOM MIDDLE: woven Roman natural woven shade matching third reference but top down bottom up, with air gap above lowered woven material and two vertical thin support lines under a separate headrail. BOTTOM RIGHT: flat zebra roller shade with broad alternating horizontal bands of opaque cloth and transparent mesh, top cassette and bottom rail, distinctly flat fabric, not louvers. 6 strictly independent products."
+}

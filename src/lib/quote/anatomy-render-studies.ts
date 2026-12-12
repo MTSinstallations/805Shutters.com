@@ -16,7 +16,7 @@ const aliases: Record<string, string> = {
   'operating systems':'Lift System', 'panel configuration':'Panel Config',
   tilt:'Tilt Type', louver:'Louver Size', 'louver sizes':'Louver Size',
   'slat':'Slat Size', 'slat sizes':'Slat Size', 'cell sizes':'Cell Size',
-  'chain locations':'Control Side', 'chain location':'Control Side', 'wand side':'Control Side',
+  'chain locations':'Control Side', 'chain location':'Control Side', 'wand side':'Control Side', 'sundance vertical draw':'Sundance Vertical Draw',
   'fabric roll':'Roll Type', 'roll types':'Roll Type', 'fold styles':'Fold Style',
   'roman style':'Fold Style', 'legacy valances':'Valance',
   'fold styles limited':'Fold Style',
@@ -37,12 +37,16 @@ export function renderStudyOption(option: string): string {
   return `${field}: ${clean(field)==='panel config'?(panels[clean(value)]||value):value}`;
 }
 export const renderStudyKey=(option:string)=>clean(renderStudyOption(option).split(':')[0]);
+const replacementKey = (option: string) => {
+  const key = renderStudyKey(option);
+  return key === 'control type' ? 'lift system' : key;
+};
 
 /** Replace only competing selections for the same visible property. */
 export function applyRenderStudy(base:readonly string[], replacement:readonly string[]):string[] {
   const normalized=replacement.map(renderStudyOption);
-  const keys=new Set(normalized.map(renderStudyKey));
-  return [...base.map(renderStudyOption).filter(o=>!keys.has(renderStudyKey(o))),...normalized];
+  const keys=new Set(normalized.map(replacementKey));
+  return [...base.map(renderStudyOption).filter(o=>!keys.has(replacementKey(o))),...normalized];
 }
 
 export function scopedRenderProduct(product:AnatomyPreviewProduct, scope?:ProductRenderSelection):AnatomyPreviewProduct {
@@ -55,6 +59,9 @@ export function renderStudyDefaults(product:AnatomyPreviewProduct):string[] {
   const common=product.manufacturer?[`Manufacturer: ${product.manufacturer}`]:[];
   // These are visibly identified sample settings, never saved order selections.
   if(family==='shutters')return [...common,'Panel Config: LR','Tilt Type: Standard Tilt','Split Tilt: No','Divider Rail: No'];
+  if(product.id==='sundance_vertical_essence')return common;
+  if(product.id.endsWith('europanels'))return [...common,'Panel Count: 3','Stack: Left','Control Side: Left'];
+  if(['vertical','smart-drapes','woven','fabric-blind','vinyl'].includes(family))return [...common,'Control Side: Left'];
   if(['roller','roman','honeycomb','sheer'].includes(family))return [...common,'Lift System: Cordless','Control Side: Right'];
   if(['wood','faux-wood','mini'].includes(family))return [...common,'Lift System: Cordless','Control Side: Left'];
   return common;
@@ -78,24 +85,29 @@ export function renderDrawingIdentity(product:string,options:readonly string[]):
   const specialty=specialtyShutterSketch(product,options)||anatomyShutterStudy(product,options);
   if(specialty)return JSON.stringify({specialty:{...specialty,label:undefined,referenceNote:undefined},louver:options.find(o=>/^louver size:/i.test(o))});
   const shade=anatomyShadeStudy(product,options);
-  if(shade)return JSON.stringify({src:shade.src,loopSide:shade.loopSide,remote:shade.remote,valance:valanceIllustration(product,options)});
+  if(shade)return JSON.stringify({src:shade.src,loopSide:shade.loopSide,wandSide:shade.wandSide,motorWand:shade.motorWand,beaded:shade.beaded,remote:shade.remote,valance:valanceIllustration(product,options)});
   const art=contractIllustration(product,options);
   if(!art)return 'reference';
   const valance=valanceIllustration(product,options);
-  return JSON.stringify({src:art.src,mirror:art.mirror,remote:art.remote,panels:art.panels,layout:art.shutterLayout,operation:art.operationReference?.src,valance,valanceLayout:valance&&art.src.includes('/roller-open-roll')?rollerValanceLayout(valance,options):undefined});
+  return JSON.stringify({src:art.src,loopSide:art.loopSide,wandSide:art.wandSide,motorWand:art.motorWand,bothWands:art.bothWands,beaded:art.beaded,mirror:art.mirror,remote:art.remote,panels:art.panels,layout:art.shutterLayout,operation:art.operationReference?.src,valance,valanceLayout:valance&&art.src.includes('/roller-open-roll')?rollerValanceLayout(valance,options):undefined});
 }
 
 export type RenderStudyCoverage='drawing'|'named-detail'|'needs-artwork';
 export type RenderStudy={options:string[];coverage:RenderStudyCoverage;note:string;source:string;identity:string};
 
 /** Conservative coverage: a generic image or a changed caption is not a new drawing. */
-export function optionRenderStudy(product:AnatomyPreviewProduct, group:AnatomyChoiceGroup, choice:AnatomyChoice, base:readonly string[]=renderStudyDefaults(product)):RenderStudy {
+export function optionRenderStudy(product:AnatomyPreviewProduct, group:AnatomyChoiceGroup, choice:AnatomyChoice, base?:readonly string[]):RenderStudy {
   const source=choice.source||group.source;
-  const options=applyRenderStudy(base,choice.options);
+  const studySide = !base && choice.options.length === 1 && choice.options.some(o=>renderStudyKey(o)==='control side') && ['roller','roman','honeycomb','sheer','woven'].includes(contractProductFamily(product.name));
+  base ??= renderStudyDefaults(product);
+  const options=applyRenderStudy(studySide ? applyRenderStudy(base,['Lift System: Continuous Cord Loop']) : base,choice.options);
   const identity=renderDrawingIdentity(product.name,options);
   const fields=choice.options.map(o=>renderStudyKey(o));
   const key=fields.join(' '), family=contractProductFamily(product.name);
   const art=contractIllustration(product.name,options),specialty=specialtyShutterSketch(product.name,options)||anatomyShutterStudy(product.name,options);
+  if (family === 'honeycomb' && fields.includes('cellular shape') && art?.src.includes('/cellular-v1/')) {
+    return {options, identity, source, coverage: 'drawing', note: 'Selected cellular profile shown. The opening measurements and template determine its exact geometry.'};
+  }
   const standalone=family==='valance'?anatomyReferenceArtwork(product.name,options):null;
   const shade=anatomyShadeStudy(product.name,options);
   if(group.id==='approved-frames' && shutterFrameProfile(product.name,options))return {options,identity,source,coverage:'drawing',note:'Selected manufacturer frame pencil profile shown below the shutter.'};
@@ -107,7 +119,14 @@ export function optionRenderStudy(product:AnatomyPreviewProduct, group:AnatomyCh
   const validLouver=!fields.includes('louver size')||choice.options.every(o=>renderStudyKey(o)!=='louver size'||sketchInches(o.slice(o.indexOf(':')+1))!==null);
   const supportedShape=fields.every(f=>['specialty shape','tilt type','split tilt','divider rail','panel config','louver size'].includes(f)) && specialty && !specialty.referenceNote && validLouver;
   const supportedShutter=family==='shutters' && fields.every(f=>['panel config','tilt type','split tilt','divider rail'].includes(f)) && art && !art.referenceNote;
-  const supportedControl=['roller','roman','honeycomb','sheer','wood','faux-wood','mini'].includes(family) && fields.every(f=>['lift system','control type','control side'].includes(f)) && art && !art.referenceNote;
+  const sideVisible = art && (art.wandSide || art.loopSide || /loop-(left|right)|wand-right/.test(art.src) || ['wood','faux-wood','mini'].includes(family));
+  const supportedControl = art && !art.referenceNote && fields.every(f =>
+    ['lift system','control type'].includes(f) || (f === 'control side' && sideVisible) ||
+    (f === 'panel count' && art.src.includes('/panels-')) ||
+    (f === 'sundance vertical draw' && !!art.wandSide) ||
+    (f === 'motor position' && art.src.endsWith('/motor-track.webp')) ||
+    (f === 'roll type' && art.src.endsWith('/roller-reverse.webp')) ||
+    (['stack','stack type','draw','draw direction'].includes(f) && /\/(?:drape|cell|vertical|panels)-/.test(art.src)));
   const valance=fields.every(f=>['valance','top treatment'].includes(f)) && valanceIllustration(product.name,options);
   const noValance=fields.every(f=>['valance','top treatment'].includes(f)) && /^(none|no|open roll|no valance(?: \/ open roll)?)$/i.test(choice.label.trim()) && family==='roller' && art;
   if(supportedShape || supportedShutter || supportedControl || valance || noValance)return {options,identity,source,coverage:'drawing',note:changed?'This selection changes the drawing.':'This selection uses the displayed base drawing.'};

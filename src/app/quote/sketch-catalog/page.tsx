@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { OFFICIAL_SKETCH_CATEGORIES, OFFICIAL_FRENCH_DOOR_SKETCH, OFFICIAL_SPECIALTY_SKETCHES, OFFICIAL_CUTOUT_SKETCHES, OFFICIAL_ARCH_CONTROL_SKETCHES } from '@/lib/quote/official-sketch-catalog';
+import { OFFICIAL_CONTROL_SKETCHES, OFFICIAL_CELLULAR_SKETCHES, OFFICIAL_SKETCH_CATEGORIES, OFFICIAL_FRENCH_DOOR_SKETCH, OFFICIAL_SPECIALTY_SKETCHES, OFFICIAL_CUTOUT_SKETCHES, OFFICIAL_ARCH_CONTROL_SKETCHES } from '@/lib/quote/official-sketch-catalog';
 import { anatomyProductIndex } from '@/lib/quote/contract-anatomy-catalog';
 import { contractProductFamily } from '@/lib/quote/contract-product-family';
 import { SHUTTER_FRAME_PROFILES } from '@/lib/quote/shutter-frame-profiles';
@@ -20,9 +20,11 @@ export default function SketchCatalog() {
   return <main className={styles.catalog}>
     <header><a href="/crm/">Back to quoting</a><p>805 SHUTTERS</p><h1>Pencil sketch catalog</h1>
       <p>Our complete product illustration collection. Click a sketch to open its saved image.</p>
-      <nav aria-label="Sketch catalog sections"><a href="#products">Product categories</a><a href="#specialty">Specialty shapes</a><a href="#cutouts">French-door cutouts</a><a href="#drapery">Drapery</a><a href="#valances">Valances</a><a href="#frames">Frames</a><a href="#inventory">Product index</a></nav>
+      <nav aria-label="Sketch catalog sections"><a href="#products">Product categories</a><a href="#cellular">Cellular controls</a><a href="#controls">Operating hardware and stacks</a><a href="#specialty">Specialty shapes</a><a href="#cutouts">French-door cutouts</a><a href="#drapery">Drapery</a><a href="#valances">Valances</a><a href="#frames">Frames</a><a href="#inventory">Product index</a></nav>
     </header>
     <section id="products"><h2>Product categories</h2><Gallery items={[OFFICIAL_FRENCH_DOOR_SKETCH,...OFFICIAL_SKETCH_CATEGORIES]}/></section>
+    <section id="cellular"><h2>Cellular controls and assemblies</h2><Gallery items={OFFICIAL_CELLULAR_SKETCHES}/></section>
+    <section id="controls"><h2>Operating hardware and stacks</h2><Gallery items={OFFICIAL_CONTROL_SKETCHES}/></section>
     <section id="specialty"><h2>Specialty shutters · {OFFICIAL_SPECIALTY_SKETCHES.length} shapes</h2><Gallery items={OFFICIAL_SPECIALTY_SKETCHES}/></section>
     <section id="cutouts"><h2>French-door cutouts · {OFFICIAL_CUTOUT_SKETCHES.length} profiles</h2><p>Illustrations show representative configurations. The quote specifications identify the ordered options.</p><Gallery items={OFFICIAL_CUTOUT_SKETCHES}/></section>
     <section><h2>Arch tilt and divider variants</h2><Gallery items={OFFICIAL_ARCH_CONTROL_SKETCHES}/></section>

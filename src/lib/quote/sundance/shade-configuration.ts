@@ -113,7 +113,7 @@ export function validateSundanceShadeConfiguration(s:Pick<SelectionContext,'prod
  sundanceShadeAccessoryIssues(p,c).forEach((r,i)=>add(`accessory_${i}`,r.explanation,r.page));
  return issues;
 }
-export function sundanceShadeConfigurationPatch(options:Record<string,unknown>,control:string){return{...Object.fromEntries(Object.entries(options).filter(([k])=>!k.startsWith('sundance_shade_accessory_'))),sundance_simphony_panel_id:null,sundance_order_power_v1:null,sundance_shade_control:control||null,sundance_shade_chain:null,sundance_shade_control_side:null};}
+export function sundanceShadeConfigurationPatch(options:Record<string,unknown>,control:string){return{...Object.fromEntries(Object.entries(options).filter(([k])=>!k.startsWith('sundance_shade_accessory_'))),sundance_simphony_panel_id:null,sundance_order_power_v1:null,sundance_shade_control:control||null,...('control_side' in options ? {control_side:null} : {}),...('chain_location' in options ? {chain_location:null} : {}),sundance_shade_chain:null,sundance_shade_control_side:null};}
 export function sundanceShadeOptionEvidence(p:string,program:string,c:Record<string,unknown>,width:number){
  const source=sundanceShadeSource(p),kind=sundanceShadeKind(p),control=sundanceShadeControls(p).find(r=>r.name===c.sundance_shade_control),entries:{label:string;amount:number;basis:'net'|'retail'|'unverified';page:number}[]=[],unresolved:string[]=[];
  const add=(label:string,amount:number,basis:'net'|'retail'|'unverified',page=source.optionPage)=>entries.push({label,amount,basis,page});

@@ -24,6 +24,10 @@ export function sundanceCellularSystemPatch(options: Record<string, unknown>, sy
     sundance_cellular_size_basis: system === 'Skylight' ? 'Finished size' : null,
     sundance_cellular_rail_color: system === 'Skylight' ? 'White #001' : system === 'Verticell' ? 'Off White' : null,
     sundance_cellular_assembly: 'Single', sundance_cellular_shape: null, sundance_cellular_shape_geometry: null, sundance_cellular_template_reference: null };
+  if (system !== 'Cordloop') {
+    if ('control_side' in next) next.control_side = null;
+    if ('chain_location' in next) next.chain_location = null;
+  }
   for (let side = 1; side <= 8; side++) next[`sundance_cellular_shape_side_${side}`] = null;
   const row = sundanceCellularColors.find(row => row.id === options.fabric_color_id);
   if (row && !sundanceCellularColorMatchesContext(row, { ...next, cell_size: null, light_control: null })) {

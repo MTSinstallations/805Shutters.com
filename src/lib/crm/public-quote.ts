@@ -1,3 +1,5 @@
+import { catalogSketchProduct, contractProductFamily as sketchFamily } from '@/lib/quote/contract-product-family';
+import { sketchControlFields, sketchControlName, sketchSideFields } from '@/lib/quote/sketch-controls';
 import { businessToday } from "@/lib/crm/business-date";
 import { assertContractArtworkReady } from './contract-artwork-readiness';
 import { draperyStyle } from '@/lib/quote/drapery';
@@ -619,7 +621,7 @@ export function describeDesign(design: CrmQuoteDesign, frozenProductType?: strin
   const product = getProduct(design.product_id);
   const draperySelections = record(record(record(design.details)[QUOTE_V2_CUSTOMER_CONFIGURATION_DETAIL]).selections);
   const drapery = draperyStyle(draperySelections.drapery_style);
-  const productName = drapery ? 'Drapery' : customerQuoteProductName(frozenProductType?.trim() || legacy?.productType || product?.name);
+  const productName = drapery ? 'Drapery' : catalogSketchProduct(customerQuoteProductName(frozenProductType?.trim() || legacy?.productType || product?.name), design.product_id);
   let styleName = "";
   if (design.program_id) {
     styleName = product?.programs.find((p) => p.id === design.program_id)?.name ?? "";
@@ -688,10 +690,37 @@ export function describeDesign(design: CrmQuoteDesign, frozenProductType?: strin
     design.notes,
   );
   if (customerNote) options.push(`Notes: ${customerNote}`);
+  // The raw manufacturer "control_side" stays hidden. Recover only a
+  // recorded physical loop/wand side for the public illustration, even for
+  // older snapshots. An unrelated hardware field is never a control.
+  const visible = customerQuoteOptions(options);
+  if (sketchFamily(productName) === "roller" && /^reverse( roll)?$/i.test(String(draperySelections.roll_type ?? savedOptions.roll_type ?? details.roll_type)) &&
+    !visible.some(o=>/^roll direction:/i.test(o))) visible.push("Roll direction: Reverse");
+  const fields = options.map(option => {
+    const i = option.indexOf(":");
+    return [option.slice(0,i).trim().toLowerCase().replaceAll("_"," "), option.slice(i+1).trim()];
+  });
+  const family = sketchFamily(productName);
+  const modes = fields.filter(([label]) => sketchControlFields.includes(label) || ["motor","motor type"].includes(label))
+    .map(([,value]) => sketchControlName(value));
+  const loop = modes.some(v => /^cord loop(?: |$)/.test(v));
+  const wand = modes.some(v => ["wand","motor wand"].includes(v)) ||
+    ["faux-wood","wood","mini","vertical","vinyl","fabric-blind"].includes(family) ||
+    (family === "smart-drapes" && modes.includes("manual"));
+  if (wand || loop) {
+    const recorded = fields.filter(([label])=>label === "control side").map(([,value])=>value);
+    const sides = recorded.length ? recorded : [draperySelections.control_side ?? savedOptions.control_side ?? details.control_side];
+    for (const value of sides) {
+      if (typeof value !== "string" || !/^(?:left|right|both)$/i.test(value)) continue;
+      if (visible.some(entry=>sketchSideFields.includes(entry.split(":")[0].toLowerCase()) &&
+        entry.split(":")[1]?.trim().toLowerCase() === value.toLowerCase())) continue;
+      visible.push((loop ? "Cord side: " : "Wand side: ") + value);
+    }
+  }
   // Resolve before brand removal: shared frame names can have a different AquaShield section.
   const frameIdentity = options.some(option => /^(supplier|manufacturer):/i.test(option)) ? options : [...options, `Manufacturer: ${product?.manufacturer ?? ''}`];
   const frameProfileId = shutterFrameProfile(productName, frameIdentity, styleName)?.id ?? null;
-  return { productName, frameProfileId, styleName: customerQuoteStyleName(styleName), options: customerQuoteOptions(options), valanceArtId: valanceIllustration(productName, options, options.some((option) => /^(supplier|manufacturer|manufacturer selection):/i.test(option)) ? undefined : product?.manufacturer, (design.surcharges ?? []).map((entry) => entry.id)) };
+  return { productName, frameProfileId, styleName: customerQuoteStyleName(styleName), options: visible, valanceArtId: valanceIllustration(productName, options, options.some((option) => /^(supplier|manufacturer|manufacturer selection):/i.test(option)) ? undefined : product?.manufacturer, (design.surcharges ?? []).map((entry) => entry.id)) };
 }
 
 /** Geometry reads saved curve measurements before display-only filtering. Only

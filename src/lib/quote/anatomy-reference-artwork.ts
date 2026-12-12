@@ -9,7 +9,7 @@ export const OFFICIAL_CATEGORY_SKETCHES = {
   roman: 'c-v1/roman.webp', honeycomb: 'c-v1/honeycomb.webp',
   sheer: 'c-v1/sheer.webp', 'faux-wood': 'c-v1/faux-wood-reference.webp',
   wood: 'c-v1/wood-reference.webp', mini: 'c-v1/mini-reference.webp',
-  vertical: 'c-v1/vertical.webp', 'smart-drapes': 'c-v1/smart-drapes.webp',
+  vertical: 'controls-v1/vertical.webp', 'smart-drapes': 'c-v1/smart-drapes.webp',
   'vertical-honeycomb': 'anatomy-v1/vertical-honeycomb.webp',
   'fabric-blind': 'anatomy-v1/fabric-blind.webp', vinyl: 'anatomy-v1/vinyl.webp',
   woven: 'anatomy-v1/woven.webp', fabric: 'anatomy-v1/fabric.webp',

@@ -1,3 +1,4 @@
+import { QuoteSelectionSketch } from '@/components/crm/QuoteSelectionSketch';
 import { DRAPERY_CATALOG_PRODUCT } from '@/lib/quote/drapery';
 import { DraperyDesignCard } from './DraperyDesignCard';
 import { baseConfiguration, clearBaseFabricOptions, resolveBaseFabricProgram, baseProgramMaterial } from '@/lib/quote-v2/base-configuration';
@@ -6209,6 +6210,8 @@ function StandardDesignCard({
             </TabsList>
           </Tabs>
         )}
+
+        <QuoteSelectionSketch design={currentDesign} productType={lineItem.product_type} />
 
         {showLabCatalogControls && !authoritativeV2 && (
           <QuoteLabCatalogControls

@@ -29,7 +29,7 @@ describe('every catalog product has a contract sketch', () => {
         expect(html).toContain(`data-official-sketch-family="${contractProductFamily(name)}"`);
         for (const src of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
           if (src[1].startsWith('#')) continue;
-          expect(src[1]).toMatch(/^\/images\/contract-illustrations\/(c-v1|anatomy-v1|specialty-v1|french-door-v1|options-v1|drapery-v1|valances-c-v1|valances-installed-v1)\//);
+          expect(src[1]).toMatch(/^\/images\/contract-illustrations\/(c-v1|controls-v1|anatomy-v1|specialty-v1|french-door-v1|options-v1|drapery-v1|valances-c-v1|valances-installed-v1)\//);
           expect(existsSync(`public${src[1]}`), src[1]).toBe(true);
         }
       }
@@ -85,6 +85,55 @@ describe('every catalog product has a contract sketch', () => {
     ['Window treatment', ['Material: French Door Shutters']],
   ])('keeps unknown or conflicting identity unmapped: %s %j', (productType, options) => {
     expect(render(productType as string, options as string[])).toContain('data-official-sketch-required');
+  });
+
+  it.each([['Cordless Day/Night', 'day-night'], ['Skylight', 'skylight']])('draws the cellular %s assembly', (system, file) => {
+    const options = [`Sundance Cellular System: ${system}`, 'Shade type: Single'];
+    for (const size of ['compact', 'anatomy'] as const) expect(render('Cellular Shades', options, size)).toContain(`/cellular-v1/${file}.webp`);
+    expect(render('Cellular Shades', [...options, 'Control type: Continuous Loop'])).not.toContain('/cellular-v1/');
+  });
+
+  it('combines the two-section cellular body with the recorded lift', () => {
+    for (const size of ['anatomy', 'compact'] as const) {
+      const html = render('Honeycomb shades', ['Operating System: Cord Loop Day & Night', 'Control Type: Continuous Loop', 'Control Side: Left'], size);
+      expect(html).toContain('/cellular-v1/day-night.webp');
+      expect(html).toContain('data-control-side="left"');
+      expect(html).not.toContain('remote.webp');
+      expect(render('Honeycomb shades', ['Operating System: Motorized Day & Night'], size)).toContain('remote.webp');
+    }
+    expect(contractIllustration('Honeycomb shades', ['Operating System: Cord Loop Day & Night', 'Operating System: Motorized'])).toBeNull();
+    expect(contractIllustration('Honeycomb shades', ['Cellular system: Cordloop', 'Cellular assembly: Two on one'])).toBeNull();
+  });
+
+  it.each(['standard arch', 'quarter arch', 'circle', 'hexagon', 'octagon'])('renders the selected cellular %s profile', shape => {
+    const options = ['Cellular system: Specialty Shape', `Sundance cellular shape: ${shape}`];
+    for (const size of ['compact', 'anatomy'] as const) {
+      const html = render('Cellular specialty shapes', options, size);
+      expect(html).toContain(`/cellular-v1/${shape.replace(' ', '-')}.webp`);
+      expect(html).toContain('recorded measurements and template');
+    }
+    expect(contractIllustration('Cellular shades', [...options, 'Control type: Continuous loop'])).toBeNull();
+  });
+
+  it.each(['customer', 'internal'] as const)('renders the Sundance loop on the actual %s card', audience => {
+    const options = ['Control type: Continuous Loop', 'Sundance Cellular System: Cordloop', 'Shade Type: Single'];
+    const html = renderToStaticMarkup(createElement(QuoteLineItemCard, {
+      lineNumber: 1, room: 'Window 1', productType: 'Honeycomb Shades',
+      options, audience, price: '$260.60',
+    }));
+    expect(html).toContain('/honeycomb-loop-right.webp');
+    expect(html).toContain('Control side was not recorded');
+    expect(html).not.toContain('Exact configuration artwork is not yet available');
+    expect(contractIllustration('Honeycomb Shades', [...options, 'Chain location: Left'])?.src).toContain('loop-left.webp');
+    expect(contractIllustration('Honeycomb Shades', [...options, 'Operating System: Cordless'])).toBeNull();
+  });
+
+  it.each(['Roman Shades', 'Sheer Shades', 'Woven Shades'])('draws the selected loop on %s in both layouts', product => {
+    for (const size of ['compact', 'anatomy'] as const) {
+      const html = render(product, ['Control Type: Continuous Loop', 'Control Side: Left'], size);
+      expect(html).toContain('cord-loop.png');
+      expect(html).toContain('data-control-side="left"');
+    }
   });
 
   it('restores the screenshot item through the actual public contract card', () => {

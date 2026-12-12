@@ -6,6 +6,10 @@ export const sundancePortfolioControls=['Cordless','Cordless TDBU','Clutch and L
 export const sundancePortfolioLiners=['LF03 Light-Filtering Ivory','LF02 Light-Filtering Snow White','BO01 Black-Out White'] as const;
 export function sundancePortfolioDesignPatch(options:Record<string,unknown>,key:string,value:string) {
  const next:Record<string,unknown>={...(key==='sundance_portfolio_control'?clearSundanceAccessoryQuantities('portfolio',options):options),[key]:value||null};
+ if(key==='sundance_portfolio_control'){
+  if('control_side' in next)next.control_side=null;
+  if('chain_location' in next)next.chain_location=null;
+ }
  const control=next.sundance_portfolio_control;
  if(key==='sundance_portfolio_control'&&control==='Cordless TDBU')next.sundance_portfolio_drop='Standard';
  if(key==='sundance_portfolio_drop'||key==='sundance_portfolio_control'){

@@ -1,0 +1,20 @@
+{
+  "day-night": {
+    "generator": "built-in image generation",
+    "reference": "public/images/contract-illustrations/c-v1/honeycomb.webp",
+    "source": "day-night.png",
+    "prompt": "Create one square isolated graphite product sketch on pure white matching the supplied existing 805 Honeycomb artwork stroke style, scale, rail geometry and margins. Cordless day/night (two fabrics, one combined shade): show an upper light-filtering cellular pleated field, a clearly visible intermediate movable rail, then darker blackout cellular pleated field below, bottom rail, no dangling controls. Both sections extended. No text, arrows, labels, measurements or decorative graphics."
+  },
+  "skylight": {
+    "generator": "built-in image generation",
+    "reference": "public/images/contract-illustrations/c-v1/honeycomb.webp",
+    "source": "skylight.png",
+    "prompt": "Create one square isolated graphite product sketch on pure white matching the supplied existing 805 Honeycomb artwork stroke style, scale, rail geometry and margins. Skylight cellular shade fully assembled with white side channels on both edges, angled on a sloped plane consistent with an overhead window, finished opening, no external cord, no room scenery. Make the two narrow side channels unmistakable. No text, arrows, labels, measurements or decorative graphics."
+  },
+  "shapes": {
+    "generator": "built-in image generation",
+    "reference": "Sundance Cellular Shade Collection p. I-14, source ID sundance-i-cellular-shades_2026-web-10b773a7a851; existing c-v1/honeycomb.webp graphite style",
+    "source": "shapes.png",
+    "prompt": "Create a landscape 3-column by 2-row contact sheet of five individual 805 Shutters graphite pencil product illustrations on pure white, each centered entirely within its own equal-size cell with generous whitespace. No grid lines, labels, dimensions, captions, letters, numbers or branding. Follow attached manufacturer reference for shapes and pleat direction, and the separate cellular product sketch for graphite style. Top left: full semicircular cellular shade with radial fan pleats and straight horizontal bottom rail. Top middle: quarter-circle sector with radial fan pleats, vertical right edge and horizontal bottom rail. Top right: circular cellular shade with radial pleats around center and circular frame. Bottom left: regular six-sided hexagon with horizontal pleats and flat top and bottom. Bottom middle: regular eight-sided octagon with horizontal pleats and flat top and bottom. Bottom right: completely blank. Straight frontal product view, only the described treatments, no filler. Make polygons have correct number of distinct exterior sides; no cords or wands."
+  }
+}
