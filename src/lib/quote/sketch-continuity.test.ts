@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { describeDesign } from '@/lib/crm/public-quote';
 import type { CrmQuoteDesign } from '@/lib/crm/types';
 import { customerConfigurationFromSelection } from '@/lib/crm/sales-quote-v2-customer-configuration';
-import type { SelectionContext } from '@/lib/quote-v2/core';
 import { QuoteSelectionSketch } from '@/components/crm/QuoteSelectionSketch';
 import { ContractProductIllustration } from '@/components/quote/ContractProductIllustration';
 import { getQuoteDesignDetails } from '@mts/lib/quoteDesignDetails';
@@ -37,9 +36,10 @@ function publicView(productId:string, title:string, configuration: Record<string
 describe('active, reopened and shared design drawings',()=>{
   it.each(['Left','Right'])('renders %s from an actual native quote snapshot',side=>{
     const customer=customerConfigurationFromSelection({
-      productId:'sundance_cellular',manufacturerId:'sundance',options:{},
+      productId:'sundance_cellular',manufacturerId:'sundance',options:{},programId:null,
+      catalogVersion:'test',catalogAsOf:'2026-12-12',widthInches:34.5,heightInches:60,quantity:1,
       configuration:{control_type:'Continuous Loop',control_side:side,sundance_cellular_system:'Cordloop'},
-    } as SelectionContext);
+    });
     expect(customer.selections).toEqual({control_type:'Continuous Loop',control_side:side});
     const view=describeDesign({product_id:'sundance_cellular',details:{quote_v2_customer_configuration:customer},
       price_breakdown:{}} as unknown as CrmQuoteDesign,'Honeycomb Shades');
