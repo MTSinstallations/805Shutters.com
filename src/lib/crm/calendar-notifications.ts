@@ -1,3 +1,4 @@
+import type { BookingSource } from "@/lib/notify/booking-source";
 import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { isMikeAlertRecipient } from "@/lib/notify/owner-alert-routing";
 import { sendSms, SmsResult } from "@/lib/notify/twilio";
@@ -7,6 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type EnvMap = Record<string, string | undefined>;
 
 export type CalendarAssignmentSmsInput = {
+  bookingChannel?: BookingSource;
+  separateOwnerAlertTo?: string;
   assignedTo: string;
   title: string;
   startAt: string;
@@ -138,6 +141,7 @@ export async function sendCalendarAssignmentSms(
       skipped.push({ rep, result: { sent: false, skipped: "invalid or missing destination phone" } });
       continue;
     }
+    if (rep === "Mike" && to === input.separateOwnerAlertTo) continue;
     if (seenNumbers.has(to)) continue;
     seenNumbers.add(to);
     targets.push({ rep, to });
@@ -152,7 +156,7 @@ export async function sendCalendarAssignmentSms(
     targets.map(async ({ rep, to }) => {
       const message = rep === "Mike"
         ? ownerMessage(to, body, {
-            kind: "booking", action: input.action, previousStartAt: input.previousStartAt,
+            kind: "booking", source: input.bookingChannel, action: input.action, previousStartAt: input.previousStartAt,
             previousEndAt: input.previousEndAt, name: cleanText(input.customerName) || customerNameFromTitle(input.title) || "New customer",
             startAt: input.startAt, endAt: input.endAt, address: input.location, phone: input.phone,
             details: [

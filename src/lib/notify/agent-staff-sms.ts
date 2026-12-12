@@ -47,7 +47,7 @@ export function readAgentStaffSmsConfig(env: Record<string, string | undefined> 
 }
 
 /** Agent booking alerts only. Never falls back to the shared Twilio account or the owner-alert sender. */
-export async function sendAgentStaffBookingSms(input: { to: string | null | undefined; body: string }): Promise<SmsResult> {
+export async function sendAgentStaffBookingSms(input: { to: string | null | undefined; body: string; mediaUrls?: string[] }): Promise<SmsResult> {
   const to = toE164(input.to);
   if (!to) return { sent: false, skipped: "invalid or missing destination phone" };
   const config = readAgentStaffSmsConfig();
@@ -59,6 +59,7 @@ export async function sendAgentStaffBookingSms(input: { to: string | null | unde
     MessagingServiceSid: config.messagingServiceSid,
     From: config.fromPhone,
   });
+  for (const url of input.mediaUrls || []) params.append("MediaUrl", url);
   try {
     const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages.json`, {
       method: "POST",

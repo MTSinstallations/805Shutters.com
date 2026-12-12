@@ -1,3 +1,4 @@
+import { bookingTitle, bookingSource, type BookingSource } from "./booking-source";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { toE164 } from "./phone";
 import { OWNER_PHONE } from "./owner-alert-routing";
@@ -9,6 +10,7 @@ export type SoldReceipt = {
 type Booking = {
   action?: "created" | "rescheduled" | "canceled";
   previousStartAt?: string | null; previousEndAt?: string | null;
+  source?: BookingSource;
   kind: "booking"; name: string; startAt: string; endAt?: string;
   phone?: string | null; address?: string | null; details: string[];
 };
@@ -16,7 +18,7 @@ export type ReminderCard = {
   kind: "reminders"; date: string; total: number; rows: [string, string][];
 };
 export type OwnerReceipt = ReminderCard
-  | { kind: "facebook"; name: string; phone?: string | null; city?: string | null }
+  | { kind: "facebook" | "instagram" | "meta"; name: string; phone?: string | null; city?: string | null }
   | { kind: "question"; name: string; phone: string; question: string; page?: string | null }
   | { kind: "weekly"; period: string; totalCents: number; count: number; review: number }
   | Booking | (SoldReceipt & {
@@ -39,7 +41,9 @@ function key() {
 // A private snapshot avoids a public bucket or a second ledger read at media-fetch time.
 // Never store the bearer URL in the CRM, a callback or a provider error.
 export function ownerMessage(to: string | null, body: string, receipt?: OwnerReceipt): { body: string; mediaUrls?: string[] } {
-  const fallback = { body };
+  const titled = receipt?.kind === "booking" && receipt.source && (!receipt.action || receipt.action === "created")
+    && process.env.OWNER_RECEIPTS_ENABLED === "true" && toE164(to) === OWNER_PHONE;
+  const fallback = { body: titled ? bookingTitle(bookingSource(receipt.source)) + "\n\n" + body : body };
   try {
     const secret = key();
     if (!secret || !receipt || toE164(to) !== OWNER_PHONE) return fallback;
@@ -53,7 +57,7 @@ export function ownerMessage(to: string | null, body: string, receipt?: OwnerRec
       : receipt.kind === "sold" ? [receipt.name, receipt.customerAddress]
       : receipt.kind === "question" ? [receipt.name, receipt.question, receipt.page]
       : receipt.kind === "weekly" ? [receipt.period]
-      : receipt.kind === "facebook" ? [receipt.name, receipt.city]
+      : receipt.kind === "facebook" || receipt.kind === "instagram" || receipt.kind === "meta" ? [receipt.name, receipt.city]
       : receipt.kind === "reminders" ? receipt.rows.flat() : [receipt.name];
     const limit = receipt.kind === "reminders" ? 800 : 360;
     if (lines.join("").length > limit || lines.some(line => line && /[^\x20-\x7E\s\u00A0-\u00FF\u2010-\u2027]/u.test(line))) return fallback;

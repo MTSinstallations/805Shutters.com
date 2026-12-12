@@ -1,3 +1,4 @@
+import { bookingSource, type BookingSource } from "./booking-source";
 import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -6,6 +7,7 @@ import { sendSms, toE164, isTwilioConfigured } from "./twilio";
 
 export const META_BOOKING_SMS_ACTION = "meta_booking_sms";
 export type MetaBookingSmsDetails = {
+  bookingChannel?: BookingSource; endAt?: string;
   calendarEventId: string; metaSource: MetaSource; name: string; phone: string; address: string; startAt: string;
 };
 
@@ -14,7 +16,7 @@ export function metaBookingMessage(input: MetaBookingSmsDetails) {
     timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric",
     hour: "numeric", minute: "2-digit", timeZoneName: "short",
   }).format(new Date(input.startAt));
-  return [`805 Shutters: New appointment booked via ${input.metaSource}.`,
+  return [`805 Shutters: New appointment booked via ${input.bookingChannel || input.metaSource}.`,
     input.name, appointment, `Phone: ${input.phone}`, `Address: ${input.address}`].join("\n");
 }
 
@@ -38,11 +40,12 @@ export async function sendMetaBookingSms(db: SupabaseClient, input: MetaBookingS
   });
   if (duplicate) return { sent: false, skipped: duplicate.code === "23505" ? "duplicate" : "database_unavailable" };
 
+  const channel = input.bookingChannel || bookingSource(input.metaSource);
   const result = await sender({
     to, ownerAlert: true, timeoutMs: 8000,
     ...ownerMessage(to, metaBookingMessage(input), {
       kind: "booking", name: input.name, phone: input.phone, address: input.address,
-      startAt: input.startAt, details: [`Via ${input.metaSource}`],
+      startAt: input.startAt, endAt: input.endAt, source: channel, details: [],
     }),
     statusCallback: `https://www.805shutters.com/api/webhooks/meta-booking-sms/?id=${id}`,
   });

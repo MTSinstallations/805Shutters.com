@@ -5,7 +5,7 @@ vi.mock("@/lib/crm/calendar-notifications", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/crm/calendar-notifications")>(),
   sendCalendarAssignmentSms: mocks.assignment,
 }));
-vi.mock("@/lib/notify/meta-booking-sms", () => ({ sendMetaBookingSms: mocks.metaBooking }));
+vi.mock("@/lib/notify/meta-booking-sms", () => ({ sendMetaBookingSms: mocks.metaBooking, metaBookingSmsEnabled: () => true }));
 import { dedicatedAccountMatches } from "@/lib/notify/agent-staff-sms";
 import { AGENT_STAFF_SMS_FOOTER } from "@/lib/sms/staff-booking-notice";
 import { agentStaffBookingText, deliverBookingEffect, processBookingOutbox, settleAgentStaffSms, staffSmsNoticePhase } from "./delivery";
@@ -396,4 +396,24 @@ it.skipIf(!hasPinnedAccount)("records provider delivery only when the carrier st
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ sid: "SMdelivered", status: "delivered" }), { status: 201 })));
   const outcome = await settleAgentStaffSms({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: agentCalendar, error: null }) }) }) }) } as unknown as SupabaseClient, "agent_staff_sms_jessica", agentPayload("Jessica"));
   expect(outcome).toMatchObject({ status: "sent", payload: { noticePhase: "delivered", smsProvider: { sid: "SMdelivered", status: "delivered" } } });
+});
+
+it("routes the owner through one booking effect while keeping staff delivery", async () => {
+  const { OWNER_PHONE } = await import("@/lib/notify/owner-alert-routing");
+  vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+  vi.stubEnv("MIKE_805_APPOINTMENT_SMS_NUMBER", OWNER_PHONE);
+  vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", OWNER_PHONE);
+  vi.stubEnv("CRM_APPOINTMENT_ALERT_SMS_NUMBERS", OWNER_PHONE);
+  vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+  vi.stubEnv("TWILIO_AUTH_TOKEN", "test");
+  vi.stubEnv("TWILIO_MESSAGING_SERVICE_SID", "MGtest");
+  const fetch = vi.fn().mockResolvedValue(Response.json({ sid: "SMtest" }));
+  vi.stubGlobal("fetch", fetch);
+  mocks.assignment.mockResolvedValue({ sent: true, deliveries: [{ result: { sent: true } }] });
+  await deliverBookingEffect(client, "staff_sms", { ...details, bookingChannel: "Yelp" });
+  expect(fetch.mock.calls.map(([, init]) => new URLSearchParams(init.body).get("To"))).toEqual(["+18058069344"]);
+  await deliverBookingEffect(client, "assignment_sms", { ...details, bookingChannel: "Yelp" });
+  expect(mocks.assignment).toHaveBeenLastCalledWith(expect.objectContaining({ bookingChannel: "Yelp", separateOwnerAlertTo: undefined }));
+  await deliverBookingEffect(client, "assignment_sms", { ...details, metaSource: "Instagram" });
+  expect(mocks.assignment).toHaveBeenLastCalledWith(expect.objectContaining({ bookingChannel: "Instagram", separateOwnerAlertTo: OWNER_PHONE }));
 });

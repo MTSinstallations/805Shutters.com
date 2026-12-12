@@ -1,8 +1,14 @@
 # Branded owner receipts
 
-Mike can receive a single branded PNG for Stripe payments, sold contracts, new bookings, reschedules, cancellations, weekly sales, Facebook leads and Ask 805 questions. Only existing alerts to the configured owner number qualify. Customer messages, Jessica’s alerts, pending requests, overdue payment alerts and non-Stripe payment notifications retain their existing formats. No additional recipients are configured.
+Mike can receive a single branded PNG for Stripe payments, sold contracts, new bookings, reschedules, cancellations, weekly sales, Facebook, Instagram and unattributed Meta Instant Form leads and Ask 805 questions. Only existing alerts to the configured owner number qualify. Customer messages, Jessica’s alerts, pending requests, overdue payment alerts and non-Stripe payment notifications retain their existing formats. No additional recipients are configured.
 
-Calendar alerts share a date tile and Pacific times. Teal means booked, amber shows a new time with the previous slot below, and red means cancelled. Missing previous start times preserve the original SMS. A phone number in an image may require manual dialing.
+New bookings use the same contact layout as the Instagram lead, with a different source title, icon and color on each card. A booking adds a Pacific appointment time. Reschedules and cancellations keep the amber and red calendar layouts. The existing phone-agent service remains separate and retains the required SMS footer.
+
+Source selection uses the booking snapshot or linked CRM job and known web attribution. The booking styles cover the CRM source list plus generic Google, explicit Bing, shared Meta, website, manual CRM, phone and phone agent. A shared Facebook campaign tag alone is insufficient to identify placement. A web booking without attribution says Website. Unrecognized campaigns use Other. Meta Instant Forms request the platform separately, keep the existing lead ID deduplication key and use Meta when placement is missing.
+
+Only the existing recipient paths can send. With owner images enabled, the assignment notification owns the booking when it overlaps the general staff list for Mike. An enabled dedicated Meta booking alert takes precedence for the same owner number. These preferences do not create any new subscription or marketing integration.
+
+Missing previous start times preserve the original SMS. A phone number in an image may require manual dialing.
 
 The weekly image uses the existing verified report snapshot and review count. The website weekly cron remains unscheduled. Per docs/weekly-sales-sms.md, Calendar and Quote Manager owns that schedule. Verify its integration with this route before activation. Avoid scheduling a second report.
 

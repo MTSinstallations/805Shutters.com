@@ -125,3 +125,16 @@ it("grows the light lead and question designs without clipping long fields", asy
     expect(png.readUInt32BE(20)).toBeGreaterThan(695);
   }
 });
+
+it("omits the overlapping owner assignment when the dedicated booking alert covers Mike", async () => {
+  vi.stubEnv("MIKE_805_APPOINTMENT_SMS_NUMBER", OWNER_PHONE);
+  vi.stubEnv("JESSICA_805_APPOINTMENT_SMS_NUMBER", "+18055550110");
+  const sender = vi.fn().mockResolvedValue({ sent: true, sid: "SMfixture" });
+  await sendCalendarAssignmentSms({
+    assignedTo: "Jessica", title: "Sample consultation", bookingChannel: "Instagram", separateOwnerAlertTo: OWNER_PHONE,
+    startAt: "2031-12-15T18:00:00Z", endAt: "2031-12-15T19:00:00Z",
+  }, sender);
+  expect(sender).toHaveBeenCalledTimes(1);
+  expect(sender.mock.calls[0][0].to).toBe("+18055550110");
+  expect(sender.mock.calls[0][0].mediaUrls).toBeUndefined();
+});

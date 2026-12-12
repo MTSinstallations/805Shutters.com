@@ -115,3 +115,21 @@ it("rejects forged delivery receipts and binds a signed failure to its SID and r
   expect(writes[0].params.get("or")).toContain(`and(twilio_sid.eq.${sid},status.in.(sending,queued,sent))`);
   expect(writes[0].params.get("or")).toContain("and(twilio_sid.is.null,status.eq.failed,error_code.eq.outcome_unknown)");
 });
+
+it.each([
+  [{ appointmentCustomer: { leadSource: "Yelp" } }, "Yelp"],
+  [{ returnVisit: true, appointmentCustomer: { leadSource: "Yelp" } }, "Repeat Customer"],
+  [{ bookingChannel: "Instagram" }, "Instagram"],
+  [{}, "CRM"],
+])("uses the appointment's source on the owner card only for %j", async (meta, source) => {
+  const { OWNER_PHONE } = await import("@/lib/notify/owner-alert-routing");
+  const { openReceipt } = await import("@/lib/notify/owner-receipt");
+  vi.stubEnv("MIKE_805_APPOINTMENT_SMS_NUMBER", OWNER_PHONE);
+  vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+  vi.stubEnv("OWNER_RECEIPT_KEY", "a".repeat(64));
+  const { sends } = intercept({ meta, send_customer_confirmation: false });
+  expect((await notify(request())).status).toBe(204);
+  const owner = sends.find(form => form.get("To") === OWNER_PHONE)!;
+  expect(openReceipt(new URL(owner.get("MediaUrl")!).searchParams.get("v")!)).toMatchObject({ kind: "booking", source });
+  expect(sends.find(form => form.get("To") !== OWNER_PHONE)?.has("MediaUrl")).toBe(false);
+});

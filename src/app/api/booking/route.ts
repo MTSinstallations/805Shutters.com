@@ -33,6 +33,7 @@ import {
   productInterestOptions,
 } from "@/lib/product-interest-options";
 import { isSyntheticBookingVerification, requestMatchingData, scheduleMatchingData } from "@/lib/booking/meta-schedule";
+import { websiteBookingSource } from "@/lib/notify/booking-source";
 import { metaAttributionSource } from "@/lib/meta-booking-alert";
 export const runtime = "nodejs";
 type BookingPayload = {
@@ -167,12 +168,14 @@ export async function submitConsultation(
   const landingReferrer = cleanAttributionValue(payload.referrer);
   const metaSource = metaAttributionSource({ utmSource: attribution.utm_source,
     referrer: landingReferrer, fbclid: cleanAttributionValue(payload.fbclid), userAgent: request.headers.get("user-agent") });
-  const leadSource = classifyLeadSource({
+  const signals = {
     utmSource: attribution.utm_source,
     utmMedium: attribution.utm_medium,
     gclid,
     referrer: landingReferrer,
-  });
+  };
+  const leadSource = classifyLeadSource(signals);
+  const bookingChannel = websiteBookingSource(signals, metaSource);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
     return NextResponse.json(
@@ -350,9 +353,10 @@ export async function submitConsultation(
     ...candidateVisit(date, time, address, windowCount, eventId, appointmentDurationMinutes),
     title: `${name} consultation`,
     notes: bookingNotes,
-    meta: { ...jobRecord.meta, windowCount, bookingAuthority: "jessica_v1" },
+    meta: { ...jobRecord.meta, bookingChannel, windowCount, bookingAuthority: "jessica_v1" },
   };
   const effectDetails = {
+    bookingChannel,
     metaSource,
     name,
     phone,

@@ -101,14 +101,15 @@ export async function POST(request: NextRequest) {
       if (existing) continue;
 
       const detailUrl = new URL(`https://graph.facebook.com/v20.0/${leadgenId}`);
-      detailUrl.searchParams.set("fields", "field_data,created_time,ad_id,campaign_id,form_id");
+      detailUrl.searchParams.set("fields", "field_data,created_time,ad_id,campaign_id,form_id,platform");
       detailUrl.searchParams.set("access_token", pageToken);
       const detailRes = await fetch(detailUrl);
       if (!detailRes.ok) {
-        console.error("meta-leads fetch failed", leadgenId, detailRes.status, await detailRes.text());
+        console.error("meta-leads fetch failed", leadgenId, detailRes.status);
         continue;
       }
       const detail = (await detailRes.json()) as {
+        platform?: string;
         field_data?: MetaFieldDatum[];
         created_time?: string;
         ad_id?: string;
@@ -122,23 +123,28 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
+      const platform = String(detail.platform || "").trim().toLowerCase();
+      const kind = ["ig", "instagram"].includes(platform) ? "instagram"
+        : ["fb", "facebook"].includes(platform) ? "facebook" : "meta";
+      const label = kind === "instagram" ? "Instagram" : kind === "facebook" ? "Facebook" : "Meta";
       const leadRecord = withLeadSourceMeta({
-        source: "facebook_lead_form",
-        lead_source: classifyLeadSource({ utmSource: "facebook", utmMedium: "paid" }),
-        name: mapped.name || "Facebook Lead",
+        source: kind + "_lead_form",
+        lead_source: kind === "meta" ? null : classifyLeadSource({ utmSource: kind, utmMedium: "paid" }),
+        name: mapped.name || label + " Lead",
         phone: mapped.phone || "",
         email: mapped.email,
         city: mapped.city,
         interest: "consultation",
         notes: mapped.notes,
         page_path: null,
-        utm_source: "facebook",
+        utm_source: kind,
         utm_medium: "paid",
         utm_campaign: detail.campaign_id || null,
         utm_content: detail.ad_id || null,
         utm_term: null,
         meta: {
           source: "meta-lead-ads",
+          platform: kind,
           fb_leadgen_id: leadgenId,
           fb_form_id: detail.form_id || formId,
           fb_created_time: detail.created_time || null,
@@ -158,17 +164,15 @@ export async function POST(request: NextRequest) {
 
       // Speed to lead: instant text to the customer, alert to staff. Both are
       // best-effort - the lead is already stored.
-      if (mapped.phone) {
-        await sendSms({ to: mapped.phone, body: customerAutoText(mapped.name) });
-      }
-      const staffBody =
-        `New Facebook lead: ${leadRecord.name}` +
-        `${mapped.phone ? ` ${mapped.phone}` : ""}${mapped.city ? ` (${mapped.city})` : ""}. ` +
-        `Auto-text sent - call them while it's hot.`;
+      const confirmation = mapped.phone && await sendSms({ to: mapped.phone, body: customerAutoText(mapped.name) });
+      const staffBody = [
+        "New " + label + " lead", "", leadRecord.name, mapped.phone, mapped.city,
+        confirmation && confirmation.sent ? "Auto-text submitted." : null,
+      ].filter(line => line != null).join("\n");
       for (const to of staffSmsRecipients()) {
         await sendSms(isMikeAlertRecipient(to)
-        ? { to, ownerAlert: true, ...ownerMessage(to, staffBody, { kind: "facebook", name: leadRecord.name, phone: mapped.phone, city: mapped.city }) }
-        : { to, body: staffBody });
+          ? { to, ownerAlert: true, ...ownerMessage(to, staffBody, { kind, name: leadRecord.name, phone: mapped.phone, city: mapped.city }) }
+          : { to, body: staffBody });
       }
     } catch (error) {
       console.error("meta-leads processing failed", leadgenId, error);

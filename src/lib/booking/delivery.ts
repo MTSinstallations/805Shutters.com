@@ -1,8 +1,9 @@
+import { bookingSource, type BookingSource } from "@/lib/notify/booking-source";
 import { ownerMessage } from "@/lib/notify/owner-receipt";
-import { isMikeAlertRecipient, OWNER_ALERT_FROM_PHONE } from "@/lib/notify/owner-alert-routing";
+import { isMikeAlertRecipient, OWNER_PHONE, OWNER_ALERT_FROM_PHONE } from "@/lib/notify/owner-alert-routing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brandIdentity, officialContactLine } from "@/lib/brand-identity";
-import { sendMetaBookingSms } from "@/lib/notify/meta-booking-sms";
+import { sendMetaBookingSms, metaBookingSmsEnabled } from "@/lib/notify/meta-booking-sms";
 import type { MetaSource } from "@/lib/meta-booking-alert";
 import { sendAgentStaffBookingSms } from "@/lib/notify/agent-staff-sms";
 import { AGENT_STAFF_SMS_FOOTER } from "@/lib/sms/staff-booking-notice";
@@ -15,6 +16,7 @@ import { syncSelfBookingCustomerDetails } from "./customer-snapshot";
 import { isBookingDeliveryEnabled } from "./delivery-config";
 import { sendMetaScheduleEvent } from "./meta-schedule";
 type BookingAutomationDetails = {
+  bookingChannel?: BookingSource;
   metaSource?: MetaSource | null;
   leadId: string;
   jobId: string;
@@ -166,7 +168,11 @@ async function sendSmsConfirmation({
 
 async function sendStaffSmsAlerts(details: BookingAutomationDetails) {
   const owner = normalizeSmsPhone(process.env.MIKE_805_SALES_SMS_NUMBER || "");
-  const recipients = staffSmsRecipients().filter(to => !details.metaSource || to !== owner);
+  const assignmentTo = normalizeSmsPhone(salesRepSmsNumberForName("Mike") || "");
+  const recipients = staffSmsRecipients().filter(to => {
+    if (details.metaSource && to === owner) return false;
+    return !(process.env.OWNER_RECEIPTS_ENABLED === "true" && to === OWNER_PHONE && owner === to && assignmentTo === to);
+  });
   if (!recipients.length) return true;
 
   const body = [
@@ -189,7 +195,7 @@ async function sendStaffSmsAlerts(details: BookingAutomationDetails) {
     recipients.map((to) => {
       const ownerAlert = isMikeAlertRecipient(to);
       const message = ownerAlert ? ownerMessage(to, body, {
-        kind: "booking", name: details.name, startAt: details.startAt, endAt: details.endAt,
+        kind: "booking", source: details.bookingChannel || "Website", name: details.name, startAt: details.startAt, endAt: details.endAt,
         phone: details.phone, address: details.address,
         details: [
           details.email, details.productTypes.length ? details.productInterest : "",
@@ -472,7 +478,11 @@ export async function deliverBookingEffect(
       result = await sendStaffSmsAlerts(details);
       break;
     case "assignment_sms":
+      const separateMeta = details.metaSource && process.env.OWNER_RECEIPTS_ENABLED === "true"
+        && isMikeAlertRecipient(OWNER_PHONE) && metaBookingSmsEnabled();
       const assignment = await sendCalendarAssignmentSms({
+        bookingChannel: details.bookingChannel || bookingSource(details.metaSource, "Website"),
+        separateOwnerAlertTo: separateMeta ? OWNER_PHONE : undefined,
         assignedTo: "Jessica",
         title: `${details.name} consultation`,
         startAt: details.startAt,
@@ -585,7 +595,11 @@ export async function settleAgentStaffSms(
   const to = salesRepSmsNumberForName(recipient);
   if (!to) return { status: "failed" as const, lastError: `${recipient} SMS number is not configured`, completed: true };
   const body = agentStaffBookingText(payload);
-  const result = await sendAgentStaffBookingSms({ to, body });
+  const message = recipient === "Mike" ? ownerMessage(to, body, {
+    kind: "booking", source: "Phone agent", name: payload.name || "Customer", phone: payload.phone,
+    startAt: payload.startAt, endAt: payload.endAt, address: payload.address, details: ["Assigned to Jessica"],
+  }) : { body };
+  const result = await sendAgentStaffBookingSms({ to, ...message, body: message.body || AGENT_STAFF_SMS_FOOTER });
   if (result.sent && result.sid) {
     const providerStatus = result.providerStatus || "accepted";
     return {

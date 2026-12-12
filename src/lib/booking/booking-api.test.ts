@@ -452,6 +452,7 @@ it.each(["facebook", "instagram"])("queues one owner alert only after a %s booki
   const effects = await db.query<{ payload: Record<string, unknown> }>("select payload from booking_outbox where kind='meta_booking_sms'");
   expect(effects.rows).toHaveLength(1);
   expect(effects.rows[0].payload).toMatchObject({ calendarEventId: saved.calendarEventId, name: base.name,
+    bookingChannel: utm_source === "instagram" ? "Instagram" : "Meta",
     metaSource: utm_source === "instagram" ? "Instagram" : "Facebook/Instagram" });
 });
 it("does not queue an owner alert for an unavailable Meta appointment", async () => {

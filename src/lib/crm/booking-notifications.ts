@@ -1,3 +1,5 @@
+import { bookingSource } from "@/lib/notify/booking-source";
+import { getLeadSourceFromRecord, isMissingLeadSourceColumnError } from "@/lib/lead-source";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendAppointmentConfirmation } from "@/lib/booking/confirmation-message";
@@ -83,10 +85,13 @@ export async function sendBookingNotifications(db: SupabaseClient, event: Bookin
     : event.status !== "scheduled" || event.event_type === "block" ? "inactive_appointment" : null;
 
   try {
-    let job: Pick<CrmJob, "customer_name" | "phone" | "address" | "product_interest"> | null | undefined = ui?.linkedJob;
+    type JobFields = Pick<CrmJob, "customer_name" | "phone" | "address" | "product_interest" | "lead_source" | "meta">;
+    let job: JobFields | null | undefined = ui?.linkedJob;
     if (!ineligible && !job && event.job_id) {
-      const { data, error } = await db.from("crm_jobs").select("customer_name,phone,address,product_interest")
-        .eq("id", event.job_id).single();
+      const fields = "customer_name,phone,address,product_interest,meta" as const;
+      const loadJob = (columns: string) => db.from("crm_jobs").select(columns).eq("id", event.job_id).single<JobFields>();
+      let { data, error } = await loadJob(fields + ",lead_source");
+      if (isMissingLeadSourceColumnError(error)) ({ data, error } = await loadJob(fields));
       if (error) throw new Error("job_read_failed");
       job = data;
     }
@@ -101,7 +106,11 @@ export async function sendBookingNotifications(db: SupabaseClient, event: Bookin
       staffNotification.skipped = skipStaff;
       await logSkip(db, event, "staff", skipStaff);
     } else {
+      const source = text(meta.bookingChannel) || (meta.returnVisit ? "Repeat Customer" : "")
+        || text(snapshot.leadSource) || text(meta.leadSource) || getLeadSourceFromRecord(meta) || getLeadSourceFromRecord(job)
+        || text(meta.bookedVia) || text(meta.bookingSource);
       staffNotification = await sendCalendarAssignmentSms({
+        bookingChannel: bookingSource(source),
         assignedTo: event.assigned_to, title: event.title, startAt: event.start_at, endAt: event.end_at,
         location: event.location || job?.address || null,
         customerName: text(snapshot.name) || job?.customer_name || text(meta.customer_name),

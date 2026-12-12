@@ -1,5 +1,6 @@
 import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
 import { join } from "node:path";
+import { bookingSource, bookingStyles, bookingTitle } from "./booking-source";
 import type { OwnerReceipt } from "./owner-receipt";
 
 const root = process.cwd();
@@ -14,6 +15,14 @@ const green = "#08654c";
 const teal = "#125767";
 const ink = "#28221b";
 
+function tint(hex: string, amount: number) {
+  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return "rgb(" + channels.map(n => Math.round(n + (255 - n) * amount)).join(",") + ")";
+}
+const pacific = (raw: string, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "America/Los_Angeles" }).format(new Date(raw));
+const time = (raw: string) => pacific(raw, { hour: "numeric", minute: "2-digit" });
+
 export function stripeLabels(purpose: string, balance: number | null) {
   return {
     subject: purpose === "deposit" ? "DEPOSIT RECEIVED" : purpose === "balance" ? "BALANCE RECEIVED" : "PAYMENT RECEIVED",
@@ -23,7 +32,9 @@ export function stripeLabels(purpose: string, balance: number | null) {
 
 export async function renderReceipt(card: OwnerReceipt) {
   if (!sans || !serif) throw new Error("Receipt fonts unavailable");
-  const canvas = createCanvas(900, card.kind === "facebook" ? 4100 : card.kind === "question" ? 3200 : 2600);
+  const socialLead = card.kind === "facebook" || card.kind === "instagram" || card.kind === "meta";
+  const newBooking = card.kind === "booking" && (!card.action || card.action === "created");
+  const canvas = createCanvas(900, socialLead || newBooking ? 4100 : card.kind === "question" ? 3200 : 2600);
   const c = canvas.getContext("2d");
   const paper = card.kind === "sold";
   const base = paper ? ink : navy;
@@ -32,6 +43,26 @@ export async function renderReceipt(card: OwnerReceipt) {
   function rect(x: number, top: number, w: number, h: number, fill: string) {
     c.fillStyle = fill;
     c.fillRect(x, top, w, h);
+  }
+  function instagramIcon(cx: number, cy: number, radius: number) {
+    c.save();
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = radius * .2;
+    c.beginPath();
+    c.roundRect(cx - radius, cy - radius, radius * 2, radius * 2, radius * .6);
+    c.stroke();
+    c.beginPath(); c.arc(cx, cy, radius * .47, 0, 2 * Math.PI); c.stroke();
+    c.fillStyle = "#ffffff";
+    c.beginPath(); c.arc(cx + radius * .56, cy - radius * .56, radius * .13, 0, 2 * Math.PI); c.fill();
+    c.restore();
+  }
+  function instagramGradient(w: number, h: number) {
+    const gradient = c.createLinearGradient(w, 0, 0, h);
+    gradient.addColorStop(0, "#5e39bb");
+    gradient.addColorStop(.56, "#b21b80");
+    gradient.addColorStop(.87, "#d23453");
+    gradient.addColorStop(1, "#e97429");
+    return gradient;
   }
   function font(size: number, classic = false) {
     c.font = size + "px " + (classic ? "ReceiptDidot" : "ReceiptSans");
@@ -142,13 +173,12 @@ export async function renderReceipt(card: OwnerReceipt) {
       row("This week", card.week);
       row("This month", card.month);
       y += 25;
-    } else if (card.kind !== "booking") {
+    } else if (card.kind !== "booking" || newBooking) {
       // Use the approved 460-unit layout, measuring content before placing the next row.
       const scale = 900 / 460;
       c.save();
       c.scale(scale, scale);
       const muted = "#536783";
-      const blue = "#1661da";
       const plum = "#663faa";
       const forest = "#085e47";
       const white = "#ffffff";
@@ -168,11 +198,15 @@ export async function renderReceipt(card: OwnerReceipt) {
         mark.fillRect(0, 0, 312, 205);
         c.drawImage(stamp, 434 - w, 19, w, w * 205 / 312);
       }
-      if (card.kind === "facebook") {
+      if (socialLead || card.kind === "booking") {
+        const source = card.kind === "booking" ? bookingSource(card.source)
+          : card.kind === "instagram" ? "Instagram" : card.kind === "meta" ? "Meta" : "Facebook";
+        const title = card.kind === "booking" ? bookingTitle(source) : "New " + source + " lead";
+        const accent = bookingStyles[source][0];
         const gradient = c.createLinearGradient(0, 0, 460, 0);
-        gradient.addColorStop(0, "#1046b5");
-        gradient.addColorStop(1, "#2382ff");
-        c.fillStyle = gradient;
+        gradient.addColorStop(0, source === "Facebook" ? "#1046b5" : accent);
+        gradient.addColorStop(1, source === "Facebook" ? "#2382ff" : tint(accent, .18));
+        c.fillStyle = source === "Instagram" ? instagramGradient(460, 130) : gradient;
         c.fillRect(0, 0, 460, 130);
         c.save();
         c.beginPath(); c.rect(0, 0, 460, 130); c.clip();
@@ -182,23 +216,55 @@ export async function renderReceipt(card: OwnerReceipt) {
           c.beginPath(); c.arc(430, 232, 111 + i * 21, 0, 2 * Math.PI); c.stroke();
         }
         c.restore();
-        rounded(26, 25, 36, 36, 18, white);
-        text("f", 44, 48, 36, "#134fc0", "center", 28, 2.2);
-        text("New Facebook lead", 73, 44, 23, white, "left", 275, .9);
+        c.save();
+        c.translate(44, 44); c.scale(.82, .82);
+        if (source === "Instagram") instagramIcon(0, 0, 19);
+        else {
+          c.fillStyle = "#ffffff";
+          c.beginPath(); c.arc(0, 0, 22, 0, 2 * Math.PI); c.fill();
+          if (source === "Google Maps") {
+            c.fillStyle = accent;
+            c.beginPath(); c.arc(0, -4, 11, Math.PI * .8, Math.PI * 2.2);
+            c.lineTo(0, 16); c.closePath(); c.fill();
+            c.fillStyle = "#ffffff";
+            c.beginPath(); c.arc(0, -4, 4, 0, 2 * Math.PI); c.fill();
+          } else if (source === "Yelp") {
+            c.save(); c.translate(0, 1); c.rotate(-.32);
+            c.fillStyle = accent;
+            for (let i = 0; i < 5; i++) {
+              c.beginPath(); c.moveTo(0, -3); c.lineTo(-5, i ? -13 : -18); c.lineTo(5, i ? -13 : -18);
+              c.closePath(); c.fill(); c.rotate(Math.PI * .4);
+            }
+            c.restore();
+          } else {
+            const icon = bookingStyles[source][1];
+            text(icon, 0, source === "Facebook" ? 5 : 0, icon.length > 1 ? 22 : 34, accent, "center", 36, 1.5);
+          }
+        }
+        c.restore();
+        text(title, 73, 44, 23, white, "left", 275, .9);
         brand(white, 75);
         rounded(27, 80, 102, 102, 51, white);
-        rounded(34, 87, 88, 88, 44, "#dceaff");
-        const name = clean(card.name) || "Facebook lead";
+        rounded(34, 87, 88, 88, 44, source === "Instagram" ? "#ffe4f1" : source === "Facebook" ? "#dceaff" : tint(accent, .87));
+        const name = clean(card.name) || "Customer";
         const words = name.split(" ");
         const initials = words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "");
-        text(initials.toUpperCase(), 78, 132, 29, blue, "center", 74, 1);
+        text(initials.toUpperCase(), 78, 132, 29, accent, "center", 74, 1);
         y = 193;
         paragraph(name, 37, dark, false, 1.45, 29, 400);
-        if (card.city) paragraph(card.city, 22, muted, false, 0, 30, 400);
+        if (card.kind === "booking") {
+          if (card.address) paragraph(card.address, 22, muted, false, 0, 30, 400);
+          const day = pacific(card.startAt, { weekday: "short", month: "short", day: "numeric" });
+          const end = card.endAt && Number.isFinite(Date.parse(card.endAt)) ? " – " + time(card.endAt) : "";
+          y += 12;
+          text(day + "  ·  " + time(card.startAt) + end, 30, y + 16, 21, accent, "left", 400, .7);
+          y += 33;
+          for (const item of card.details) paragraph(item, 18, muted, false, 0, 30, 400);
+        } else if (card.city) paragraph(card.city, 22, muted, false, 0, 30, 400);
         y += 18;
         rect(30, y, 400, 1.2, "#dce4f3");
         text("Phone", 30, y + 32, 21, muted);
-        text(phone(card.phone) || "Not provided", 430, y + 31, 25, blue, "right", 295, 1);
+        text(phone(card.phone) || "Not provided", 430, y + 31, 25, accent, "right", 295, 1);
         y += 69;
       } else if (card.kind === "question") {
         rect(0, 0, 460, canvas.height / scale, "#f8f6ff");
@@ -238,7 +304,7 @@ export async function renderReceipt(card: OwnerReceipt) {
           text(card.review + (card.review === 1 ? " needs review" : " need review"), 328, 303, 20, "#8d4a11", "center", 187, .55);
         }
         y = 355;
-      } else {
+      } else if (card.kind === "reminders") {
         const step = card.rows.length > 12 ? 47 : 59;
         y = 119 + step * card.rows.length;
         rect(0, 0, 460, y, "#fffefb");
@@ -262,8 +328,7 @@ export async function renderReceipt(card: OwnerReceipt) {
     } else {
       const cancelled = card.action === "canceled";
       const moved = card.action === "rescheduled";
-      const [subject, accent] = cancelled ? ["CANCELLED", "#b41d32"]
-        : moved ? ["RESCHEDULED", "#925008"] : ["NEW BOOKING", teal];
+      const [subject, accent] = cancelled ? ["CANCELLED", "#b41d32"] : ["RESCHEDULED", "#925008"];
       rect(0, 0, 900, 150, accent);
       const whiteLogo = createCanvas(195, 128);
       const mark = whiteLogo.getContext("2d");
@@ -273,20 +338,17 @@ export async function renderReceipt(card: OwnerReceipt) {
       mark.fillRect(0, 0, 195, 128);
       c.drawImage(whiteLogo, 42, 12);
       text(subject, 852, 74, 42, "#ffffff", "right", 565, 1.7);
-      const format = (raw: string, opts: Intl.DateTimeFormatOptions) =>
-        new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "America/Los_Angeles" }).format(new Date(raw));
-      const time = (raw: string) => format(raw, { hour: "numeric", minute: "2-digit" });
       const end = card.endAt && Number.isFinite(Date.parse(card.endAt)) ? " – " + time(card.endAt) : "";
       c.strokeStyle = "#d9e1e5"; c.lineWidth = 3; c.strokeRect(48, 193, 161, 163);
       rect(48, 193, 161, 55, accent);
-      text(format(card.startAt, { month: "short" }).toUpperCase(), 128, 220, 34, "#ffffff", "center", 151, 1);
-      text(format(card.startAt, { day: "numeric" }), 128, 301, 77, navy, "center", 145, 2);
-      text(format(card.startAt, { weekday: "long" }) + " · " + format(card.startAt, { year: "numeric" }), 250, 228, 40);
+      text(pacific(card.startAt, { month: "short" }).toUpperCase(), 128, 220, 34, "#ffffff", "center", 151, 1);
+      text(pacific(card.startAt, { day: "numeric" }), 128, 301, 77, navy, "center", 145, 2);
+      text(pacific(card.startAt, { weekday: "long" }) + " · " + pacific(card.startAt, { year: "numeric" }), 250, 228, 40);
       text(time(card.startAt) + end, 250, 308, end ? 52 : 78, navy, "left", 602, 2.4);
       rect(48, 395, width, 3, "#dce4e9");
       y = 425;
       if (moved && card.previousStartAt) {
-        const was = format(card.previousStartAt, { month: "short", day: "numeric", year: "numeric" });
+        const was = pacific(card.previousStartAt, { month: "short", day: "numeric", year: "numeric" });
         const priorEnd = card.previousEndAt && Number.isFinite(Date.parse(card.previousEndAt)) ? " – " + time(card.previousEndAt) : "";
         text("Previously", 48, y + 25, 36, accent);
         text(was + " · " + time(card.previousStartAt) + priorEnd, 852, y + 25, 35, accent, "right", 590, 1);
@@ -302,13 +364,13 @@ export async function renderReceipt(card: OwnerReceipt) {
         text("Cancelled", 48, y + 59, 41, accent, "left", 360, 1.6);
         text(phone(card.phone), 852, y + 59, 41, accent, "right", 410, 1.5);
         y += 118;
-      } else footer(moved ? "New time" : "Booked", phone(card.phone), accent, moved ? "#fff2dc" : "#e4f4f6");
+      } else footer("New time", phone(card.phone), accent, "#fff2dc");
     }
   }
   if (y > canvas.height) throw new Error("Receipt too tall");
   const output = createCanvas(900, y);
   const out = output.getContext("2d");
-  if (["facebook", "question", "reminders", "weekly"].includes(card.kind)) {
+  if (newBooking || socialLead || card.kind === "question" || card.kind === "reminders" || card.kind === "weekly") {
     out.beginPath(); out.roundRect(0, 0, 900, y, 33); out.clip();
   }
   out.drawImage(canvas, 0, 0);
