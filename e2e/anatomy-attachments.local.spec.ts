@@ -75,7 +75,7 @@ test('delayed image loading and missing targets cannot produce a guessed contain
   await page.goto('/quote/anatomy-preview/attachments/',{waitUntil:'domcontentloaded'});
   await expect(page.locator('[data-shutter-reference]')).toBeVisible();
   release();
-  await expect(page.locator('[data-shutter-panel]')).toHaveAttribute('href', /shutter-hidden-plain.webp/);
+  await expect(page.locator('[data-shutter-panel] > image')).toHaveAttribute('href', /shutter-hidden-plain.webp/);
   await assertAttachments(page);
   await page.locator('[data-shutter-target="louver-right"]').evaluate(el=>el.remove());
   await page.setViewportSize({width:900,height:1000});
@@ -89,7 +89,7 @@ test('Laundry shows one left panel with its tilt bar in the primary drawing', as
   await page.getByLabel('Attachment example').selectOption('5');
   await expect(page.locator('[data-shutter-assembly]')).toHaveCount(1);
   await expect(page.locator('[data-shutter-panel="L"]')).toHaveCount(1);
-  await expect(page.locator('[data-shutter-panel]')).toHaveAttribute('href', /shutter-center-plain.webp/);
+  await expect(page.locator('[data-shutter-panel] > image')).toHaveAttribute('href', /shutter-center-plain.webp/);
   await expect(page.getByText('Front tilt detail', {exact:true})).toHaveCount(0);
   for (const width of [1440,1024,768,390,320]) {
     await page.setViewportSize({width,height:1100});
