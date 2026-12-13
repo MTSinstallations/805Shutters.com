@@ -3,6 +3,7 @@ import {
   BUSINESS_PAYOFF_TARGET,
   ADVERTISING_RESERVE_EFFECTIVE_FROM,
   ADVERTISING_RESERVE_RATE,
+  advertisingReserveRateFor,
   OWNER_COMMISSION_RATE,
   buildAccountabilityQueue,
   buildBookkeepingRows,
@@ -1061,8 +1062,12 @@ describe("buildCommissionSummary", () => {
 });
 
 describe("constants", () => {
-  it("holds back 7% of gross sales for advertising", () => {
-    expect(ADVERTISING_RESERVE_RATE).toBe(0.07);
+  it("holds back 10% of the whole contract for marketing on jobs sold from December 13, 2026", () => {
+    expect(ADVERTISING_RESERVE_RATE).toBe(0.1);
+    expect(advertisingReserveRateFor("2026-12-12")).toBe(0.07);
+    expect(advertisingReserveRateFor("2026-12-13")).toBe(0.1);
+    expect(advertisingReserveRateFor("2026-07-19")).toBe(0);
+    expect(advertisingReserveRateFor(null)).toBe(0);
   });
 
   it("starts the advertising reserve on July 20 without changing older Jessica jobs", () => {

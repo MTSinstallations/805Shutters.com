@@ -18,6 +18,39 @@ const validAmount = (n: unknown): n is number => typeof n === "number" && Number
 export function distributionAudit(row: CrmBookkeepingRow): DistributionAudit {
   return (row.costMeta?.ownerDistributionAudit ?? row.meta?.ownerDistributionAudit ?? {}) as DistributionAudit;
 }
+export type JobCloseOut = {
+  closed: boolean;
+  missing: string[];
+  contract: number;
+  cogs: number;
+  mtsInvoice: number | null;
+  marketing: number | null;
+  payoff: number | null;
+  ownerDistribution: number | null;
+};
+/** The owner's close-out rule. A job is closed once the customer's final balance
+ * AND the MTS installation invoice are both in. The owner distribution is then
+ * the contract total minus COGS, the MTS invoice, marketing and payoff (each a
+ * share of the whole contract). This is separate from bookkeeping "closed"
+ * (paid in full), which still drives partner payables. It moves no money.
+ */
+export function jobCloseOut(row: CrmBookkeepingRow, policy: Pick<DistributionPolicy, "payoffPercent" | "marketingPercent"> | null): JobCloseOut {
+  const missing: string[] = [];
+  if (!(cents(row.total) > 0)) missing.push("Contract amount");
+  if (!row.isPaidInFull || cents(row.balance) > 0) missing.push("Final customer balance");
+  const invoiceIn = row.installationMatchStatus === "matched" && row.installationInvoiceAmount > 0
+    && Boolean(row.installationInvoiceNumber);
+  if (!invoiceIn) missing.push("MTS installation invoice");
+  const rates = policy && [policy.payoffPercent, policy.marketingPercent].every(n => Number.isFinite(n) && n >= 0 && n <= 100) ? policy : null;
+  if (!rates) missing.push("Marketing and payoff rates");
+  const share = (pct: number) => dollars(Math.round(cents(row.total) * pct / 100));
+  const marketing = rates ? share(rates.marketingPercent) : null;
+  const payoff = rates ? (row.kenCutOverride !== null && row.kenCutOverride !== undefined ? row.kenCutOverride : share(rates.payoffPercent)) : null;
+  const mtsInvoice = invoiceIn ? row.installationInvoiceAmount : null;
+  const ownerDistribution = mtsInvoice !== null && marketing !== null && payoff !== null
+    ? dollars(cents(row.total) - cents(row.cogs) - cents(mtsInvoice) - cents(marketing) - cents(payoff)) : null;
+  return { closed: missing.length === 0, missing, contract: row.total, cogs: row.cogs, mtsInvoice, marketing, payoff, ownerDistribution };
+}
 /** A cash-readiness calculation, independent of the Ken buyout/owner earnings ledger.
  * Unknown costs remain unknown. This function neither records nor initiates money movement.
  */
@@ -103,6 +136,7 @@ export function ownerDistributionReadiness(row: CrmBookkeepingRow, link: MtsInst
     installationPaidRecorded: row.installationInvoicePaidAmount, expenses: allExpenses, commission,
     processingFees: feesKnown ? dollars(feeCents) : null, reserves, provisionalProfit: profit,
     eligibleAmount: !uniqueBlockers.length && profit !== null ? Math.max(0, dollars(cents(profit) - cents(audit.priorDistribution?.amount || 0))) : 0,
+    closeOut: jobCloseOut(row, policy),
     ready: uniqueBlockers.length === 0, blockers: uniqueBlockers,
     transferStatus: "No transfer initiated by this calculation" as const,
   };

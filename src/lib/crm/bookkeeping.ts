@@ -18,8 +18,23 @@ import {
 } from "@/lib/crm/types";
 
 export const OWNER_COMMISSION_RATE = 0.1;
-export const ADVERTISING_RESERVE_RATE = 0.07;
+// Marketing and data holdback, a share of the whole contract. It was 7% from
+// July 20, 2026 and is 10% for jobs sold from December 13, 2026 (owner
+// decision: "10% of the entire order"). Older jobs keep the rate they sold at.
+export const ADVERTISING_RESERVE_RATE = 0.1;
 export const ADVERTISING_RESERVE_EFFECTIVE_FROM = "2026-07-20";
+export const ADVERTISING_RESERVE_SCHEDULE = [
+  { from: ADVERTISING_RESERVE_EFFECTIVE_FROM, rate: 0.07 },
+  { from: "2026-12-13", rate: ADVERTISING_RESERVE_RATE }
+] as const;
+
+export function advertisingReserveRateFor(soldDate: string | null | undefined) {
+  const day = soldDate?.slice(0, 10);
+  if (!day) return 0;
+  let rate = 0;
+  for (const step of ADVERTISING_RESERVE_SCHEDULE) if (day >= step.from) rate = step.rate;
+  return rate;
+}
 
 // Fixed price the business is being purchased from Ken for. Every dollar paid to
 // Ken (opening balance + recorded checks) counts toward this payoff.
@@ -847,8 +862,7 @@ function computeKenCut({
 function computeAdvertisingReserve(total: number, soldDate: string | null | undefined) {
   // Marketing holdback began prospectively on Monday, July 20, 2026. Jobs sold
   // before the effective date retain their historical partner-profit math.
-  if (!soldDate || soldDate.slice(0, 10) < ADVERTISING_RESERVE_EFFECTIVE_FROM) return 0;
-  return roundCents(Math.max(total, 0) * ADVERTISING_RESERVE_RATE);
+  return roundCents(Math.max(total, 0) * advertisingReserveRateFor(soldDate));
 }
 
 function isDepositPayment(payment: CrmBookkeepingPayment) {

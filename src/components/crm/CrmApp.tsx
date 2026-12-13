@@ -43,6 +43,7 @@ import type { CSSProperties } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   ADVERTISING_RESERVE_EFFECTIVE_FROM,
+  advertisingReserveRateFor,
   effectiveBookkeepingStatus,
   formatPaymentType,
   isPaidInFullBookkeepingRow,
@@ -8412,7 +8413,7 @@ function DrillDetailCard({
                 editor={cogsEditor}
               />
               <DrillFact label="Ken" value={row ? toLedgerCurrency(row.kenCut) : "No ledger row"} />
-              <DrillFact label="Advertising 7%" value={row ? toLedgerCurrency(row.advertisingReserve) : "No ledger row"} />
+              <DrillFact label="Marketing reserve" value={row ? toLedgerCurrency(row.advertisingReserve) : "No ledger row"} />
               {row && Object.hasOwn(row, "mikeProfit") ? (
                 <DrillFact label="Mike Profit" value={toLedgerCurrency(row.mikeProfit)} tone={row.mikeProfit >= 0 ? "good" : undefined} />
               ) : null}
@@ -9339,7 +9340,7 @@ function DrillDetailEditForm({
               Ken <strong>{row ? toLedgerCurrency(row.kenCut) : "No ledger row"}</strong>
             </span>
           <span>
-            Advertising 7% <strong>{row ? toLedgerCurrency(row.advertisingReserve) : "No ledger row"}</strong>
+            Marketing reserve <strong>{row ? toLedgerCurrency(row.advertisingReserve) : "No ledger row"}</strong>
           </span>
           {row && Object.hasOwn(row, "mikeProfit") ? (
             <span>
@@ -11381,7 +11382,7 @@ function JessicaJobLedgerTable({
                 {toLedgerCurrency(item.advertisingReserve)}
                 <span>
                   {item.advertisingReserve > 0
-                    ? "7% of gross"
+                    ? `${Math.round(advertisingReserveRateFor(item.soldDate) * 100)}% of gross`
                     : `0% · sold before ${formatShortDate(ADVERTISING_RESERVE_EFFECTIVE_FROM)}`}
                 </span>
               </td>
@@ -11971,7 +11972,7 @@ function PartnerPaymentsView({
                   <th>Status</th>
                   <th>Sold By</th>
                   {activePerson !== "ken" ? <th>Total</th> : null}
-                  {activePerson === "mike" ? <th>Advertising 7%</th> : null}
+                  {activePerson === "mike" ? <th>Marketing reserve</th> : null}
                   {activePerson !== "ken" ? <th>Owed</th> : null}
                   <th>Paid</th>
                   {activePerson !== "ken" ? <th>Remaining</th> : null}
@@ -12872,7 +12873,7 @@ function ReadOnlyBookkeepingSpreadsheet({
     { label: "Total Sales", value: toLedgerCurrency(totals?.total) },
     { label: "Open Balance", value: toLedgerCurrency(totals?.balance) },
     { label: "COGS", value: toLedgerCurrency(totals?.cogs) },
-    { label: "Advertising Reserve (7%)", value: toLedgerCurrency(totals?.advertisingReserve) },
+    { label: "Marketing Reserve", value: toLedgerCurrency(totals?.advertisingReserve) },
     { label: "Remake", value: toLedgerCurrency(-(totals?.remakeTotal || 0)) },
     { label: "Installation", value: toLedgerCurrency(totals?.installationAmount) },
     { label: "Expenses", value: toLedgerCurrency(totals?.expensesTotal) },
@@ -12931,7 +12932,7 @@ function ReadOnlyBookkeepingSpreadsheet({
               <th>Deposit</th>
               <th>PD/W</th>
               <th>COGS</th>
-              <th>Advertising 7%</th>
+              <th>Marketing reserve</th>
               <th>Remake</th>
               <th>Installation</th>
               <th>Balance / Paid</th>
@@ -13181,7 +13182,7 @@ function BookkeepingSpreadsheet({
     { label: "Total Sales", value: toLedgerCurrency(totals?.total) },
     { label: "Open Balance", value: toLedgerCurrency(totals?.balance) },
     { label: "COGS", value: toLedgerCurrency(totals?.cogs) },
-    { label: "Advertising Reserve (7%)", value: toLedgerCurrency(totals?.advertisingReserve) },
+    { label: "Marketing Reserve", value: toLedgerCurrency(totals?.advertisingReserve) },
     { label: "Remake", value: toLedgerCurrency(-(totals?.remakeTotal || 0)) },
     { label: "Installation", value: toLedgerCurrency(totals?.installationAmount) },
     { label: "Expenses", value: toLedgerCurrency(totals?.expensesTotal) },
@@ -13268,7 +13269,7 @@ function BookkeepingSpreadsheet({
               <th>Deposit</th>
               <th>PD/W</th>
               <th>COGS</th>
-              <th>Advertising 7%</th>
+              <th>Marketing reserve</th>
               <th>Remake</th>
               <th>Installation</th>
               <th>Balance / Paid</th>

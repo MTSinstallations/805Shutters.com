@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ownerDistributionReadiness, type DistributionAudit } from "./owner-distribution";
+import { jobCloseOut, ownerDistributionReadiness, type DistributionAudit } from "./owner-distribution";
 import type { CrmBookkeepingRow, MtsInstallLink } from "./types";
 const policy = { payoffPercent: 5, marketingPercent: 3.5, taxPercent: 0, reference: "Owner decision" };
 const audit: DistributionAudit = {
@@ -61,5 +61,24 @@ describe("owner distribution cash readiness", () => {
     const result = calculate({ ...row, salesOwner: "jessica", jessicaCommission: 100, remakeTotal: 50, kenCutOverride: 0,
       costMeta: { ownerDistributionAudit: { ...audit, costReview: { ...audit.costReview!, expenses: 70 }, commissionReview: { amount: 100, reference: "Commission ledger reviewed" } } } });
     expect(result).toMatchObject({ ready: true, expenses: 70, commission: 100, eligibleAmount: 661.7, reserves: { payoff: 0 } });
+  });
+});
+describe("owner close-out rule", () => {
+  const rates = { payoffPercent: 10, marketingPercent: 10 };
+  it("closes once the final balance and MTS invoice are in, and computes the owner distribution", () => {
+    expect(jobCloseOut(row, rates)).toEqual({ closed: true, missing: [], contract: 2000, cogs: 900, mtsInvoice: 140,
+      marketing: 200, payoff: 200, ownerDistribution: 560 });
+  });
+  it("stays open while the final balance is due", () => {
+    const r = jobCloseOut({ ...row, isPaidInFull: false, balance: 500 } as CrmBookkeepingRow, rates);
+    expect(r.closed).toBe(false); expect(r.missing).toEqual(["Final customer balance"]);
+  });
+  it("stays open without the MTS invoice and gives no distribution", () => {
+    const r = jobCloseOut({ ...row, installationMatchStatus: "unmatched", installationInvoiceAmount: 0 } as unknown as CrmBookkeepingRow, rates);
+    expect(r.closed).toBe(false); expect(r.missing).toEqual(["MTS installation invoice"]); expect(r.ownerDistribution).toBeNull();
+  });
+  it("uses a pinned payoff override and needs confirmed rates", () => {
+    expect(jobCloseOut({ ...row, kenCutOverride: 0 } as unknown as CrmBookkeepingRow, rates).ownerDistribution).toBe(760);
+    expect(jobCloseOut(row, null).missing).toEqual(["Marketing and payoff rates"]);
   });
 });
