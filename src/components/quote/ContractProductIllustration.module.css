@@ -34,7 +34,7 @@
 /* Assemble the selected top treatment on the shade, at every display size. */
 .rollerAssembly { position: relative; width: 100%; }
 .rollerValance { position: absolute; top: var(--valance-top,5.82%); left: 10.8%; width: 78.4%; height: var(--valance-height,31%); object-fit: fill; mix-blend-mode: multiply; }
-.joinedValance > .product { clip-path: inset(26% 0 0); }
+.joinedValance .product { clip-path: inset(26% 0 0); }
 .rollerLabel { padding: 4px 6px; font-size: 10px; line-height: 1.3; text-align: center; color: #333; }
 
 /* Read-only anatomy preview uses the same selected artwork at a larger size. */
@@ -70,3 +70,23 @@
 .figure [data-open-both-ends] .loopRight { right:11.6%; top:9%; }
 .figure [data-open-both-ends] .pullTab { top:67% !important; }
 .figure [data-open-both-ends="honeycomb"] .pullTab { display:none; } /* drawn on the rail */
+
+/* Keep the operator, valance and product together in the same coordinate space.
+   The existing graphite opening sits behind a face mount and surrounds a recess. */
+.treatment { display:contents; }
+.figure [data-sketch-mount] { isolation:isolate; }
+.figure [data-sketch-mount] > .opening { z-index:-1; object-fit:fill; }
+.figure [data-sketch-mount] > .treatment { display:block; position:relative; width:100%; mix-blend-mode:multiply; }
+.figure [data-sketch-mount="inside"] > .opening { left:0; top:0; width:100%; height:100%; }
+.figure [data-sketch-mount="outside"] > .opening { left:18%; top:17%; width:64%; height:82%; clip-path:inset(78% 0 0); }
+.figure [data-sketch-mount="outside"] > .treatment { mix-blend-mode:multiply; }
+.figure [data-sketch-mount="outside"] .product { mix-blend-mode:multiply; }
+.figure [data-sketch-mount="outside"]:not([data-open-both-ends]) > .treatment { transform:translateY(-3%); }
+.figure [data-sketch-mount][data-open-both-ends] > .treatment { aspect-ratio:1; }
+.figure [data-sketch-mount="outside"][data-open-both-ends] > .treatment { transform:translateY(-6%); }
+.figure [data-sketch-mount="inside"] .shutterAssembly { transform:scale(.83); }
+.figure [data-sketch-mount="outside"] .shutterAssembly { transform:scale(.98); }
+
+.figure [data-sketch-mount="outside"][data-open-both-ends] > .opening { clip-path:none; }
+.figure [data-sketch-mount="inside"]:not([data-open-both-ends]) > .treatment { transform:scale(.94); }
+.compactFrame { width:96px; height:66px; object-fit:contain; }

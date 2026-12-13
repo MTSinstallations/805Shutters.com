@@ -97,6 +97,8 @@ beforeAll(async()=>{
  await db.exec(migration('20261006204813_allow_multiple_customer_contracts'));
  await db.exec(migration('20261212233236_quote_sketch_customer_controls'));
  await db.exec(migration('20261212233236_quote_sketch_customer_controls'));
+ await db.exec(migration('20261213000410_quote_sketch_visible_slat_size'));
+ await db.exec(migration('20261213000410_quote_sketch_visible_slat_size'));
  await db.query('insert into crm_profiles values($1,true,$2)',[id(50),'805shutters@gmail.com']);
 },30000);
 afterAll(()=>db.close());
@@ -708,6 +710,8 @@ it('preserves control hardware and measured sections in saved customer formattin
   ]),
   {control_type:'Cordless',sundance_cellular_system:'Cordloop',sundance_blind_wand:'Left',sundance_shade_wand:'Right'},
   {sundance_cellular_system:'Simphony Concerto TDBU'},
+  {slat_size:'2 1/2"',mount_type:'Inside Mount',control_side:'Right'},
+  {slat_size:'1"',mount_type:'Outside Mount',control_side:'Left'},
   {panel_config:'LRTLR',tilt_type:'Standard',split_tilt:'Yes',split_tilt_height:42,divider_rail_count:2,divider_rail_positions_inches:[18,32]},
  ];
  for(const configuration of configurations){

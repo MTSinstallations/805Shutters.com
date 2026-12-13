@@ -1,3 +1,4 @@
+import {sketchMount,sketchSlat,sketchCell} from './sketch-fit';
 import { shutterFrameProfile } from './shutter-frame-profiles';
 import type { AnatomyChoice, AnatomyChoiceGroup, AnatomyPreviewProduct } from './contract-anatomy-catalog';
 import { catalogueChoiceKey, type ProductRenderSelection } from './anatomy-catalogue-selection';
@@ -83,13 +84,15 @@ export function renderDrawingIdentity(product:string,options:readonly string[]):
     if(profile&&'configured' in profile&&profile.configured)return profile.src;
   }
   const specialty=specialtyShutterSketch(product,options)||anatomyShutterStudy(product,options);
-  if(specialty)return JSON.stringify({specialty:{...specialty,label:undefined,referenceNote:undefined},louver:options.find(o=>/^louver size:/i.test(o))});
+  const frame=shutterFrameProfile(product,options)?.id;
+  if(specialty)return JSON.stringify({frame,mount:specialty.code==='RECTANGLE'?sketchMount(product,options):undefined,specialty:{...specialty,label:undefined,referenceNote:undefined},louver:options.find(o=>/^louver size:/i.test(o))});
+  const mount=sketchMount(product,options), slat=sketchSlat(product,options);
   const shade=anatomyShadeStudy(product,options);
-  if(shade)return JSON.stringify({src:shade.src,loopSide:shade.loopSide,wandSide:shade.wandSide,motorWand:shade.motorWand,beaded:shade.beaded,remote:shade.remote,valance:valanceIllustration(product,options)});
+  if(shade)return JSON.stringify({mount,src:shade.src,loopSide:shade.loopSide,wandSide:shade.wandSide,motorWand:shade.motorWand,beaded:shade.beaded,remote:shade.remote,valance:valanceIllustration(product,options)});
   const art=contractIllustration(product,options);
   if(!art)return 'reference';
   const valance=valanceIllustration(product,options);
-  return JSON.stringify({src:art.src,loopSide:art.loopSide,wandSide:art.wandSide,motorWand:art.motorWand,bothWands:art.bothWands,beaded:art.beaded,mirror:art.mirror,remote:art.remote,panels:art.panels,layout:art.shutterLayout,operation:art.operationReference?.src,valance,valanceLayout:valance&&art.src.includes('/roller-open-roll')?rollerValanceLayout(valance,options):undefined});
+  return JSON.stringify({frame,mount,slat,cell:sketchCell(art.src,options),eyebrow:art.eyebrow,src:art.src,loopSide:art.loopSide,wandSide:art.wandSide,motorWand:art.motorWand,bothWands:art.bothWands,beaded:art.beaded,mirror:art.mirror,remote:art.remote,panels:art.panels,layout:art.shutterLayout,operation:art.operationReference?.src,valance,valanceLayout:valance&&art.src.includes('/roller-open-roll')?rollerValanceLayout(valance,options):undefined});
 }
 
 export type RenderStudyCoverage='drawing'|'named-detail'|'needs-artwork';
@@ -99,18 +102,37 @@ export type RenderStudy={options:string[];coverage:RenderStudyCoverage;note:stri
 export function optionRenderStudy(product:AnatomyPreviewProduct, group:AnatomyChoiceGroup, choice:AnatomyChoice, base?:readonly string[]):RenderStudy {
   const source=choice.source||group.source;
   const studySide = !base && choice.options.length === 1 && choice.options.some(o=>renderStudyKey(o)==='control side') && ['roller','roman','honeycomb','sheer','woven'].includes(contractProductFamily(product.name));
-  base ??= renderStudyDefaults(product);
+  // Choose compatible sample dependencies only for the isolated catalog.
+  // An explicit configuration, including a conflict, is never overridden.
+  if (!base) {
+    base=renderStudyDefaults(product);
+    if (contractProductFamily(product.name)==='vertical-honeycomb' && choice.options.some(o=>renderStudyKey(o)==='mount type')) base=applyRenderStudy(base,['Stack: Left']);
+    if (choice.options.some(o=>['cellular shape','specialty shape'].includes(renderStudyKey(o)))) {
+      if (contractProductFamily(product.name)==='honeycomb') base=applyRenderStudy(base.filter(o=>renderStudyKey(o)!=='control side'),['Lift System: Specialty Shape']);
+      const profile=specialtyShutterSketch(product.name,applyRenderStudy(base,choice.options));
+      if (profile && /^YS6[3-7]$/.test(profile.code)) base=applyRenderStudy(base,['Panel Config: LRR']);
+    }
+  }
   const options=applyRenderStudy(studySide ? applyRenderStudy(base,['Lift System: Continuous Cord Loop']) : base,choice.options);
   const identity=renderDrawingIdentity(product.name,options);
   const fields=choice.options.map(o=>renderStudyKey(o));
   const key=fields.join(' '), family=contractProductFamily(product.name);
   const art=contractIllustration(product.name,options),specialty=specialtyShutterSketch(product.name,options)||anatomyShutterStudy(product.name,options);
-  if (family === 'honeycomb' && fields.includes('cellular shape') && art?.src.includes('/cellular-v1/')) {
+  if (family === 'honeycomb' && fields.some(f=>['cellular shape','specialty shape'].includes(f)) && !art?.eyebrow && art?.src.includes('/cellular-v1/')) {
     return {options, identity, source, coverage: 'drawing', note: 'Selected cellular profile shown. The opening measurements and template determine its exact geometry.'};
+  }
+  if (key==='mount type' && specialty?.code==='RECTANGLE' && sketchMount(product.name,options))return {options,identity,source,coverage:'drawing',note:'Opening shows inside or outside fit.'};
+  const configured=anatomyShadeStudy(product.name,options) || art;
+  if (fields.length===1 && configured && !specialty) {
+    const cell=['cell size','product style','style'].includes(key) && sketchCell(configured.src,options);
+    if (cell) return {options,identity,source,coverage:'drawing',note:'Relative single-cell pleat spacing.'};
+    const slats=['slat size','product style','style'].includes(key) && sketchSlat(product.name,options);
+    const mount=key==='mount type' && sketchMount(product.name,options) && !configured.operationReference && !/cellular-v1|\/guided/.test(configured.src);
+    if (slats || mount) return {options,identity,source,coverage:'drawing',note:slats?'Relative slat spacing, not a manufactured count.':'Graphite opening shows the mounting position.'};
   }
   const standalone=family==='valance'?anatomyReferenceArtwork(product.name,options):null;
   const shade=anatomyShadeStudy(product.name,options);
-  if(group.id==='approved-frames' && shutterFrameProfile(product.name,options))return {options,identity,source,coverage:'drawing',note:'Selected manufacturer frame pencil profile shown below the shutter.'};
+  if((group.id==='approved-frames'||key==='frame type') && shutterFrameProfile(product.name,options))return {options,identity,source,coverage:'drawing',note:'Selected manufacturer frame pencil profile shown below the shutter.'};
   if(shade && (fields.every(f=>f==='fold style') || (shade.controlDrawn && fields.every(f=>['lift system','control type','control side'].includes(f)))))return {options,identity,source,coverage:'drawing',note:'Custom pencil fold and control components shown. Supplier combination rules still apply.'};
   if(standalone&&'configured' in standalone&&standalone.configured&&fields.every(f=>f==='valance'))return {options,identity,source,coverage:'drawing',note:'Selected valance profile shown.'};
   const named=fields.every(f=>/color|colour|fabric|material|finish|lining|opacity|light control/.test(f)) && !/fold|size|pattern orientation/.test(key);

@@ -34,7 +34,10 @@ export function shutterFrameProfile(product: string, options: readonly string[],
   const manufacturer = /onyx/i.test(supplier || identity) ? 'Onyx'
     : /norman|woodlore|normandy|brightwood|aquashield/i.test(supplier || identity) ? 'Norman' : null;
   if (supplier && !manufacturer) return null;
-  const frame = normalize(field(/^(frame|frame type|frame style)$/i));
+  const recorded = options.filter(o=>/^(frame|frame type|frame style|(?:woodlore |wood |poly )?frame types)$/i.test(o.split(':')[0].trim()))
+    .map(o=>normalize(o.slice(o.indexOf(':')+1)));
+  if (new Set(recorded).size>1) return null;
+  const frame = recorded[0];
   if (!frame) return null;
   const aquashield = /aqua\s*shield/i.test(`${identity} ${frame}`);
   const matches = SHUTTER_FRAME_PROFILES.filter(profile =>

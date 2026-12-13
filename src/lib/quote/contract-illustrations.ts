@@ -1,4 +1,4 @@
-import { cellularShapeSketch } from './cellular-shape-artwork';
+import { cellularProfile } from './cellular-shape-artwork';
 import { illustrativeLoopNote, recordedSide, stackDrawing, sketchControlFields, sketchControlName, sketchSideFields } from './sketch-controls';
 import { OFFICIAL_CATEGORY_SKETCHES } from "./anatomy-reference-artwork";
 import { draperyStyleFromOptions, draperySketch } from './drapery';
@@ -13,6 +13,7 @@ export type ContractIllustration = {
   alt: string;
   remote: boolean;
   mirror: boolean;
+  eyebrow?: number;
   referenceNote?: string;
   /** Approved loop component for shades without a baked-in loop drawing. */
   loopSide?: 'left' | 'right';
@@ -75,17 +76,17 @@ export function contractIllustration(productType: string, options: readonly stri
   }
   if (product === "honeycomb") {
     const shapes = [...new Set(values("specialty shape", "sundance cellular shape", "cellular shape")
-      .filter(value => !["none", "rectangle", "rectangular"].includes(value)))];
+      .filter(value => !["none", "no", "rectangle", "rectangular"].includes(value)))];
     if (values("sundance cellular assembly", "cellular assembly").some(value => value !== "single")) return null;
     if (shapes.length) {
-      const src = shapes.length === 1 && cellularShapeSketch(shapes[0]);
-      if (!src || savedOperations.some(op => op !== "specialty shape")) return null;
-      return { src, alt: `${productType} · ${shapes[0]} cellular shade`, remote: false, mirror: false,
+      const profile = shapes.length === 1 && cellularProfile(shapes[0]);
+      if (!profile || savedOperations.some(op => !["specialty shape","specialty shapes","fixed"].includes(op))) return null;
+      return { ...profile, alt: `${productType} · ${shapes[0]} cellular shade`, remote: false,
         referenceNote: "Shape profile shown. Use the recorded measurements and template for the opening." };
     }
     if (/specialty|arch|french door|exterior|patio|zip.?screen|cable.guided/i.test(productType)) return null;
   }
-  if (values("specialty shape").some((value) => value && !["none", "rectangle", "rectangular"].includes(value))) return null;
+  if (values("specialty shape").some((value) => value && !["none", "no", "rectangle", "rectangular"].includes(value))) return null;
   const special = [...new Set(values("application", "shade type", "shutter type", "honeycomb application", "roller application", "specialty shape"))].join(" ");
   // Separate the assembly from its control. A combined supplier choice and
   // its shorter customer-facing control can both appear on the same quote.

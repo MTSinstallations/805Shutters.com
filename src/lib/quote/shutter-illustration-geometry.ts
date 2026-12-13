@@ -2,6 +2,8 @@
  * proportions without adding a measurement label or exposing factory records. */
 export type ShutterIllustrationGeometry = {
   aspectRatio: number;
+  wandDropFraction?: number;
+  chainDropFraction?: number;
   louverPitchFraction?: number;
   legHeightFraction?: number;
   leftLegHeightFraction?: number;
@@ -60,7 +62,17 @@ export function shutterIllustrationGeometry(width: number | null | undefined, he
       }
     }
   }
+  // Only match the explicit operator type. A charging extension wand
+  // is a separate accessory and must never lengthen a control wand.
+  const drop=(keys:string[])=>{
+    const entries=new Set(keys.filter(key=>fields.has(key)).map(fraction));
+    return entries.size===1 ? [...entries][0] : undefined;
+  };
+  const wand=drop(['wand drop','optional wand drop','wand drop in inches','vertical wand drop inches','autowand length','autowand length (inches)','wand length']);
+  const chain=drop(['chain lengths','chain length','custom cord length','custom chain length']);
   return {aspectRatio: width/height,
+    ...(wand?{wandDropFraction:wand}:{}),
+    ...(chain?{chainDropFraction:chain}:{}),
     ...(railFractions.length ? {railFractions}:{}),
     ...(splitFractions.length ? {splitFractions}:{}),
     ...(panels.length ? {panels}:{}),

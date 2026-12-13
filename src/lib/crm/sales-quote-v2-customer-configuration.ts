@@ -74,6 +74,7 @@ export const V2_CUSTOMER_CONFIGURATION_FIELDS = [
   ["back_fabric_color_name", "Rear fabric color"],
   ["back_fabric_color_code", "Rear fabric color code"],
   ["back_color", "Rear color"],
+  ["slat_size", "Slat size"],
   ["cell_size", "Cell size"],
   ["rear_cell_size", "Rear cell size"],
   ["day_night_top_layer", "Top shade selection"],
@@ -636,7 +637,7 @@ export function v2CustomerConfigurationOptions(
       if (selected == null && ["specialty_shape","arch_style","curved_section_tilt","top_louver","top_shape","french_door_cutout","french_door_cutout_type","handle_side","quarter_arch_side"].includes(key)) return [];
       if (key === "temporary_shade") return selected === true ? ["Complementary temporary paper shade: Free"] : [];
       if (key === "order_type" && /^onyx$/i.test(configuration.manufacturerId)) return [`Shutter type: ${displayValue(key, selected)}`];
-      if (["split_tilt_height","split_tilt_location","sundance_shade_panel_count", "chain_type", "roll_type", "sundance_shade_roll", "sundance_sheerview_cord_option", "sundance_shade_chain"].includes(key) && (selected == null || selected === "")) return [];
+      if (["slat_size","split_tilt_height","split_tilt_location","sundance_shade_panel_count", "chain_type", "roll_type", "sundance_shade_roll", "sundance_sheerview_cord_option", "sundance_shade_chain"].includes(key) && (selected == null || selected === "")) return [];
       if ((key === "control_side" || key === "chain_location") && (selected === null || selected === "")) return [];
       return [`${LABELS.get(key) ?? fallbackLabel}: ${displayValue(key, selected)}`];
     }),

@@ -147,9 +147,6 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
     <g transform={`translate(0 ${angleRise}) matrix(1 -.045 0 1 0 0)`} filter={`url(#${id}-soft-shadow)`}>
     {parts.map((p,index)=>{
       const start=p.horizontalStart??p.y+10, end=p.y+p.h-11;
-      const rails=sketch.divider?(geometry?.railFractions??[geometry?.dividerHeightFraction??.5]).map(f=>p.y+p.h*(1-f)):[];
-      const splits=sketch.split?(geometry?.splitFractions??[.5]).map(f=>p.y+p.h*(1-f)):[];
-      const breaks=[...new Set([...rails,...splits])].filter(y=>y>start&&y<end).sort((a,b)=>a-b);
       // No meeting stiles are invented when the panel layout was never saved.
       const count=parts.length>1?(index===1&&totalPanels>=3?totalPanels-2:1):totalPanels||1, panelW=(p.w-20)/count;
       const firstPanel=parts.length===1||index===0?0:index===1?1:totalPanels-1;
@@ -158,6 +155,20 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
       const hingePositions=[...new Set([...localTokens].map((token,n)=>n+(token==='R'?1:0)))];
       const innerTransform=`translate(${p.x+p.w/2} ${p.y+p.h/2}) scale(${Math.max(.2,(p.w-18)/p.w)} ${Math.max(.2,(p.h-18)/p.h)}) translate(${-p.x-p.w/2} ${-p.y-p.h/2})`;
       const openingHeight=Math.max(...parts.map(p=>p.y+p.h))-Math.min(...parts.map(p=>p.y));
+      // All measurements are from the same sill, even when the side lights
+      // have shorter legs than the arch. Do not smear a split across panels.
+      const sill=Math.max(...parts.map(part=>part.y+part.h));
+      const zones=Array.from({length:count},(_,n)=>{
+        const selected=geometry?.panels?.[firstPanel+n];
+        const positions=(f:number[])=>[...new Set(f)].map(value=>sill-openingHeight*value)
+          .filter(y=>y>start&&y<end).sort((a,b)=>a-b);
+        const qty=sketch.railCount??1;
+        const rails=positions(!sketch.divider?[]:selected?.rails??geometry?.railFractions??
+          (geometry?.dividerHeightFraction?[geometry.dividerHeightFraction]:Array.from({length:qty},(_,j)=>(j+1)/(qty+1))));
+        const splits=positions(!sketch.split?[]:selected?.splits??geometry?.splitFractions??[.5]);
+        const breaks=[...new Set([...rails,...splits])].sort((a,b)=>a-b);
+        return {rails,splits,breaks,x:p.x+10+n*panelW};
+      });
       const pitch=Math.max(2,geometry?.louverPitchFraction?openingHeight*geometry.louverPitchFraction:15);
       const bladeStart=sketch.code==='YS64'&&index===1?p.y+10:start;
       const rows=Array.from({length:Math.min(300,Math.max(0,Math.floor((end-bladeStart)/pitch)))},(_,n)=>bladeStart+pitch/2+n*pitch);
@@ -171,12 +182,12 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
           <path d={p.path} transform={innerTransform} fill="#fff" stroke="#99958b" strokeWidth=".5"/>
           <g clipPath={`url(#${id}-inner-${index})`}>
           <defs><clipPath id={`${id}-inner-${index}`}><path d={p.path} transform={innerTransform}/></clipPath></defs>
-          {!fixed&&rows.map((y,n)=>{
+          {!fixed&&zones.map(({x,splits},zone)=><g key={zone} data-specialty-panel={firstPanel+zone+1}>{rows.map((y,n)=>{
             const lower=splits.filter(cut=>y>cut).length%2===1, bladeH=pitch*(lower?.92:.4);
             return <g key={n} data-louver-section={lower?'lower-more-closed':'upper-open'} data-louver-close-direction="up" data-horizontal-arch-crown={sketch.code==='YS64'&&index===1&&y<start||undefined}>
-              <svg x={p.x+9} y={y-bladeH/2} width={p.w-18} height={bladeH} viewBox="18 235 2135 265" preserveAspectRatio="none" overflow="hidden"><use href={`#${id}-pencil-louver`}/></svg>
+              <svg x={x-1} y={y-bladeH/2} width={panelW+2} height={bladeH} viewBox="18 235 2135 265" preserveAspectRatio="none" overflow="hidden"><use href={`#${id}-pencil-louver`}/></svg>
             </g>;
-          })}
+          })}</g>)}
           {p.fan&&<g data-radial-sunburst="true">
             <rect x={p.x} y={p.y} width={p.w} height={p.horizontalStart?p.horizontalStart-p.y:p.h} fill={`url(#${id}-grain)`}/>
             <svg x={p.x} y={p.y} width={p.w} height={p.horizontalStart?p.horizontalStart-p.y:p.h} viewBox={`${p.x} ${p.y} ${p.w} ${p.horizontalStart?p.horizontalStart-p.y:p.h}`} overflow="hidden">
@@ -194,11 +205,12 @@ export function SpecialtyShutterSketch({ sketch, geometry, frameProfile }: { ske
           {!fixed&&Array.from({length:count},(_,n)=>{
             if(!sketch.tilt||sketch.tilt==='hidden')return null;
             const x=p.x+10+(n+(sketch.tilt==='offset'?.18:.5))*panelW;
+            const {breaks}=zones[n];
             const segments=[...breaks,end].map((finish,i)=>[i?breaks[i-1]+8:start+12,finish-7]);
             if(sketch.code==='YS64'&&index===1)segments.unshift([p.y+18,start-18]);
             return <g key={n} clipPath={`url(#${id}-inner-${index})`}>{segments.map(([a,b],j)=><rect key={j} data-front-tilt-rod={sketch.tilt} data-tilt-section={j} x={x-2} y={a} width={4} height={Math.max(0,b-a)} rx="1.6" fill={`url(#${id}-rod)`} stroke="#87857e" strokeWidth=".5"/>)}</g>;
           })}
-          {!fixed&&rails.map((mid,i)=><rect key={i} data-divider-rail="true" x={p.x+8} y={mid-6} width={p.w-16} height={12} fill={`url(#${id}-grain)`} stroke="#77746b" strokeWidth=".9"/>)}
+          {!fixed&&zones.flatMap(({rails,x},n)=>rails.map((mid,i)=><rect key={n+'-'+i} data-rail-panel={firstPanel+n+1} data-rail-fraction={(sill-mid)/openingHeight} data-divider-rail="true" x={x+1} y={mid-6} width={panelW-2} height={12} fill={`url(#${id}-grain)`} stroke="#77746b" strokeWidth=".9"/>))}
           {sketch.curvedTilt==='rear'&&sketch.code==='YS05'&&<path data-rear-tilt-reference="true" d={`M${p.x+p.w/2} ${p.y+p.h*.1}V${p.y+p.h*.33}`} stroke="#77746b" strokeWidth="2" strokeDasharray="3 3"/>}
           {sketch.fixedTop&&<path data-fixed-top-louver="true" d={`M${p.x+10} ${p.y+27}h${p.w-20}`} stroke="#57544c" strokeWidth="3"/>}
           </g>

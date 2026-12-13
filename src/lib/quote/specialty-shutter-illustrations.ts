@@ -12,7 +12,7 @@ export const SPECIALTY_SHUTTER_SKETCHES = [...NORMAN_SPECIALTY_SHAPES, ...FRENCH
 export type SpecialtySketchCode = typeof SPECIALTY_SHUTTER_SKETCHES[number][0];
 export type SpecialtyShutterSketch = {
   code: SpecialtySketchCode | 'RECTANGLE' | 'FRENCH_DOOR'; label: string; tilt: 'center' | 'hidden' | 'offset' | null;
-  split: boolean; divider: boolean; layout: string; cutoutSide: 'left' | 'right' | null;
+  split: boolean; divider: boolean; railCount?: number; layout: string; cutoutSide: 'left' | 'right' | null;
   top: 'rectangle' | 'arch' | 'quarter-left' | 'quarter-right'; archStyle: string;
   curvedTilt: 'rear' | 'hidden' | null; fixedTop: boolean; noFrame: boolean;
   referenceNote?: string;
@@ -21,6 +21,10 @@ const normalize = (value: string) => value.toLowerCase().replace(/w\s*\//g, 'wit
 const aliases: Record<string, SpecialtySketchCode> = {
   // Exact saved Onyx application: horizontal louvers in an arched panel.
   'arch shutters':'YS05',
+  'arch top picture':'YS65', 'quarter sunburst':'YS51',
+  'horizontal center arch':'YS66', 'sunburst center arch':'YS67',
+  'horizontal center arch with quarter round side panels':'YS66',
+  'sunburst center arch with quarter round side panels':'YS67',
   // Onyx's standalone Sunburst uses the half-round fan as an artwork reference.
   'sunburst':'YS01',
   'louvered arch shutter':'YS05', 'left angle top':'YS21', 'right angle top':'YS23', 'left angle top left rake':'YS21', 'right angle top right rake':'YS23',
@@ -70,7 +74,8 @@ export function specialtyShutterSketch(productType: string, options: readonly st
   const inlineSplit = values('tilt','tilt type').some(value => /[,;]\s*split tilt\b/i.test(value));
   const split = inlineSplit && !values('split tilt').length ? true : flag('split tilt'), divider = flag('divider rail', 'divider rail count');
   if (inlineSplit && split === false) return null;
-  if (split === null || divider === null) return null;
+  const railCounts = [...new Set(values('divider rail count').map(Number))];
+  if (split === null || divider === null || railCounts.length>1 || railCounts.some(n=>!Number.isInteger(n)||n<0||n>3)) return null;
   const layoutEntries = new Set(values('panel config','panel configuration','configuration').map(value=>value.replace(/\s/g,'').toUpperCase()));
   if (layoutEntries.size > 1) return null;
   const layout = [...layoutEntries][0] ?? '';
@@ -103,7 +108,7 @@ export function specialtyShutterSketch(productType: string, options: readonly st
   if (door && !topValue) missing.push('Top shape not recorded');
   const tilt = tiltEntries.size ? [...tiltEntries][0] as SpecialtyShutterSketch['tilt'] : null;
   return {
-    code, label: code === 'FRENCH_DOOR' ? 'French-door cutout reference' : SPECIALTY_SHUTTER_SKETCHES.find(([id])=>id===code)![1], tilt, split, divider, layout,
+    code, label: code === 'FRENCH_DOOR' ? 'French-door cutout reference' : SPECIALTY_SHUTTER_SKETCHES.find(([id])=>id===code)![1], tilt, split, divider, ...(railCounts[0]>1?{railCount:railCounts[0]}:{}), layout,
     cutoutSide: side === 'left' || side === 'right' ? side : null, top,
     archStyle: single('arch style'), curvedTilt: single('curved section tilt') === 'rear standard tilt' ? 'rear' : single('curved section tilt') === 'hidden tilt' ? 'hidden' : null,
     fixedTop: single('top louver') === 'fixed', noFrame: /no frame|direct mount/.test(single('frame','frame type')),
