@@ -725,10 +725,18 @@ export function describeDesign(design: CrmQuoteDesign, frozenProductType?: strin
 
 /** Geometry reads saved curve measurements before display-only filtering. Only
  * dimensionless drawing values leave this projection. */
-function designIllustrationGeometry(design: CrmQuoteDesign, opening: Pick<CrmQuoteLineItem, 'width_in'|'height_in'>, options: string[]) {
+function designIllustrationGeometry(productName: string, design: CrmQuoteDesign, opening: Pick<CrmQuoteLineItem, 'width_in'|'height_in'>, options: string[]) {
   const rawConfigurationOptions = v2CustomerConfigurationOptions(record(design.details)[QUOTE_V2_CUSTOMER_CONFIGURATION_DETAIL]);
   const rawLegacyOptions = (legacyDesignSnapshot(design)?.details ?? []).map(detail => `${detail.label}: ${detail.value}`);
-  return shutterIllustrationGeometry(opening.width_in, opening.height_in, [...options, ...rawConfigurationOptions, ...rawLegacyOptions]);
+  const selections=[...options, ...rawConfigurationOptions, ...rawLegacyOptions];
+  const geometry=shutterIllustrationGeometry(opening.width_in,opening.height_in,selections);
+  // Keep new measurements out of the public payload. Only transmit a
+  // dimensionless ratio where the selected artwork actually uses it.
+  if (!geometry) return {};
+  if (productName === 'Shutters') return {illustrationGeometry:geometry};
+  const {aspectRatio,wandDropFraction,chainDropFraction}=geometry;
+  if (!wandDropFraction && !chainDropFraction && !selections.some(v=>/^(?:specialty shape|cellular shape|sundance cellular shape):.*eyebrow/i.test(v))) return {};
+  return {illustrationGeometry:{aspectRatio,...(wandDropFraction?{wandDropFraction}:{}),...(chainDropFraction?{chainDropFraction}:{})}};
 }
 
 function projectDesignOption(design: CrmQuoteDesign, quantity: number, opening?: Pick<CrmQuoteLineItem, 'width_in'|'height_in'>, frozenProductType?: string | null): PublicQuoteDesignOption {
@@ -744,7 +752,7 @@ function projectDesignOption(design: CrmQuoteDesign, quantity: number, opening?:
     options,
     valanceArtId,
     frameProfileId,
-    ...(productName === 'Shutters' && opening ? {illustrationGeometry: designIllustrationGeometry(design, opening, options)} : {}),
+    ...(opening ? designIllustrationGeometry(productName, design, opening, options) : {}),
     unitPrice,
     lineTotal: priceReady ? round2(unitPrice * quantity + designOnceTotal(design)) : 0,
     originalLineTotal: priceReady ? originalContractLineTotal(round2(unitPrice * quantity + designOnceTotal(design)), quantity, design.price_breakdown) : 0,
@@ -839,7 +847,7 @@ export function projectLine(li: CrmQuoteLineItem, legacyMts: boolean, nativeCont
     options,
     valanceArtId,
     frameProfileId,
-    ...(productName === 'Shutters' ? {illustrationGeometry: designIllustrationGeometry(design, li, options)} : {}),
+    ...designIllustrationGeometry(productName, design, li, options),
     designOptions: [projectDesignOption(design, qty, li, nativeContract ? li.notes : undefined)],
     fixedCharges: designCustomerCharges(design, qty)?.total ?? 0,
     showDesignOptions: false,

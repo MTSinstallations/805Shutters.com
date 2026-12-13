@@ -106,7 +106,7 @@ export function optionRenderStudy(product:AnatomyPreviewProduct, group:AnatomyCh
   // An explicit configuration, including a conflict, is never overridden.
   if (!base) {
     base=renderStudyDefaults(product);
-    if (contractProductFamily(product.name)==='vertical-honeycomb' && choice.options.some(o=>renderStudyKey(o)==='mount type')) base=applyRenderStudy(base,['Stack: Left']);
+    if (['vertical-honeycomb','smart-drapes'].includes(contractProductFamily(product.name)) && choice.options.some(o=>renderStudyKey(o)==='mount type')) base=applyRenderStudy(base,['Stack: Left']);
     if (choice.options.some(o=>['cellular shape','specialty shape'].includes(renderStudyKey(o)))) {
       if (contractProductFamily(product.name)==='honeycomb') base=applyRenderStudy(base.filter(o=>renderStudyKey(o)!=='control side'),['Lift System: Specialty Shape']);
       const profile=specialtyShutterSketch(product.name,applyRenderStudy(base,choice.options));

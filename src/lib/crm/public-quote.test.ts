@@ -556,6 +556,23 @@ function lineItem(over: Partial<CrmQuoteLineItem> & { designs?: CrmQuoteDesign[]
 }
 
 describe("projectLine (per-line discount on the contract)", () => {
+  it('keeps measured operators and eyebrow rise when the saved selection is reopened for printing',()=>{
+    for(const [product,notes,selections] of [
+      ['perfectsheer','Sheer Shades',{motor_type:'AutoWand',perfectsheer_wand_length:16,control_side:'Left'}],
+      ['honeycomb','Honeycomb Shades',{specialty_shape:'Eyebrow',lift_system:'Specialty Shape'}],
+    ] as const) {
+      const d=design({product_id:product,unit_price:250,details:{quote_v2_customer_configuration:{manufacturerId:'norman',selections}} as unknown as CrmQuoteDesign['details']});
+      const height=product==='perfectsheer'?60:12;
+      const line=projectLine(lineItem({notes,width_in:40,height_in:height,quantity:2,designs:[d]}),false,true);
+      expect(line.illustrationGeometry?.aspectRatio).toBeCloseTo(40/height);
+      if(product==='perfectsheer') expect(line.illustrationGeometry?.wandDropFraction).toBeCloseTo(16/60);
+      expect(line.designOptions[0].illustrationGeometry).toEqual(line.illustrationGeometry);
+      for(const row of expandPublicQuoteLine(line)) {
+        expect(row.illustrationGeometry).toEqual(line.illustrationGeometry);
+        expect(row).not.toHaveProperty('height_in');
+      }
+    }
+  });
   it('carries measured shutter proportions through customer variants and quantity expansion without measurement labels', () => {
     const d=design({product_id:'onyx_shutters',program_id:'onyx_poly',unit_price:500,details:{quote_v2_customer_configuration:{manufacturerId:'onyx',selections:{leg_height_inches:25,louver_size:3.5}}} as unknown as CrmQuoteDesign['details']});
     for(const legacy of [false,true]) {
