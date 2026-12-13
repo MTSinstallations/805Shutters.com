@@ -244,6 +244,57 @@ export async function postMercuryBankerWake(
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
 ): Promise<BankerWakeResult> {
+  return postSignedBankerBody(bankerWakeBody(payload), env, fetchImpl);
+}
+
+/** A job met the owner's close-out rule: final balance and MTS invoice are both in. */
+export type JobClosedWakePayload = {
+  scopeKey: string;
+  quoteNumber: string | null;
+  customerName: string | null;
+  contract: number;
+  cogs: number;
+  mtsInvoiceNumber: string | null;
+  mtsInvoice: number;
+  marketing: number;
+  payoff: number;
+  ownerDistribution: number;
+  closedAt: string;
+};
+
+/** One line for the banker, read by the "805 Mercury bank event wake" routine. */
+export function jobClosedWakeContext(payload: JobClosedWakePayload): string {
+  return [
+    "805 JOB CLOSED",
+    payload.quoteNumber || payload.scopeKey,
+    payload.customerName || "Customer",
+    `contract ${formatDollars(payload.contract)}`,
+    `COGS ${formatDollars(payload.cogs)}`,
+    `MTS invoice ${payload.mtsInvoiceNumber ? `#${payload.mtsInvoiceNumber} ` : ""}${formatDollars(payload.mtsInvoice)}`,
+    `marketing ${formatDollars(payload.marketing)}`,
+    `payoff ${formatDollars(payload.payoff)}`,
+    `owner distribution ${formatDollars(payload.ownerDistribution)}`,
+  ].join(" | ");
+}
+
+export function jobClosedWakeBody(payload: JobClosedWakePayload): string {
+  return JSON.stringify({ eventType: "job.closed", kind: "jobClosed", ...payload, context: jobClosedWakeContext(payload) });
+}
+
+/** Same webhook, secret and signature as the bank event wake. Moves no money. */
+export async function postJobClosedWake(
+  payload: JobClosedWakePayload,
+  env: Record<string, string | undefined> = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<BankerWakeResult> {
+  return postSignedBankerBody(jobClosedWakeBody(payload), env, fetchImpl);
+}
+
+async function postSignedBankerBody(
+  raw: string,
+  env: Record<string, string | undefined>,
+  fetchImpl: typeof fetch,
+): Promise<BankerWakeResult> {
   const url = env[MERCURY_BANKER_WAKE_URL_ENV]?.trim() || "";
   const secret = env[MERCURY_BANKER_WAKE_SECRET_ENV]?.trim() || "";
   if (!url || !secret) {
@@ -259,7 +310,6 @@ export async function postMercuryBankerWake(
   if (target.protocol !== "https:" && target.protocol !== "http:") {
     failWake(null);
   }
-  const raw = bankerWakeBody(payload);
   let response: Response;
   try {
     response = await fetchImpl(target, {
