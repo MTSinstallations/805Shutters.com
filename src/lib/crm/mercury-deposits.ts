@@ -6,6 +6,7 @@ import {
   type MercuryTransactionEvent,
 } from "@/lib/finance/mercury";
 import { bankerWakeFromTransaction, type BankerWakePayload } from "@/lib/finance/mercury-banker-wake";
+import { matchBankCredit } from "./mercury-credit-matching";
 
 const LEASE_MS = 120_000;
 const MATCH_STATUSES = new Set(["unmatched", "matched", "needs_review", "reversed"]);
@@ -130,6 +131,19 @@ async function loadCredit(db: SupabaseClient, transactionId: string): Promise<Cr
   return isPlainObject(result.data) ? (result.data as CreditRow) : null;
 }
 
+/** Best effort: a failed link leaves the credit unmatched and never blocks the webhook. */
+async function linkCreditToSource(db: SupabaseClient, transactionId: string) {
+  try {
+    const row = await db.from("crm_bank_credits")
+      .select("id,mercury_transaction_id,amount,posted_at,created_at,match_status,raw")
+      .eq("mercury_transaction_id", transactionId).maybeSingle();
+    if (row.error || !isPlainObject(row.data)) return;
+    await matchBankCredit(db, row.data as Parameters<typeof matchBankCredit>[1]);
+  } catch {
+    console.error("Mercury credit could not be linked to its source.");
+  }
+}
+
 /**
  * Persist the Mercury event and bank credit. This does not insert or update
  * crm_quote_bookkeeping_payments and does not send owner or staff texts.
@@ -171,6 +185,7 @@ async function applyDeposit(db: SupabaseClient, event: MercuryTransactionEvent):
     { onConflict: "mercury_transaction_id" },
   );
   if (saved.error) throw new Error("Bank credit could not be saved.");
+  await linkCreditToSource(db, event.resourceId);
   return bankerWakeFromTransaction(event, raw);
 }
 
