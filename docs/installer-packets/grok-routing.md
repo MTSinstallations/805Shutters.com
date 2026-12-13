@@ -1,6 +1,7 @@
 # Signed-contract installer packets
 
-Approved destination: **wcbot@mail.grokbot.com**.
+The base packet follows the existing installer recipient configuration until cutover.
+The later technical measurement handoff keeps its own destination, **wcbot@mail.grokbot.com**.
 Sender: **805 Shutters <805@805shutters.com>**.
 
 Every eligible signed contract uses the existing installer delivery queue and the
@@ -18,22 +19,32 @@ balance, and each room's products, styles, quantities and saved options, plus
 issue reporting and installer sign-off. Line-item prices stay redacted.
 
 When the technical-measure/no-measure handoff becomes available, the existing
-versioned follow-up uses the same destination and includes the installation PDF,
+versioned follow-up keeps its existing destination and includes the installation PDF,
 canonical handoff JSON and SHA-256 sidecar. Do not invent unavailable measurements
 or attach an unredacted customer contract as a substitute.
 
-## Release and delivery verification
+## MTS signed intake
 
-Apply `20261018190429_grok_installer_packet_recipient.sql` with the matching
-application release. It changes the queue default and regenerates only old-address
-packets that have never been attempted and hold no lease. Sent, accepted, uncertain
-and leased rows retain their original recipient and evidence. Old frozen attempts
-require reconciliation instead of silently redirecting or resending them.
+After verifying the MTS receiver, use the server-only setting `MTS_CARD_INTAKE_FROM`
+with a UTC signing cutoff in the exact format `YYYY-MM-DDTHH:mm:ssZ`. An unset
+value leaves routing unchanged. A newly prepared base packet for an eligible
+signed contract at or after that instant goes solely to
+`mtsinstallations+cards@gmail.com`. This is a tagged address for MTS Installations.
+Confirm actual Gmail delivery and exclude it from any broad forwarding rule
+before relying on it. Keep customer messages and later handoffs separate.
 
-After release, verify the next authorized real signing produces the base packet
-with the exact quote/form IDs, Grok recipient, frozen attachment and idempotency
-key, then verify provider message ID and sent state. Never create a synthetic
-customer signature or replay historical signed contracts to test delivery.
+The base queue still accepts one version per eligible sale. Preparation requires
+a signed contract row and a verified balance. Reuse one balance for the PDF and
+message. Accept four digits or three uppercase letters or digits after `805-`.
+The worker saves the destination, attachment and idempotency key before sending.
+Frozen messages retain their original envelope across retries and rollback.
+Clearing the cutoff affects only future preparations. Review missing signed
+records, ambiguous provider results and failed MTS receipts individually.
+Do not replay old contracts or sign a real quote as a test.
 
-Local tests prove routing and queue behavior; they do not prove a production
-migration, deployment or receipt in the Grok mailbox.
+## Verification
+
+Use the outbox tests with mocked transport. On cutover, match the provider
+receipt to the Gmail message, original attachment hash, installation, held
+technical measure and their link. Confirm a second scan creates nothing.
+A provider receipt alone does not establish delivery or card creation.

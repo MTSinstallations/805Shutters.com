@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_INSTALLER_PACKET_RECIPIENTS,
   INSTALLER_FORM_FROM,
+  MTS_CARD_ADDRESS,
+  useCardIntake,
   installerPacketRecipients,
   processInstallerDeliveryOutbox,
   type FrozenInstallerEmail,
@@ -473,4 +475,56 @@ it.each(["mtsagent101@gmail.com", "mtsinstallations@gmail.com"])("blocks an old 
  await processInstallerDeliveryOutbox({} as never,{dependencies:h.dependencies,limit:1});
  expect(h.send).not.toHaveBeenCalled();
  expect(h.updates.at(-1)?.patch.status).toBe("blocked");
+});
+
+describe("MTS signed contract routing", () => {
+  const signed = (quoteNumber: string): InstallerFormRow => ({
+    ...form,
+    customer_snapshot: { name: "Morgan Example", address: "123 Example St, Ventura, CA 93001", phone: "8055550123", email: "example@example.test", quoteNumber },
+    line_snapshot: [{ id: "sample", room: "Kitchen", productName: "Plantation Shutter", manufacturerName: "Norman", styleName: "Woodlore", quantity: 2, options: ["Width: 36", "Height: 72"], lineTotal: 250 }],
+    meta: { customer_balance: installerBalance.calculateInstallerCustomerBalance({
+      contractId: form.quote_id, contractTotal: 250, contractSignedAt: "2026-12-13T17:00:00Z",
+      payments: [{ amount: 150 }], creditsIn: [], creditsOut: [],
+    }) },
+  });
+
+  it.each(["805-0519", "805-HX4", "805-ABC", "805-101"])("sends one redacted signed PDF for %s and preserves the envelope on retry", async (number) => {
+    vi.stubEnv("MTS_CARD_INTAKE_FROM", "2026-12-13T17:00:00Z");
+    const row = signed(number);
+    vi.spyOn(installerForms, "ensureInstallerForm").mockResolvedValue(row);
+    vi.spyOn(installerBalance, "refreshInstallerCustomerBalance").mockResolvedValue(row);
+    vi.spyOn(installerBalance, "resolveInstallerFormBalanceDue").mockResolvedValue(100);
+    const h = harness({});
+    delete h.dependencies.prepareBase;
+    await processInstallerDeliveryOutbox(client, { dependencies: h.dependencies, limit: 1 });
+    expect(h.send).toHaveBeenCalledTimes(1);
+    const frozen = h.updates.find(u => u.patch.payload)?.patch;
+    expect(frozen?.recipient).toBe(MTS_CARD_ADDRESS);
+    const packet = frozen?.payload as FrozenInstallerEmail;
+    expect(packet.to).toEqual([MTS_CARD_ADDRESS]);
+    expect(packet.cc).toBeUndefined();
+    expect(packet.bcc).toBeUndefined();
+    expect(packet.text).toMatch(/^MTS signed installation v1/);
+    expect(packet.text).toContain("Contract " + number);
+    expect(packet.attachments).toHaveLength(1);
+    expect(packet.attachments[0].filename).toContain(number);
+    expect(packet.text).not.toContain("/quote/");
+    vi.stubEnv("MTS_CARD_INTAKE_FROM", "");
+    const retry = harness({ claims: [claim({ payload: packet, idempotency_key: packet.idempotencyKey })] });
+    await processInstallerDeliveryOutbox(client, { dependencies: retry.dependencies, limit: 1 });
+    expect(retry.send).toHaveBeenCalledWith(packet);
+    expect(retry.dependencies.prepareBase).not.toHaveBeenCalled();
+  });
+
+  it("keeps old signatures on the old route and rejects ambiguous or unsigned packets", () => {
+    vi.stubEnv("MTS_CARD_INTAKE_FROM", "");
+    expect(useCardIntake(signed("805-HX4"))).toBe(false);
+    vi.stubEnv("MTS_CARD_INTAKE_FROM", "2026-12-13T17:00:01Z");
+    expect(useCardIntake(signed("805-HX4"))).toBe(false);
+    vi.stubEnv("MTS_CARD_INTAKE_FROM", "2026-12-13T16:00:00Z");
+    expect(() => useCardIntake(form)).toThrow();
+    expect(() => useCardIntake(signed("805-0123-FUTURE"))).toThrow();
+    vi.stubEnv("MTS_CARD_INTAKE_FROM", "invalid");
+    expect(() => useCardIntake(signed("805-HX4"))).toThrow();
+  });
 });

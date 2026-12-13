@@ -3,15 +3,16 @@ import type { EmailAttachment, EmailResult } from "@/lib/notify/email";
 import { sendEmail } from "@/lib/notify/email";
 import {
   INSTALLER_FORM_RECIPIENT,
+  buildInstallerFormEmail,
+  buildInstallerFormPdf,
   ensureInstallerForm,
-  renderInstallerFormEmail,
   renderInstallerFormPdf,
   installerFormHandoffPackage,
   installerFormInstallationHandoffState,
   prepareInstallerFormInstallationHandoff,
   type InstallerFormRow,
 } from "@/lib/crm/installer-forms";
-import { refreshInstallerCustomerBalance } from "@/lib/crm/installer-balance";
+import { refreshInstallerCustomerBalance, requireInstallerCustomerBalance, resolveInstallerFormBalanceDue } from "@/lib/crm/installer-balance";
 import type { InstallationHandoffDeliveryState } from "@/lib/crm/installation-handoff";
 
 export const INSTALLER_FORM_FROM = "805 Shutters <805@805shutters.com>";
@@ -20,6 +21,7 @@ export const DEFAULT_INSTALLER_PACKET_RECIPIENTS = [
   "mtsinstallations@gmail.com",
   "mtsshutters@mail.grokbot.com",
 ] as const;
+export const MTS_CARD_ADDRESS = "mtsinstallations+cards@gmail.com";
 const BASE_VERSION = "base-v1";
 const BASE_RETRY_MINUTES = 5;
 const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
@@ -58,6 +60,7 @@ export type InstallerOutboxClaim = {
 
 type PreparedDelivery = { form: InstallerFormRow; payload: FrozenInstallerEmail };
 type OutboxPatch = Partial<{
+  recipient: string;
   form_id: string;
   status: InstallerOutboxStatus;
   payload: FrozenInstallerEmail;
@@ -103,6 +106,23 @@ export function installerPacketRecipients(): string[] {
   return recipients;
 }
 
+// Only a verified signed contract may opt into the new route. This cutoff never
+// changes an envelope that was frozen before the switch, including after rollback.
+export function useCardIntake(form: InstallerFormRow): boolean {
+  const start = process.env.MTS_CARD_INTAKE_FROM?.trim();
+  if (!start) return false;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(start) ||
+    !Number.isFinite(Date.parse(start)) || new Date(start).toISOString().replace(".000Z", "Z") !== start) {
+    throw new FrozenPayloadError("Invalid MTS card routing cutoff.");
+  }
+  const balance = requireInstallerCustomerBalance(form);
+  if (Date.parse(balance.contract_signed_at) < Date.parse(start)) return false;
+  if (!/^805-(?:[A-Z0-9]{3}|[0-9]{4})$/.test(form.customer_snapshot.quoteNumber || "")) {
+    throw new FrozenPayloadError("Signed installation requires a valid 805 contract number.");
+  }
+  return true;
+}
+
 function recipientList(value: FrozenInstallerEmail["to"] | null | undefined): string[] {
   return (Array.isArray(value) ? value : [value || ""]).map((item) => item.trim()).filter(Boolean);
 }
@@ -122,7 +142,9 @@ function assertFrozenPayload(payload: FrozenInstallerEmail, kind: InstallerOutbo
   const cc = payload.cc || [];
   const bcc = payload.bcc || [];
   const baseDestination = kind === "base_packet"
-    && sameRecipients(to, installerPacketRecipients())
+    && (sameRecipients(to, [MTS_CARD_ADDRESS])
+      ? /^MTS signed installation v1\r?\n/.test(payload.text) && payload.attachments?.length === 1
+      : !to.includes(MTS_CARD_ADDRESS) && sameRecipients(to, installerPacketRecipients()))
     && cc.length === 0
     && bcc.length === 0;
   const handoffDestination = kind === "installation_handoff"
@@ -147,7 +169,7 @@ function assertFrozenPayload(payload: FrozenInstallerEmail, kind: InstallerOutbo
 
 function expectedIdempotencyKey(claim: InstallerOutboxClaim, formId: string) {
   return claim.kind === "base_packet"
-    ? `805-installer-form-${formId}-${BASE_VERSION}-${installerPacketRecipients().join(",")}`
+    ? `805-installer-form-${formId}-${BASE_VERSION}-${envelopeRecipient(claim)}`
     : `805-installer-handoff-${formId}-${claim.version_key.slice(0, 24)}-${INSTALLER_FORM_RECIPIENT}`;
 }
 
@@ -218,8 +240,11 @@ async function defaultPrepareBase(
   const form = await ensureInstallerForm(supabase, claim.quote_id);
   const balanced = await refreshInstallerCustomerBalance(supabase, form) as InstallerFormRow;
   const url = installerUrl(balanced.public_token);
-  const message = await renderInstallerFormEmail(supabase, balanced, url);
-  const recipients = installerPacketRecipients();
+  const toCards = useCardIntake(balanced);
+  const recipients = toCards ? [MTS_CARD_ADDRESS] : installerPacketRecipients();
+  // Freeze one balance for both representations even if a payment posts during rendering.
+  const due = await resolveInstallerFormBalanceDue(supabase, balanced);
+  const message = buildInstallerFormEmail(balanced, url, due);
   const customerEmail = balanced.customer_snapshot.email?.trim().toLowerCase() || "";
   if (customerEmail && recipients.includes(customerEmail)) {
     throw new FrozenPayloadError("The installer packet cannot be addressed to the customer.");
@@ -232,10 +257,10 @@ async function defaultPrepareBase(
     from: INSTALLER_FORM_FROM,
     subject: message.subject,
     html: message.html,
-    text: message.text,
+    text: toCards ? "MTS signed installation v1\n" + message.text : message.text,
     attachments: [{
       filename: `805-Shutters-Installation-Form-${balanced.customer_snapshot.quoteNumber || balanced.id.slice(0, 8)}.pdf`,
-      content: (await renderInstallerFormPdf(supabase, balanced, url)).toString("base64"),
+      content: buildInstallerFormPdf(balanced, url, due).toString("base64"),
       contentType: "application/pdf",
     }],
     idempotencyKey: `805-installer-form-${balanced.id}-${BASE_VERSION}-${recipients.join(",")}`,
@@ -558,6 +583,7 @@ export async function processInstallerDeliveryOutbox(
       if (!claim.payload) {
         await dependencies.updateOutbox(supabase, claim, {
           form_id: form.id,
+          ...(claim.kind === "base_packet" ? { recipient: recipientList(prepared.payload.to).join(",") } : {}),
           payload: prepared.payload,
           idempotency_key: prepared.payload.idempotencyKey,
           failure_stage: null,
