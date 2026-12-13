@@ -25,6 +25,8 @@ or attach an unredacted customer contract as a substitute.
 
 ## MTS signed intake
 
+New signed packets use the subject `MTS Signed Contract 805-<number>` to keep them separate from the Gmail forward matching the standard packet subject. The original form heading and customer stay in the body. MTS checks the subject number against both the text and the original PDF. Frozen packets keep their original subject and recipient list.
+
 After verifying the MTS receiver, use the server-only setting `MTS_CARD_INTAKE_FROM`
 with a UTC signing cutoff in the exact format `YYYY-MM-DDTHH:mm:ssZ`. An unset
 value leaves routing unchanged. A newly prepared base packet for an eligible

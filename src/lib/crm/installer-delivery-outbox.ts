@@ -255,7 +255,8 @@ async function defaultPrepareBase(
   const payload: FrozenInstallerEmail = {
     to: recipients,
     from: INSTALLER_FORM_FROM,
-    subject: message.subject,
+    // The legacy Gmail forward matches the old installation-form subject.
+    subject: toCards ? `MTS Signed Contract ${balanced.customer_snapshot.quoteNumber}` : message.subject,
     html: message.html,
     text: toCards ? "MTS signed installation v1\n" + message.text : message.text,
     attachments: [{

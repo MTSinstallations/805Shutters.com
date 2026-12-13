@@ -502,6 +502,9 @@ describe("MTS signed contract routing", () => {
     expect(frozen?.recipient).toBe(MTS_CARD_ADDRESS);
     const packet = frozen?.payload as FrozenInstallerEmail;
     expect(packet.to).toEqual([MTS_CARD_ADDRESS]);
+    expect(packet.subject).toBe("MTS Signed Contract " + number);
+    expect(packet.subject).not.toMatch(/805 Shutters Installation Form/i);
+    expect(packet.text.split("\n")[1]).toContain("805 Shutters Installation Form");
     expect(packet.cc).toBeUndefined();
     expect(packet.bcc).toBeUndefined();
     expect(packet.text).toMatch(/^MTS signed installation v1/);
