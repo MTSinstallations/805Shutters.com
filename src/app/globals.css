@@ -6485,9 +6485,9 @@ body.qb-fullscreen .crm-app-shell {
   max-width: 136px;
 }
 
-/* Money columns (Sale ... Mike, columns 4-13): tight fixed width, no stretch. */
-.crm-customer-table th:nth-child(n + 4):nth-child(-n + 13),
-.crm-customer-table tr.crm-customer-info-row td:nth-child(n + 4):nth-child(-n + 13) {
+/* Money columns (Sale ... Mike, columns 4-14): tight fixed width, no stretch. */
+.crm-customer-table th:nth-child(n + 4):nth-child(-n + 14),
+.crm-customer-table tr.crm-customer-info-row td:nth-child(n + 4):nth-child(-n + 14) {
   min-width: 88px;
   max-width: 136px;
 }
@@ -6499,13 +6499,13 @@ body.qb-fullscreen .crm-app-shell {
   max-width: 170px;
 }
 
-/* Wide text columns: Address (3), Product (16), Notes (19). */
+/* Wide text columns: Address (3), Product (17), Notes (20). */
 .crm-customer-table th:nth-child(3),
 .crm-customer-table tr.crm-customer-info-row td:nth-child(3),
-.crm-customer-table th:nth-child(16),
-.crm-customer-table tr.crm-customer-info-row td:nth-child(16),
-.crm-customer-table th:nth-child(19),
-.crm-customer-table tr.crm-customer-info-row td:nth-child(19) {
+.crm-customer-table th:nth-child(17),
+.crm-customer-table tr.crm-customer-info-row td:nth-child(17),
+.crm-customer-table th:nth-child(20),
+.crm-customer-table tr.crm-customer-info-row td:nth-child(20) {
   min-width: 170px;
   max-width: 240px;
 }

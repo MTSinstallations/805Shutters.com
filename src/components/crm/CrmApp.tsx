@@ -10156,6 +10156,7 @@ function CustomerFilesView({
               <th>Paid</th>
               <th>Expenses</th>
               <th>Install</th>
+              <th>Marketing</th>
               <th>Ken</th>
               <th>Jessica</th>
               {canViewMikeFinancials ? <th>Mike</th> : null}
@@ -10195,6 +10196,7 @@ function CustomerFilesView({
               remake: sum.remake + row.remakeTotal,
               installation: sum.installation + (row.isInstallationComplete ? row.installationInvoiceAmount : 0),
               installInvoiced: sum.installInvoiced + row.installationInvoiceAmount,
+              marketing: sum.marketing + row.advertisingReserve,
               ken: sum.ken + row.kenCut,
               jessica: sum.jessica + row.jessicaCommission,
               jessicaOwed: sum.jessicaOwed + row.jessicaCommissionOwed,
@@ -10211,6 +10213,7 @@ function CustomerFilesView({
               remake: 0,
               installation: 0,
               installInvoiced: 0,
+              marketing: 0,
               ken: 0,
               jessica: 0,
               jessicaOwed: 0,
@@ -10366,6 +10369,9 @@ function CustomerFilesView({
                   />
                 </td>
                 <td className="crm-cf-td money">
+                  <span className="crm-cf-money">{toCurrency(totals.marketing)}</span>
+                </td>
+                <td className="crm-cf-td money">
                   <InlineEditableValue
                     value={toCurrency(totals.ken)}
                     editor={
@@ -10474,7 +10480,7 @@ function CustomerFilesView({
                 <td className="crm-customer-name-cell crm-cf-action-lead">
                   <span>Actions</span>
                 </td>
-                <td className="crm-customer-action-cell" colSpan={canViewMikeFinancials ? 18 : 17}>
+                <td className="crm-customer-action-cell" colSpan={canViewMikeFinancials ? 19 : 18}>
                   <div className="crm-customer-action-strip">
                     {sortedJobs.map((job) => {
                       const nextStatus = nextJobStatus(job.status);
