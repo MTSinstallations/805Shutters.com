@@ -2,6 +2,7 @@ import { ownerMessage } from "@/lib/notify/owner-receipt";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { losAngelesDateString, losAngelesTimeString, zonedTimeToUtc } from "@/lib/booking/availability";
+import { monthlyGrossSales } from "./monthly-sales";
 import { loadClosedSalesReport } from "./closed-sales-report";
 import { isTwilioConfigured, sendSms, toE164 } from "@/lib/notify/twilio";
 import type { CrmClosedSalesWeek } from "@/lib/crm/types";
@@ -38,8 +39,10 @@ function weeklySalesEventId(key: string) {
 export async function loadWeeklySalesSmsReport(supabase: SupabaseClient, cutoff: Date) {
   const report = await loadClosedSalesReport(supabase, cutoff);
   const week = report.weeks[0];
+  const monthCents = monthlyGrossSales(report, losAngelesDateString(cutoff))[0]?.grossCents;
+  if (monthCents == null) throw new Error("Monthly sales unavailable at the weekly cutoff.");
   const reviewCount = report.review.filter(item => !item.signedAt || (item.signedAt >= week.startAt && item.signedAt <= cutoff.toISOString())).length;
-  return { week, reviewCount, body: weeklySalesSmsBody(week, reviewCount), cutoff: cutoff.toISOString() };
+  return { week, monthCents, reviewCount, body: weeklySalesSmsBody(week, reviewCount), cutoff: cutoff.toISOString() };
 }
 
 export async function runWeeklySalesSms(supabase: SupabaseClient, now = new Date(), smsSender: typeof sendSms = sendSms) {
@@ -66,11 +69,19 @@ export async function runWeeklySalesSms(supabase: SupabaseClient, now = new Date
     .select("after_data").eq("id", snapshotId).single();
   if (readError || !snapshot?.after_data?.body) throw readError || new Error("Weekly sales report snapshot unavailable.");
   const report = snapshot.after_data as typeof calculated;
+  if (!Number.isSafeInteger(report.monthCents)) throw new Error("Weekly report missing monthly sales.");
   let accepted = 0, skipped = 0, failed = 0;
   for (const recipient of recipients) {
+    const owner = recipient.name === "Mike";
+    const message = owner ? ownerMessage(recipient.phone, report.body, {
+      kind: "weekly", period: weeklyCardPeriod(report.week), totalCents: report.week.totalCents,
+      monthCents: report.monthCents, count: report.week.sales.length, review: report.reviewCount,
+    }) : { body: report.body };
+    // Leave the owner claim available for a same-hour retry if no image could be prepared.
+    if (owner && !message.mediaUrls?.length) throw new Error("Weekly sales picture is not configured.");
     const id = weeklySalesEventId(`${report.week.startDate}:${recipient.name}`);
     const metadata = { reportId: snapshotId, weekStart: report.week.startDate, cutoff: report.cutoff,
-      recipient: recipient.name, to: recipient.phone, totalCents: report.week.totalCents };
+      recipient: recipient.name, to: recipient.phone, totalCents: report.week.totalCents, format: owner ? "mms" : "sms" };
     const { error: claimError } = await supabase.from("crm_activity_events").insert({
       id, entity_type: "system", action: "weekly_sales_sms.claimed", actor_email: "weekly-sales-cron", metadata,
     });
@@ -83,13 +94,7 @@ export async function runWeeklySalesSms(supabase: SupabaseClient, now = new Date
     if (claimError) throw claimError;
     let result;
     try {
-      result = await smsSender(recipient.name === "Mike" ? {
-        to: recipient.phone, ownerAlert: true,
-        ...ownerMessage(recipient.phone, report.body, {
-          kind: "weekly", period: weeklyCardPeriod(report.week), totalCents: report.week.totalCents,
-          count: report.week.sales.length, review: report.reviewCount,
-        }),
-      } : { to: recipient.phone, body: report.body });
+      result = await smsSender({ to: recipient.phone, ...message, ...(owner ? { ownerAlert: true } : {}) });
     }
     catch { result = { sent: false, error: "Provider outcome uncertain; review before resending." }; }
     const providerAccepted = Boolean(result.sent && result.sid);

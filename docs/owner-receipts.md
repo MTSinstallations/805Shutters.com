@@ -10,7 +10,7 @@ Only the existing recipient paths can send. With owner images enabled, the assig
 
 Missing previous start times preserve the original SMS. A phone number in an image may require manual dialing.
 
-The weekly image uses the existing verified report snapshot and review count. The website weekly cron remains unscheduled. Per docs/weekly-sales-sms.md, Calendar and Quote Manager owns that schedule. Verify its integration with this route before activation. Avoid scheduling a second report.
+Vercel schedules the weekly report for Sunday at 5 PM Pacific. The green card includes verified weekly and month-to-date gross sales from one snapshot, the weekly count and any records needing review. Mike’s weekly report requires an image. Jessica keeps the existing weekly text. See docs/weekly-sales-sms.md. Do not schedule a second report in Calendar and Quote Manager.
 
 ## Daily staff reminders
 

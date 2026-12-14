@@ -288,7 +288,7 @@ export async function renderReceipt(card: OwnerReceipt) {
         text(phone(card.phone), 30, y + 20, 22, plum, "left", 400, .7);
         y += 57;
       } else if (card.kind === "weekly") {
-        rect(0, 0, 460, 355, "#faf9f0");
+        rect(0, 0, 460, 416, "#faf9f0");
         rect(0, 0, 460, 7, forest);
         text("Weekly sales", 26, 51, 35, forest, "left", 310, .6, true);
         brand(forest);
@@ -296,14 +296,17 @@ export async function renderReceipt(card: OwnerReceipt) {
         rect(28, 96, 404, .75, forest);
         text(card.period + "   /   5 PM Pacific", 29, 123, 18, forest, "left", 402);
         text(cents(card.totalCents), 24, 179, 60, forest, "left", 410, 1.6);
-        text("Verified gross sales", 29, 227, 20, forest, "left", 400, .6);
+        text("Verified gross sales this week", 29, 227, 20, forest, "left", 400, .6);
         for (let x = 29; x < 430; x += 9) rect(x, 254, 5, 1.4, "#98a997");
-        text(card.count + (card.count === 1 ? " verified sale" : " verified sales"), 29, 303, 21, dark, "left", 184, .6);
+        text("Month to date", 29, 287, 20, forest, "left", 147, .6);
+        text(cents(card.monthCents), 431, 287, 32, forest, "right", 246, 1);
+        rect(29, 319, 402, 1, "#98a997");
+        text(card.count + (card.count === 1 ? " verified sale" : " verified sales"), 29, 365, 21, dark, "left", 184, .6);
         if (card.review) {
-          rounded(226, 280, 205, 46, 8, "#ffebcc");
-          text(card.review + (card.review === 1 ? " needs review" : " need review"), 328, 303, 20, "#8d4a11", "center", 187, .55);
+          rounded(226, 342, 205, 46, 8, "#ffebcc");
+          text(card.review + (card.review === 1 ? " needs review" : " need review"), 328, 365, 20, "#8d4a11", "center", 187, .55);
         }
-        y = 355;
+        y = 416;
       } else if (card.kind === "reminders") {
         const step = card.rows.length > 12 ? 47 : 59;
         y = 119 + step * card.rows.length;

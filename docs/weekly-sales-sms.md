@@ -5,9 +5,14 @@ The report is sent separately to Jessica and Mike every Sunday at 5:00 p.m. in
 cutoff. The CRM card defaults to the previous **completed** Monday–Sunday week;
 its final total can therefore include contracts signed after the text's cutoff.
 
-Message template:
+Mike receives the green 805 card as one MMS with no separate text. Both week and
+calendar month use the verified CRM ledger through the same Pacific cutoff. The
+count and review flag describe the week. If the image cannot be prepared, the
+handler fails before claiming Mike’s send so it can be retried during the hour.
 
-> 805 Shutters weekly sales — Mon, Sep 14–Sun, Sep 20, 2026. Gross signed sales as of Sunday 5:00 PM Pacific: $[total].
+Jessica’s text template follows.
+
+> 805 Shutters weekly sales — Mon, Sep 14–Sun, Sep 20, 2026. Gross sales as of Sunday 5:00 PM Pacific: $[total].
 
 If signing evidence is incomplete, the message says how many records need review
 and that the amount includes verified sales only. Missing dates are flagged
@@ -17,8 +22,8 @@ week sends `$0.00`; a database read failure sends no misleading zero.
 ## Schedule and configuration
 
 - Route: `/api/cron/weekly-sales/`, authenticated with `CRON_SECRET` (required).
-  The handler remains. Its Vercel cron entry (`0 0,1 * * 1`) was removed;
-  805 Calendar and Quote Manager sends the weekly summary.
+  Vercel runs `0 0,1 * * 1` in UTC. Keep the Calendar and Quote Manager from
+  sending a second weekly summary.
 - The route permits only Sunday 17:00–17:59 Pacific, covering both daylight
   and standard time.
 - Every calculation uses the fixed Sunday 17:00 cutoff, even if the invocation
@@ -43,7 +48,7 @@ and duplicate-contract rules remain shared.
 `crm_activity_events` stores a single immutable report snapshot per week and a
 separate claim for each named recipient. Deterministic UUID primary keys prevent
 overlapping cron runs from sending twice. Both recipients use the first saved
-message and total even if source records change between attempts.
+report and weekly total even if source records change between attempts.
 
 Audit actions:
 

@@ -20,7 +20,7 @@ const samples = [
   { kind: "booking", name: "Example", action: "canceled", startAt: "2026-12-16T18:00:00Z", details: [] },
   { kind: "facebook", name: "Example", city: "Ventura", phone: "8055550142" },
   { kind: "question", name: "Example", question: "Do you have shades?", phone: "8055550142", page: "/shades/" },
-  { kind: "weekly", period: "Mon, Dec 7–Sun, Dec 13, 2026", totalCents: 310420, count: 2, review: 1 },
+  { kind: "weekly", period: "Mon, Dec 7–Sun, Dec 13, 2026", totalCents: 310420, monthCents: 4200000, count: 2, review: 1 },
   { kind: "reminders", date: "Sat, Dec 12", total: 1, rows: [["Example", "Send quote"]] },
 ] satisfies OwnerReceipt[];
 beforeEach(() => {

@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "installCommand": "npm install",
   "crons": [
+    { "path": "/api/cron/weekly-sales/", "schedule": "0 0,1 * * 1" },
     { "path": "/api/cron/escalations/", "schedule": "0 * * * *" },
     { "path": "/api/cron/signed-quote-sms/", "schedule": "*/2 * * * *" },
     {

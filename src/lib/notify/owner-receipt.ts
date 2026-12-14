@@ -20,7 +20,7 @@ export type ReminderCard = {
 export type OwnerReceipt = ReminderCard
   | { kind: "facebook" | "instagram" | "meta"; name: string; phone?: string | null; city?: string | null }
   | { kind: "question"; name: string; phone: string; question: string; page?: string | null }
-  | { kind: "weekly"; period: string; totalCents: number; count: number; review: number }
+  | { kind: "weekly"; period: string; totalCents: number; monthCents: number; count: number; review: number }
   | Booking | (SoldReceipt & {
   kind: "sold"; signed: boolean; week: string; month: string;
 }) | {

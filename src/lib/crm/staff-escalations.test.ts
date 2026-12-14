@@ -68,6 +68,7 @@ it("guards the real route and schedules an hourly trailing-slash URL", async () 
   expect((await GET(request("wrong"))).status).toBe(401);
   const config = JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] };
   expect(config.crons).toEqual([
+    { path: "/api/cron/weekly-sales/", schedule: "0 0,1 * * 1" },
     { path: "/api/cron/escalations/", schedule: "0 * * * *" },
     { path: "/api/cron/signed-quote-sms/", schedule: "*/2 * * * *" },
     { path: "/api/cron/appointment-reminders/", schedule: "0 2,3 * * *" },

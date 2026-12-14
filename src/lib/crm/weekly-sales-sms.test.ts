@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
@@ -48,7 +49,9 @@ function quote(id: string, signedAt: string | null, total = 100.25): Row {
 
 beforeEach(() => {
   vi.stubEnv("JESSICA_805_SALES_SMS_NUMBER", "8055550101");
-  vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", "8055550102");
+  vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", OWNER_PHONE);
+  vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+  vi.stubEnv("OWNER_RECEIPT_KEY", "a".repeat(64));
   vi.stubEnv("TWILIO_ACCOUNT_SID", "test-account");
   vi.stubEnv("TWILIO_AUTH_TOKEN", "test-token");
   vi.stubEnv("TWILIO_FROM_PHONE", "+18055550100");
@@ -56,6 +59,24 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
 describe("weekly sales SMS", () => {
+  it("has exactly one production schedule covering both Pacific offsets", () => {
+    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8"));
+    expect(crons.filter((job: { path: string }) => job.path.startsWith("/api/cron/weekly-sales")))
+      .toEqual([{ path: "/api/cron/weekly-sales/", schedule: "0 0,1 * * 1" }]);
+  });
+
+  it("counts the week across New Year but starts the month at Pacific midnight", async () => {
+    const cutoff = new Date("2027-01-04T01:00:00Z");
+    const db = database([
+      quote("dec", "2027-01-01T07:59:59Z", 120),
+      quote("jan", "2027-01-01T08:00:00Z", 85.25),
+      quote("late", "2027-01-04T01:00:01Z", 900),
+    ]);
+    const report = await loadWeeklySalesSmsReport(db.client, cutoff);
+    expect(report.week.totalCents).toBe(20525);
+    expect(report.monthCents).toBe(8525);
+  });
+
   it.each([
     ["2026-09-21T00:00:00Z", "2026-09-21T00:00:00.000Z"],
     ["2026-09-21T00:59:59Z", "2026-09-21T00:00:00.000Z"],
@@ -82,11 +103,13 @@ describe("weekly sales SMS", () => {
     expect(report.week.startDate).toBe("2026-09-14");
     expect(report.week.endDate).toBe("2026-09-20");
     expect(report.week.totalCents).toBe(15035);
+    expect(report.monthCents).toBe(915035);
     expect(report.body).toBe("805 Shutters weekly sales — Mon, Sep 14–Sun, Sep 20, 2026. Gross sales as of Sunday 5:00 PM Pacific: $150.35.");
   });
 
   it("sends a verified empty week as zero and marks evidence gaps", async () => {
     const empty = await loadWeeklySalesSmsReport(database().client, now);
+    expect(empty.monthCents).toBe(0);
     expect(empty.body).toContain("$0.00.");
     expect(empty.body).not.toContain("review");
     const gaps = await loadWeeklySalesSmsReport(database([{ ...quote("gap", null), customer_signature: "Example" }]).client, now);
@@ -99,22 +122,37 @@ describe("weekly sales SMS", () => {
     const sender = vi.fn(async () => ({ sent: true, sid: "SM-test" }));
     await Promise.all([runWeeklySalesSms(db.client, now, sender), runWeeklySalesSms(db.client, now, sender)]);
     await runWeeklySalesSms(db.client, new Date("2026-09-21T00:30:00Z"), sender);
-    expect(sender.mock.calls.map(call => (call as unknown as [{ to: string }])[0].to).sort()).toEqual(["+18055550101", "+18055550102"]);
+    expect(sender.mock.calls.map(call => (call as unknown as [{ to: string }])[0].to).sort()).toEqual([OWNER_PHONE, "+18055550101"].sort());
     expect(sender.mock.calls.map(call => (call as unknown as [{ ownerAlert?: boolean }])[0].ownerAlert)).toEqual([undefined, true]);
     expect([...db.events.values()].filter(row => row.action === "weekly_sales_sms.accepted")).toHaveLength(2);
     expect([...db.events.values()].filter(row => row.action === "weekly_sales_sms.report")).toHaveLength(1);
   });
 
   it("renders only the owner's verified weekly snapshot as media", async () => {
-    vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", OWNER_PHONE);
-    vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
-    vi.stubEnv("OWNER_RECEIPT_KEY", "a".repeat(64));
     const db = database([quote("one", "2026-09-15T12:00:00Z")]);
     const sender = vi.fn().mockResolvedValue({ sent: true, sid: "MM-test" });
     await runWeeklySalesSms(db.client, now, sender);
     expect(sender.mock.calls[0][0].body).toContain("$100.25");
     const url = new URL(sender.mock.calls[1][0].mediaUrls[0]);
-    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ kind: "weekly", count: 1, totalCents: 10025, period: "Sep 14 – 20, 2026" });
+    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ kind: "weekly", count: 1, totalCents: 10025, monthCents: 10025, period: "Sep 14 – 20, 2026" });
+  });
+
+  it("never substitutes plain text for the picture and can recover before the owner claim", async () => {
+    const db = database([quote("one", "2026-09-15T12:00:00Z")]);
+    const sender = vi.fn().mockResolvedValue({ sent: true, sid: "test" });
+    vi.stubEnv("OWNER_RECEIPT_KEY", "");
+    await expect(runWeeklySalesSms(db.client, now, sender)).rejects.toThrow("picture");
+    expect(sender).toHaveBeenCalledTimes(1);
+    expect(sender.mock.calls[0][0].to).toBe("+18055550101");
+    vi.stubEnv("OWNER_RECEIPT_KEY", "a".repeat(64));
+    db.tables.crm_quotes = [];
+    await runWeeklySalesSms(db.client, now, sender);
+    expect(sender).toHaveBeenCalledTimes(2);
+    const message = sender.mock.calls[1][0];
+    expect(message).toMatchObject({ to: OWNER_PHONE, body: "", ownerAlert: true });
+    const token = new URL(message.mediaUrls[0]).searchParams.get("v")!;
+    expect(openReceipt(token)).toMatchObject({ totalCents: 10025, monthCents: 10025 });
+    expect(JSON.stringify([...db.events.values()])).not.toContain(token);
   });
 
   it("preserves the same saved message and never blindly resends an uncertain SMS", async () => {
@@ -125,7 +163,9 @@ describe("weekly sales SMS", () => {
     rows[0].quote_total = 50000;
     expect(await runWeeklySalesSms(db.client, now, sender)).toMatchObject({ skipped: 2, totalCents: 10025 });
     expect(sender).toHaveBeenCalledTimes(2);
-    expect(sender.mock.calls[0][0].body).toBe(sender.mock.calls[1][0].body);
+    expect(sender.mock.calls[0][0].body).toContain("$100.25");
+    expect(sender.mock.calls[1][0].body).toBe("");
+    expect(sender.mock.calls[1][0].mediaUrls).toHaveLength(1);
   });
 
   it.each(["crm_quotes", "crm_customer_contracts", "crm_activity_events"])("sends nothing when %s fails", async table => {
