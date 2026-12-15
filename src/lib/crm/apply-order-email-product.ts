@@ -73,6 +73,11 @@ export function selectOrderEmailProduct(items: OperationsItem[], email: CrmOrder
   if (product.records.some(r => r.id.startsWith('job-product-') && !r.productType) && item.headerProducts.length > 1) {
     throw new CrmAuthError(409, 'The signed contract contains multiple products. Allocate the invoice in Job status.');
   }
+  const confirmed = objectMeta(email.raw?.orderReceipt).products;
+  if (Array.isArray(confirmed) && (confirmed.length !== 1 ||
+      objectMeta(confirmed[0]).name !== normalizedProductLabel(product.name))) {
+    throw new CrmAuthError(409, 'Invoice allocation and the confirmed product differ. Review in Job status.');
+  }
   return { item, product };
 }
 

@@ -317,3 +317,15 @@ it("checks 805 bank receipts on the scheduled run before the 5 pm card independe
   expect(deps.activity.some(e=>e.action==="bank-receipts.succeeded")).toBe(true);
   expect(res.status).toBe(200);
 });
+
+it.each([
+  ["2026-12-15T00:00:26Z", "daily"], ["2026-07-01T23:00:20Z", "daily"],
+  ["2026-12-15T00:10:00Z", "shipping"], ["2026-07-02T00:00:00Z", "shipping"],
+  ["2026-12-15T01:00:00Z", "shipping"],
+])("limits confirmations to the 4 pm Pacific cron tick at %s", async (date, scheduledIntake) => {
+  const deps = dependencies();
+  deps.now = () => new Date(date);
+  const response = await runOrderCogsCron(new NextRequest(request().url, { headers: request().headers }), deps);
+  expect(response.status).toBe(200);
+  expect(deps.processOrderCogs).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ scheduledIntake }));
+});

@@ -1,3 +1,4 @@
+import { pendingProducts } from "./order-confirmation";
 import { losAngelesDateString, zonedTimeToUtc } from "@/lib/booking/availability";
 import { buildJobStatusQueues } from "./job-status-queues";
 import { buildOperationsItems, type OperationsItem } from "./operations-overview";
@@ -11,7 +12,7 @@ export const updateLabels = {
 } as const;
 export type UpdateKind = keyof typeof updateLabels;
 export type UpdateItem = {
-  kind: UpdateKind; id: string; name: string; reference: string; due: number;
+  kind: UpdateKind; id: string; name: string; reference: string; due: number; missingProducts?: string[];
 };
 const hour = 3600000;
 // Use the appointment's Pacific start, even if the visit ran past 2.
@@ -87,17 +88,15 @@ export function updateTimers(data: CrmDashboardData, items = buildOperationsItem
       p.initiatedAt >= signed && p.initiatedAt <= signed + 120 * hour && p.initiatedAt <= now.getTime());
     if (signed && !item.paid && !depositEvidenceMissing && !processing && (s.depositOutstanding || 0) > .005) add("deposit", signed + 12 * hour);
     const paid = depositTime(item);
-    const products = item.products.length ? item.products : [item.wholeJob];
-    const lines = data.fulfillment?.lines.filter(line => line.quote_id === s.quote?.id) || [];
-    const covered = (p: typeof products[number]) => p.ordered || p.shipped || p.installed;
-    const wholeOrder = s.orderedAt || s.job?.source_status === "ordered" ||
-      ["received", "ordered", "shipped"].includes(s.progress.product);
-    // Explicit line states take precedence over a whole-job marker. A
-    // draft or a manufacturer reference alone is not confirmation.
-    const missing = lines.length ? lines.some(line => !["submitted", "acknowledged"].includes(line.state))
-      : products.some(p => !covered(p)) && (products.some(covered) || !wholeOrder);
-    if (signed && paid && !item.installed && missing) {
-      add("order", Math.max(signed, paid) + 24 * hour);
+    const missing = pendingProducts(item);
+    const quoteId = s.quote?.id || s.row?.quoteId;
+    const incomplete = quoteId && data.fulfillment?.lines.some(line =>
+      line.quote_id === quoteId && !["submitted", "acknowledged"].includes(line.state));
+    if (signed && paid && !item.installed && (missing.length || incomplete)) {
+      const names = [...new Set(missing.map(p => p.name).filter(Boolean))];
+      timers.push({ kind: "order", due: Math.max(signed, paid) + 24 * hour, id: s.id,
+        name: s.customerName, reference: s.row?.quoteNumber || s.quote?.quote_number || "",
+        missingProducts: names.length ? names : ["Order line needs review"] });
     }
     if (!item.installed || item.paid || (s.balanceOutstanding || 0) <= .005) continue;
     const complete = Math.max(time(s.installedAt), ...s.progress.evidence

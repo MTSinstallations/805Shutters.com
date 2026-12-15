@@ -368,10 +368,11 @@ export async function renderReceipt(card: OwnerReceipt) {
             previous = label;
             y += 48;
           }
-          const [name, reference] = line.split("\n");
+          const [name, reference, product] = line.split("\n");
           text(name, 29, y + 20, 19, dark, "left", reference ? 281 : 400, .3);
           text(reference || "", 431, y + 20, 16, muted, "right", 113);
-          y += 41;
+          if (product) text(product, 29, y + 42, 16, muted, "left", 399);
+          y += product ? 61 : 41;
           rect(28, y, 403, .7, "#d7dde4");
         }
         y += 18;

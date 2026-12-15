@@ -1,3 +1,6 @@
+import * as dashboard from "./backend";
+import { buildOperationsItems } from "./operations-overview";
+import type { CrmDashboardData } from "./types";
 import * as gmailAccess from "./installation-invoices";
 import * as productEmailWorkflow from "./apply-order-email-product";
 import { listGmailMessages } from "./order-cogs";
@@ -1391,5 +1394,48 @@ describe("fuzzy name fallback and manual assignment lock", () => {
       },
     });
     expect(db.updates.filter(update => update.table !== "crm_order_cogs_emails")).toHaveLength(0);
+  });
+});
+
+describe("4 pm confirmation intake", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  it("discovers new suppliers, persists type evidence without a price, and skips it on shipping ticks", async () => {
+    const db = new FakeSupabase();
+    const mailbox = "805@805shutters.com";
+    const data = { jobs: [], quotes: [{ id: "q", job_id: "j", quote_number: "805-ABC",
+      status: "sold", signed_at: "2026-11-10", sold_at: "2026-11-10", quote_total: 500, balance_due: 250,
+      created_at: "2026-11-01", customer_name: "Example Sale", meta: {} }],
+      customerProducts: ["Roman Shades", "Shutters"].map((product_type,i)=>({id:String(i), quote_id:"q",job_id:"j",product_type,meta:{}})),
+      customerFiles: [], bookkeepingRows: [], orderCogsEmails: [], installationInvoiceEmails: [] } as unknown as CrmDashboardData;
+    vi.spyOn(dashboard, "loadCrmDashboardData").mockResolvedValue(data as Awaited<ReturnType<typeof dashboard.loadCrmDashboardData>>);
+    vi.spyOn(gmailAccess, "getBrokeredGmailAccessToken").mockResolvedValue("business-token");
+    const writes = vi.spyOn(productEmailWorkflow, "applyOrderEmailProduct");
+    let read = 0;
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith("/profile")) return jsonResponse({emailAddress:mailbox});
+      if (url.pathname.endsWith("/messages")) return jsonResponse({
+        messages:url.searchParams.get("q")?.includes('subject:"order acknowledgment"') ? [{id:"new"}] : []
+      });
+      read++;
+      return jsonResponse({id:"new", payload:{mimeType:"text/plain", headers:[
+        {name:"Subject",value:"Order Acknowledgment #12345"},
+        {name:"From",value:"orders@supplier.example"},
+        {name:"Date",value:"2026-11-11"},
+        {name:"Authentication-Results",value:"mx.google.com; dmarc=pass header.from=supplier.example"},
+      ],body:{data:gmailTextBody("PO 805-ABC Roman shades")}}});
+    }));
+    const run = (scheduledIntake: "daily"|"shipping") => processOrderCogsInbox(db as never, {
+      scheduledIntake, mailbox, productAutoApply:true, archive:false,
+    });
+    const result = await run("daily");
+    expect(result.errors).toBe(0);
+    expect(db.records[0]).toMatchObject({ matched_quote_id:"q", applied_at:null,
+      raw:{orderReceipt:{products:[{name:"roman shades"}]}} });
+    const [item] = buildOperationsItems({...data,orderCogsEmails:result.emails});
+    expect(item.products.map(p=>[p.name,p.ordered])).toEqual([["Roman Shades",true],["Shutters",false]]);
+    await run("shipping");
+    expect(read).toBe(1);
+    expect(writes).not.toHaveBeenCalled();
   });
 });

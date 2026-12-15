@@ -195,3 +195,22 @@ it("pauses only the matching pending deposit through day five and restores the o
   item.source.depositOutstanding = 0;
   expect(kinds()).toEqual([]);
 });
+
+it("keeps each unconfirmed signed type on the daily picture despite a job marker or one submitted line", () => {
+  config();
+  const item = sale();
+  item.source.orderedAt = ago(25);
+  item.wholeJob.ordered = true;
+  item.source.quote = {id:"q"} as typeof item.source.quote;
+  item.headerProducts = ["Shutters", "Drapery", "Roman Shades"].map(name => ({name,id:name,quantity:1}));
+  item.products = item.headerProducts.map(({name},i) => ({...item.wholeJob,name,ordered:i===0}));
+  const d = data();
+  d.fulfillment = {lines:[{quote_id:"q",state:"submitted"}]} as typeof d.fulfillment;
+  const groups = updateGroups(updateTimers(d,[item],evening),today);
+  expect(groups[0].rows[0].missingProducts).toEqual(["Drapery","Roman Shades"]);
+  const card = openReceipt(new URL(picturePages(groups,"2026-12-14")[0]).searchParams.get("v")!) as ReminderCard;
+  expect(card.rows.map(row=>row[0].split("\n")[2])).toEqual(["Drapery","Roman Shades"]);
+  expect(venusRows(groups)).toEqual([]);
+  item.products.forEach(p => p.ordered = true);
+  expect(updateTimers(d,[item],evening)).toEqual([]);
+});

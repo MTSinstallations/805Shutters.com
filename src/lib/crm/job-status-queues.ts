@@ -1,3 +1,4 @@
+import { pendingProducts } from "./order-confirmation";
 import { objectMeta } from './measure-needed-state';
 import { buildOperationsItems, type OperationsItem } from './operations-overview';
 import { quoteIsTrackingSale } from './job-tracking-view';
@@ -44,7 +45,7 @@ export function buildJobStatusQueues(data: CrmDashboardData, items = buildOperat
     const active = group.filter(item => item.sold && !item.closed && !item.archived);
     if (!active.length) continue;
     queues.active_jobs.push(key);
-    const unordered = active.filter(item => !(item.products.length ? item.products : [item.wholeJob]).every(product => product.ordered || product.shipped || product.installed));
+    const unordered = active.filter(item => pendingProducts(item).length > 0);
     if (!unordered.length) continue;
     queues.need_to_order.push(key);
   }

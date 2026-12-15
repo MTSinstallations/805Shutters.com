@@ -279,7 +279,7 @@ export function JobStatusOverview({ data, activeSnapshot, onLoadAll, onDeleteFil
           const visit = (data?.events || activeSnapshot?.updateVisits)?.find(event => event.id === row.id);
           if (row.kind === "quote" && visit && onOpenAppointment) onOpenAppointment(visit);
           else setSearch(row.kind === "quote" ? row.name : row.id);
-        }}>{row.name}<small>{row.reference}</small></button>)}
+        }}>{row.name}<small>{row.reference}{row.missingProducts?.length ? " · " + row.missingProducts.join(", ") : ""}</small></button>)}
       </section>)}</div>
     </details>}
     <CustomerEmailStatus compact />

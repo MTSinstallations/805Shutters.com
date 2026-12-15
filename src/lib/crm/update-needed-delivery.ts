@@ -36,7 +36,10 @@ export function picturePages(groups: Groups, day: string) {
   const clean = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
   const rows: ReminderCard["rows"] = [];
   for (const group of groups) for (const row of group.rows) {
-    rows.push([clean(row.name) + "\n" + clean(row.reference), group.label]);
+    const details = row.missingProducts?.length ? row.missingProducts : [""];
+    for (const detail of details) {
+      rows.push([[clean(row.name), clean(row.reference), clean(detail)].join("\n").trimEnd(), group.label]);
+    }
   }
   const pages: ReminderCard[] = [];
   const encode = (card: ReminderCard) => ownerMessage(OWNER_PHONE, "", card).mediaUrls?.[0];

@@ -1,3 +1,5 @@
+import { authenticatedVendor, confirmationQuery, invoiceVendor, isConfirmation, orderReceipt, shippingQuery } from "./order-confirmation";
+import { buildOperationsItems } from "./operations-overview";
 import { extractShippingNotice, applyShippingNotice, shippingOrderReferences } from './shipping-email';
 import { SHIPPING_VENDOR_GMAIL_TERMS, shippedDateWritesEnabled } from './shipped-date-config';
 import { settleShippingNoticeDates } from './shipped-date-reader';
@@ -7,7 +9,7 @@ import { applyOrderEmailProduct } from "./apply-order-email-product";
 import { productOrderCosts } from "./product-order-cost";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { CrmAuthError } from "@/lib/crm/auth";
-import { recordCrmActivity } from "@/lib/crm/backend";
+import { loadCrmDashboardData, recordCrmActivity } from "@/lib/crm/backend";
 import { advanceQuoteStatus } from "@/lib/crm/quote-builder";
 import { getBrokeredGmailAccessToken } from "@/lib/crm/installation-invoices";
 import { sendTelegramMessage } from "@/lib/notify/telegram";
@@ -102,6 +104,7 @@ type OrderCogsMatch = {
 };
 
 export type ProcessOrderCogsOptions = {
+  scheduledIntake?: "daily" | "shipping";
   mailbox?: string;
   query?: string;
   maxResults?: number;
@@ -1380,7 +1383,11 @@ export async function processOrderCogsInbox(
 ): Promise<ProcessOrderCogsResult> {
   const startedAt = Date.now();
   const mailbox = normalizedMailbox(options.mailbox);
-  const query = options.query || (options.target?.customerName
+  const shippingOnly = options.scheduledIntake === "shipping";
+  const daily = options.scheduledIntake === "daily";
+  const discover = daily && mailbox === "805@805shutters.com";
+  let sales: ReturnType<typeof buildOperationsItems> | undefined;
+  const query = shippingOnly ? shippingQuery : options.query || (options.target?.customerName
     ? customerOrderCogsQuery(mailbox, options.target.customerName, options.days)
     : process.env.ORDER_COGS_GMAIL_QUERY || (options.productAutoApply
       ? defaultQuery(mailbox).replace("in:inbox ", "").replace("-label:Processed ", "")
@@ -1390,7 +1397,7 @@ export async function processOrderCogsInbox(
   const productAutoApply = options.productAutoApply === true;
   const autoApply = productAutoApply || resolveOrderCogsAutoApply(options);
   const archiveEnabled = autoApply && (options.archive ?? process.env.ORDER_COGS_ARCHIVE !== "false");
-  const allCandidates = await loadOrderCogsCandidates(supabase);
+  const allCandidates = shippingOnly ? [] : await loadOrderCogsCandidates(supabase);
   const targetName = options.target?.customerName.trim().toLowerCase() || "";
   const candidates = options.target
     ? allCandidates.filter((candidate) => {
@@ -1416,12 +1423,18 @@ export async function processOrderCogsInbox(
   let messages = options.messageIds?.length
     ? options.messageIds.map((id) => ({ id }))
     : await listGmailMessages(accessToken as string, query, maxResults, productAutoApply);
+  if (discover && accessToken) {
+    // Keep the existing vendor/invoice search. The second query reaches new
+    // suppliers regardless of sender, including filed copies in the 805 inbox.
+    const confirmations = await listGmailMessages(accessToken, confirmationQuery, maxResults, true);
+    messages = [...new Map([...confirmations, ...messages].map(row => [row.id, row])).values()];
+  }
   if (productAutoApply && !options.target && !options.messageIds?.length) {
     const { data, error } = await supabase.from("crm_order_cogs_emails")
       .select(ORDER_COGS_ASSIGNMENT_COLUMNS)
       .eq("mailbox_email", mailbox).in("match_status", ["needs_review", "unmatched", "error"]).limit(1000);
     if (error || (data?.length || 0) >= 1000) throw new CrmAuthError(502, "Pending order email retries could not be completely loaded.");
-    const pending = new Map((data || []).filter(row => !orderCogsAssignmentLocked(row as OrderCogsEmailRecord)).map(row => [row.gmail_message_id, row]));
+    const pending = new Map((data || []).filter(row => (!shippingOnly || recordMeta(row.raw).emailKind === "shipping") && !orderCogsAssignmentLocked(row as OrderCogsEmailRecord)).map(row => [row.gmail_message_id, row]));
     messages = [...new Map([...messages, ...[...pending.keys()].map(id => ({ id }))].map(row => [row.id, row])).values()];
     // Never let repeatedly ambiguous emails starve untried or interrupted orders.
     messages.sort((a, b) => String(pending.get(a.id)?.processed_at || "").localeCompare(String(pending.get(b.id)?.processed_at || "")));
@@ -1524,9 +1537,20 @@ export async function processOrderCogsInbox(
         else result.needsReview += 1;
         continue;
       }
+      if (shippingOnly) {
+        result.skipped += 1;
+        continue;
+      }
+      const domain = authenticatedVendor(fromEmail || "", getHeader(headers, "Authentication-Results") || "");
+      const confirmation = daily && isConfirmation(subject, bodyText) && Boolean(domain);
+      if (discover && !confirmation && !/(@normanusa\.com|@onyxshutters\.com|@lotusblind\.com|@sent-via\.netsuite\.com)/i.test(fromEmail || "") &&
+          !isConfirmation(subject, bodyText) && !existingRecord) {
+        result.skipped += 1;
+        continue;
+      }
       const orderIdentityText = `${subject} ${bodyText}`;
       const pdf = accessToken && (
-        isNormanOrderEmail(orderIdentityText, fromEmail) || isLotusOrderEmail(orderIdentityText, fromEmail)
+        confirmation || isNormanOrderEmail(orderIdentityText, fromEmail) || isLotusOrderEmail(orderIdentityText, fromEmail)
       )
         ? await extractPdfText(accessToken, message)
         : { text: "", errors: [] as string[] };
@@ -1536,6 +1560,24 @@ export async function processOrderCogsInbox(
       const review = reviewStatus(extraction, match);
       const nonOrder = /survey|order payment summary|\bstatement\b|shipping issues|^R00743_\d{8}$|Invoice .*from MTS Installations|Supabase Pte\. Ltd|Instagram ads receipt|received money with Zelle|ChatGPT - Your new plan|latest news for you/i.test(subject);
       if (nonOrder) Object.assign(review, {status:"skipped",canApply:false,reason:"Vendor correspondence is not an order confirmation or shipment notice."});
+      let receipt: ReturnType<typeof orderReceipt>;
+      if (confirmation && !nonOrder && !pdf.errors.length) {
+        sales ??= buildOperationsItems(await loadCrmDashboardData(supabase, { activeOnly: true }));
+        receipt = orderReceipt(sales, { domain, subject, text,
+          productText: pdf.text ? subject + "\n" + pdf.text : text,
+          sentAt: messageSentAt(message), orderNumber: extraction.orderNumber });
+        const sale = receipt && sales.find(i => i.source.id === receipt?.sale)?.source;
+        if (receipt && ((match.candidate?.jobId && match.candidate.jobId !== (sale?.quote?.job_id || sale?.job?.id)) ||
+          (match.candidate?.quoteId && match.candidate.quoteId !== receipt.quoteId) ||
+          (existingRecord?.matched_quote_id && existingRecord.matched_quote_id !== receipt.quoteId))) receipt = undefined;
+      }
+      // Broader discovery grants no additional authority to write invoice costs.
+      if (daily && !nonOrder && (!invoiceVendor(domain, extraction.manufacturer) ||
+          !confirmation || !receipt || receipt.quoteId !== match.candidate?.quoteId || receipt.products.length !== 1)) {
+        Object.assign(review, { status: "needs_review", canApply: false, reason: receipt
+          ? "Product order confirmed. Invoice allocation is separate and requires review."
+          : "Confirm the vendor, signed contract and product before applying an invoice." });
+      }
       if (pdf.errors.length) Object.assign(review, { status: "error", canApply: false, reason: "Order attachment extraction failed; retry required." });
       if (productAutoApply && review.canApply && match.confidence < 1) {
         review.canApply = false;
@@ -1605,7 +1647,7 @@ export async function processOrderCogsInbox(
         extracted_order_number: extraction.orderNumber,
         extraction_confidence: extraction.confidence,
         matched_job_id: match.candidate?.jobId || null,
-        matched_quote_id: match.candidate?.quoteId || null,
+        matched_quote_id: receipt?.quoteId || match.candidate?.quoteId || null,
         matched_bookkeeping_entry_id: match.candidate?.entryId || null,
         match_status: status,
         match_confidence: match.confidence,
@@ -1614,6 +1656,7 @@ export async function processOrderCogsInbox(
         applied_at: review.canApply && cogsApplied ? now : productAutoApply ? existingRecord?.applied_at || null : null,
         error_message: null,
         raw: {
+          ...(receipt ? { orderReceipt: receipt } : {}),
           emailKind: nonOrder ? "non_order" : "order_confirmation",
           actorEmail: options.actorEmail || null,
           autoApplyDisabled: !autoApply,

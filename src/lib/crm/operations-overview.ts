@@ -1,3 +1,4 @@
+import { applyReceiptEvidence, orderProducts } from "./order-confirmation";
 import { normalizedProductLabel, splitProductTypes, scopedProductMeta, productTargetIdentity, productManufacturerKey, type ProductTargetRecord } from './product-workflow-groups';
 import { trackingJobClosed, trackingPaymentSettled } from "./job-closure";
 import { shipmentEvidence, type ShipmentEvidence } from "./shipment-evidence";
@@ -104,6 +105,7 @@ export function installationPrerequisitesConfirmed(source: JobTrackingViewItem):
 export function buildOperationsItems(data: CrmDashboardData): OperationsItem[] {
   const sources = buildJobTrackingView({ jobs: data.jobs, quotes: data.quotes, rows: data.bookkeepingRows, files: data.customerFiles, orderCogsEmails: data.orderCogsEmails, installationInvoiceEmails: data.installationInvoiceEmails, fulfillment: data.fulfillment, ownedActions: data.ownedActions, installerOutcomes: data.installerOutcomes, sourceHealth: data.sourceHealth });
   const products = [...new Map([...data.customerFiles.flatMap(file => file.products), ...data.customerProducts].map(product => [product.id, product])).values()];
+  const receipts = (data.orderCogsEmails || []).filter(mail => mail.raw?.orderReceipt);
   return sources.map(source => {
     const quoteId = source.quote?.id || source.row?.quoteId;
     const jobId = source.job?.id || source.row?.jobId || source.quote?.job_id;
@@ -168,28 +170,32 @@ export function buildOperationsItems(data: CrmDashboardData): OperationsItem[] {
         }
       }
     }
-    return { source, products: progress, headerProducts: header.products, headerProductSource: header.source, wholeJob, quote: Boolean(source.quote), sold: source.isSale,
+    const item: OperationsItem = { source, products: progress, headerProducts: header.products, headerProductSource: header.source, wholeJob, quote: Boolean(source.quote), sold: source.isSale,
       installed: source.progress.installation === "complete",
       paid: trackingPaymentSettled(source),
       closed: trackingJobClosed(source),
       complete: source.progress.stage === "complete",
       archived: ["lost", "archived"].includes(source.stageId) };
+    applyReceiptEvidence(item, receipts);
+    return item;
   });
 }
 
 export function stepComplete(item: OperationsItem, step: WorkflowStep): boolean {
-  return step === "ordered" || step === "shipped" ? (item.products.length ? item.products.every(product => product[step]) : item.wholeJob[step]) : item[step];
+  if (step === "ordered") return orderProducts(item).every(p => p.ordered);
+  return step === "shipped" ? (item.products.length ? item.products.every(product => product[step]) : item.wholeJob[step]) : item[step];
 }
 export function workflowSummary(items: OperationsItem[], step: WorkflowStep) {
   const eligible = items.filter(item => !item.archived && (["quote", "sold"].includes(step) || item.sold));
   if (step === "ordered" || step === "shipped") {
-    const checks = eligible.flatMap(item => item.products.length ? item.products : [item.wholeJob]);
+    const checks = eligible.flatMap(item => step === "ordered" ? orderProducts(item) : item.products.length ? item.products : [item.wholeJob]);
     return { done: checks.filter(check => check[step]).length, total: checks.length, unit: "product groups / jobs", unknown: 0 };
   }
   return { done: eligible.filter(item => stepComplete(item, step)).length, total: eligible.length, unit: "jobs", unknown: 0 };
 }
 export function attentionDetail(item: OperationsItem, step: WorkflowStep) {
-  if (step === "ordered" || step === "shipped") return item.products.length ? item.products.filter(product => !product[step]).map(product => product.name).join(", ") + (step === "ordered" ? " · Order not confirmed" : " · Shipment not confirmed") : step === "ordered" ? "Whole-job order not confirmed" : "Whole-job shipment not confirmed";
+  if (step === "ordered") return item.products.length ? orderProducts(item).filter(p => !p.ordered).map(p => p.name).join(", ") + " · Order not confirmed" : "Whole-job order not confirmed";
+  if (step === "shipped") return item.products.length ? item.products.filter(p => !p.shipped).map(p => p.name).join(", ") + " · Shipment not confirmed" : "Whole-job shipment not confirmed";
   if (step === "quote") return "Quote not recorded";
   if (step === "sold") return "Sale not recorded · Review quote";
   if (step === "installed") return item.source.nextAction || "Installation not confirmed";

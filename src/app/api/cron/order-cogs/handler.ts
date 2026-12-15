@@ -1,3 +1,4 @@
+import { confirmationWindow } from "@/lib/crm/order-confirmation";
 import { processBankReceipts } from "@/lib/crm/bank-receipts";
 import { bearerSecretMatches } from "@/lib/crm/bearer-secret";
 import { observeIntegration } from "@/lib/crm/integration-health";
@@ -10,7 +11,7 @@ import { processPeerPaymentEmails } from "@/lib/crm/peer-payment-emails";
 import { getSupabaseServiceClient } from "@/lib/supabase-server";
 
 
-/** Preserve the existing twice-daily payment checks while orders run every ten minutes. */
+/** Preserve the existing twice-daily payment checks while shipping runs every ten minutes. */
 export function isAuxiliaryRunTime(now: Date) {
   const hour = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(now);
   return (hour === "08" || hour === "20" || hour === "8") && now.getUTCMinutes() === 0;
@@ -100,7 +101,8 @@ export async function runOrderCogsCron(
 ) {
   try {
     requireCronAccess(request, dependencies.env);
-    const runPayments = request.method === "POST" || isAuxiliaryRunTime(dependencies.now?.() || new Date());
+    const now = dependencies.now?.() || new Date();
+    const runPayments = request.method === "POST" || isAuxiliaryRunTime(now);
     const supabase = dependencies.getSupabase();
     if (!supabase) throw new CrmAuthError(503, "Dedicated Supabase database is not configured.");
     // Start independent email intake immediately: a failed or slow vendor scan
@@ -111,6 +113,7 @@ export async function runOrderCogsCron(
         "Order email processing is temporarily unavailable.",
         () => observeIntegration(supabase, "order-cogs", () => dependencies.processOrderCogs(supabase, {
           actorEmail: "order-cogs-cron",
+          scheduledIntake: confirmationWindow(now) ? "daily" : "shipping",
           autoApply: false,
           productAutoApply: true,
           archive: false,
