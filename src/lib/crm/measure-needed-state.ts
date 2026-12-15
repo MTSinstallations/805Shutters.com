@@ -1,4 +1,5 @@
 import type { CrmJob, CrmQuote } from "@/lib/crm/types";
+import { requiresTechnicalMeasure } from "@/lib/crm/technical-measure-requirement";
 
 export const MEASURE_NEEDED_META_KEY = "measure_needed";
 
@@ -36,7 +37,7 @@ export function getMeasureNeededMeta(meta: unknown): CrmMeasureNeededMeta {
 }
 
 export function isMeasureNeededJob(job: Pick<CrmJob, "meta" | "status">) {
-  return job.status === "sold" && getMeasureNeededMeta(job.meta).status === "needed";
+  return requiresTechnicalMeasure(job) && job.status === "sold" && getMeasureNeededMeta(job.meta).status === "needed";
 }
 
 export function isTechnicalMeasureDecision(value: unknown): value is TechnicalMeasureDecision {
@@ -48,6 +49,7 @@ export function technicalMeasureSmsLine(_status?: CrmMeasureNeededStatus | null)
 }
 
 export function measureNeededLabel(job: Pick<CrmJob, "meta">) {
+  if (!requiresTechnicalMeasure(job)) return "No technical measure required";
   const measure = getMeasureNeededMeta(job.meta);
   if (measure.status === "needed") {
     if (measure.schedule_status === "scheduled" && measure.scheduled_start_at) {

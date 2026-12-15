@@ -144,6 +144,41 @@ describe("sold jobs skip the in-app technical measure", () => {
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
+  it("does not open a technical measure form when the job is waived", async () => {
+    const job = {
+      id: "job-1",
+      status: "quoted",
+      customer_name: "Jane Smith",
+      next_action: "Call customer",
+      meta: { technical_measure: { required: false, words: "already measured" }, measure_needed: { status: "needed" } },
+    };
+    const salesQuote = {
+      id: "sales-1",
+      status: "draft",
+      quote_v2_revision: 4,
+      total_amount: 1800,
+      customer_name: "Jane Smith",
+      share_token: "sale-token",
+    };
+    const { tables, db } = memory({ sales_quotes: [salesQuote], crm_jobs: [job], crm_activity_events: [] });
+    mocks.advance.mockImplementation(async () => {
+      tables.crm_jobs[0].status = "sold";
+      return { id: "crm-quote", status: "sold", job_id: job.id };
+    });
+
+    await markSalesQuoteSold(db, salesQuote.id, actor, {
+      measureDecision: "needed",
+      expectedRevision: 4,
+      acknowledgedTotal: 1800,
+    });
+
+    expect(mocks.form).not.toHaveBeenCalled();
+    expect(tables.crm_jobs[0].meta).toMatchObject({
+      technical_measure: { required: false },
+      measure_needed: { status: "not_needed" },
+    });
+  });
+
   it("creates the signed-contract vendor packet for an e-signed quote that stored needed", async () => {
     const design = {
       id: "design-1",
@@ -233,5 +268,87 @@ describe("sold jobs skip the in-app technical measure", () => {
     });
     expect(mocks.form).toHaveBeenCalled();
     expect(mocks.createClient).not.toHaveBeenCalled();
+  });
+
+  it("queues the signed contract for order without a technical measure form when the job is waived", async () => {
+    const design = {
+      id: "design-1",
+      product_id: "roller",
+      program_id: null,
+      fabric: null,
+      details: {},
+      surcharges: [],
+      motorization: [],
+      unit_price: 450,
+      price_status: "ok",
+      price_breakdown: {},
+      label: "A",
+      sort_order: 0,
+    };
+    const line = {
+      id: "line-1",
+      quote_id: "quote-1",
+      room: "Living Room",
+      quantity: 1,
+      sort_order: 0,
+      selected_design_id: design.id,
+      discount_percent: 0,
+      width_in: 36,
+      height_in: 48,
+      designs: [design],
+    };
+    const quote = {
+      id: "quote-1",
+      job_id: "job-1",
+      share_token: "sign-token",
+      quote_number: "805-100",
+      customer_name: "Jamie Sample",
+      customer_phone: "8055550100",
+      customer_email: "jamie@example.com",
+      customer_address: "100 Example Lane",
+      status: "sent",
+      signed_at: null,
+      archived_at: null,
+      quote_group_id: null,
+      external_id: null,
+      meta: { measure_needed: { status: "needed", form_status: "draft" } },
+    };
+    const job = {
+      id: "job-1",
+      status: "quoted",
+      customer_name: "Jamie Sample",
+      phone: "8055550100",
+      email: "jamie@example.com",
+      address: "100 Example Lane",
+      city: "Ventura",
+      next_action: "Send quote",
+      meta: {
+        technical_measure: { required: false, words: "already measured", recorded_at: "2026-12-14T18:00:00.000Z" },
+        measure_needed: { status: "needed", form_status: "draft" },
+      },
+    };
+    const { tables, db } = memory({
+      crm_quotes: [quote],
+      crm_quote_line_items: [line],
+      crm_jobs: [job],
+      crm_quote_bookkeeping_entries: [],
+      crm_quote_bookkeeping_payments: [],
+      crm_quote_bookkeeping_credits: [],
+      crm_customers: [],
+      crm_customer_contracts: [],
+      crm_vendor_order_drafts: [],
+      crm_activity_events: [],
+    });
+
+    await acceptPublicQuote(db, "sign-token", {
+      printedName: "Jamie Sample",
+      signature: "Jamie Sample",
+      acknowledgedTotal: 450,
+      notify: false,
+    });
+
+    expect(mocks.form).not.toHaveBeenCalled();
+    expect(tables.crm_vendor_order_drafts.length).toBeGreaterThan(0);
+    expect(tables.crm_jobs[0].meta).toMatchObject({ technical_measure: { required: false } });
   });
 });

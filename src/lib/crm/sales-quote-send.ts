@@ -11,6 +11,7 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import { CrmAuthError } from "@/lib/crm/auth";
 import { markMeasureNotNeededForJob, requestMeasureNeededForJob } from "@/lib/crm/measure-needed";
 import { ensureTechnicalMeasureForm } from "@/lib/crm/technical-measures";
+import { requiresTechnicalMeasure } from "@/lib/crm/technical-measure-requirement";
 import {
   getMeasureNeededMeta,
   isTechnicalMeasureDecision,
@@ -122,7 +123,15 @@ export async function markSalesQuoteSold(
   );
   await syncTechnicalMeasureDecisionForSoldCrmQuote(supabase, crmQuote, actor, measureDecision, "in_home_sold");
   if (typeof crmQuote.job_id === "string") {
-    await ensureTechnicalMeasureForm(supabase, { jobId: crmQuote.job_id, quoteId: crmQuote.id }, actor);
+    const { data: measuredJob, error: measuredJobError } = await supabase
+      .from("crm_jobs")
+      .select("meta")
+      .eq("id", crmQuote.job_id)
+      .maybeSingle();
+    if (measuredJobError) throw new CrmAuthError(502, "The sold job could not be checked for a technical measure.");
+    if (requiresTechnicalMeasure(measuredJob)) {
+      await ensureTechnicalMeasureForm(supabase, { jobId: crmQuote.job_id, quoteId: crmQuote.id }, actor);
+    }
   }
   const installerForm = await ensureSoldQuoteInstallerDelivery(supabase, crmQuote);
 

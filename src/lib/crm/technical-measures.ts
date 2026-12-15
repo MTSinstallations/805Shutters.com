@@ -8,6 +8,7 @@ import { recordCrmActivity } from "@/lib/crm/backend";
 import { parseAdjustments, round2, selectedDesign } from "@/lib/crm/quote-builder";
 import { loadQuoteBuilder } from "@/lib/crm/quote-builder";
 import { getMeasureNeededMeta, MEASURE_NEEDED_META_KEY } from "@/lib/crm/measure-needed-state";
+import { requiresTechnicalMeasure } from "@/lib/crm/technical-measure-requirement";
 import type { CrmJob, CrmQuote, CrmQuoteDesign, CrmQuoteDetailValue } from "@/lib/crm/types";
 import { sendEmail, type EmailResult } from "@/lib/notify/email";
 import {
@@ -494,7 +495,7 @@ export async function ensureTechnicalMeasureForm(
   supabase: SupabaseClient,
   input: { jobId: string; quoteId: string },
   actor: CrmActor,
-): Promise<TechnicalMeasureForm> {
+): Promise<TechnicalMeasureForm | null> {
   const existing = await supabase
     .from("crm_technical_measure_forms")
     .select("id,customer_id,contract_id,meta")
@@ -548,6 +549,7 @@ export async function ensureTechnicalMeasureForm(
   ]);
   if (!jobResult.data) throw new CrmAuthError(404, "The sold job was not found for this technical measure.");
   const job = jobResult.data as CrmJob;
+  if (!requiresTechnicalMeasure(job)) return null;
   const signedIds = selectedSignedLineIds(built);
   const lines = built.lineItems.filter((line) => !signedIds || signedIds.has(line.id)).flatMap((line) => {
     const design = selectedDesign(line);
@@ -683,6 +685,15 @@ export async function setTechnicalMeasureSchedulingStatus(
   let scheduleWindow: { startAt: string; endAt: string } | null = null;
 
   if (scheduled) {
+    const { data: linkedJob, error: linkedJobError } = await supabase
+      .from("crm_jobs")
+      .select("id,meta")
+      .eq("id", form.job_id)
+      .maybeSingle();
+    if (linkedJobError || !linkedJob) throw new CrmAuthError(502, "The linked job could not be updated.");
+    if (!requiresTechnicalMeasure(linkedJob)) {
+      throw new CrmAuthError(409, "This job does not require a technical measure.");
+    }
     scheduleWindow = normalizeTechnicalMeasureScheduleWindow(window?.startAt, window?.endAt);
     const calendarRecord = {
       job_id: form.job_id,
@@ -891,8 +902,11 @@ export async function setTechnicalMeasureArchived(
 export function soldQuoteNeedsTechnicalMeasureForm(
   quote: { id: string; job_id: string | null },
   formQuoteIds: ReadonlySet<string>,
+  job?: { meta?: unknown } | null,
 ) {
-  return Boolean(quote.job_id) && !formQuoteIds.has(quote.id);
+  if (!quote.job_id || formQuoteIds.has(quote.id)) return false;
+  if (job && !requiresTechnicalMeasure(job)) return false;
+  return true;
 }
 
 export async function reconcileSoldTechnicalMeasureForms(
@@ -915,16 +929,27 @@ export async function reconcileSoldTechnicalMeasureForms(
   if (quotesResult.error || formsResult.error) return { created: 0, failed: 0 };
 
   const formQuoteIds = new Set((formsResult.data || []).map((row) => String(row.quote_id)));
-  const candidates = ((quotesResult.data || []) as Array<{ id: string; job_id: string | null }>)
-    .filter((quote) => soldQuoteNeedsTechnicalMeasureForm(quote, formQuoteIds));
+  const quotes = (quotesResult.data || []) as Array<{ id: string; job_id: string | null }>;
+  const jobIds = [...new Set(quotes.map((quote) => quote.job_id).filter((id): id is string => Boolean(id)))];
+  const jobsResult = jobIds.length
+    ? await supabase.from("crm_jobs").select("id,meta").in("id", jobIds)
+    : { data: [], error: null };
+  const jobById = jobsResult.error
+    ? null
+    : new Map((jobsResult.data || []).map((row) => [String(row.id), row as { id: string; meta?: unknown }]));
+  const candidates = quotes.filter((quote) => soldQuoteNeedsTechnicalMeasureForm(
+    quote,
+    formQuoteIds,
+    jobById && quote.job_id ? jobById.get(quote.job_id) ?? null : null,
+  ));
   if (!candidates.length) return { created: 0, failed: 0 };
 
   let created = 0;
   let failed = 0;
   for (const quote of candidates) {
     try {
-      await ensureTechnicalMeasureForm(supabase, { jobId: quote.job_id!, quoteId: quote.id }, actor);
-      created += 1;
+      const form = await ensureTechnicalMeasureForm(supabase, { jobId: quote.job_id!, quoteId: quote.id }, actor);
+      if (form) created += 1;
     } catch (error) {
       failed += 1;
       console.error("technical measure reconciliation failed", { jobId: quote.job_id, quoteId: quote.id, error });

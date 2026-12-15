@@ -174,6 +174,11 @@ describe("manual job tracking stages", () => {
     await expect(updateJobTrackingStage(db.client, { quoteId: QUOTE_ID, stage: "ordered" }, actor)).resolves.toMatchObject({ jobTracking: { stage: "ordered" } });
   });
 
+  it("advances a job flagged as not requiring a technical measure past the order stage", async () => {
+    const db = database({ job: { meta: { technical_measure: { required: false, words: "already measured" }, measure_needed: { status: "needed", form_status: "draft" } } } });
+    await expect(updateJobTrackingStage(db.client, { quoteId: QUOTE_ID, stage: "ordered" }, actor)).resolves.toMatchObject({ jobTracking: { stage: "ordered" } });
+  });
+
   it.each([{ status: "not_needed" }, { status: "measured", form_status: "submitted" }])("accepts cleared measure gate: %j", async (measure) => {
     const db = database({ job: { meta: { measure_needed: measure } } });
     await expect(updateJobTrackingStage(db.client, { quoteId: QUOTE_ID, stage: "ordered" }, actor)).resolves.toMatchObject({ jobTracking: { stage: "ordered" } });

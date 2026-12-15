@@ -30,6 +30,16 @@ describe("job tracking projection", () => {
     expect(items.find(item => item.job?.id === "job-2")?.technicalMeasureUrl).toBeNull();
   });
 
+  it("does not count a waived job as a missing technical measure", () => {
+    const item = view({
+      jobs: [job({ meta: { technical_measure: { required: false, words: "already measured" }, measure_needed: { status: "needed", form_status: "draft" } } })],
+      quotes: [quote()],
+    })[0];
+    expect(item.measureStatus).toBe("No technical measure required");
+    expect(item.technicalMeasureUrl).toBeNull();
+    expect(item.stageId).toBe("sold_need_deposit");
+  });
+
   it("does not turn an unsold quote into a purchased order from the parent label", () => {
     const item = view({ jobs: [job()], quotes: [quote({ status: "sent", sold_at: null, signed_at: null })] })[0];
     expect(item.isSale).toBe(false);

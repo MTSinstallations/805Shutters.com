@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INSTALLER_FORM_RECIPIENT,
+  installerHandoffWithoutSubmittedMeasure,
   buildNoMeasureInstallerFormHandoff,
   buildInstallerFormEmail,
   buildInstallerFormPdf,
@@ -11,6 +12,17 @@ import {
 } from "./installer-forms";
 import { pendingInstallationHandoffDeliveryState } from "./installation-handoff";
 import { DEFAULT_INSTALLER_PACKET_RECIPIENTS } from "./installer-delivery-outbox";
+
+it("uses the no-measure installer handoff when the job is waived or already marked not needed", () => {
+  expect(installerHandoffWithoutSubmittedMeasure(null)).toBe(false);
+  expect(installerHandoffWithoutSubmittedMeasure({ meta: {} })).toBe(false);
+  expect(installerHandoffWithoutSubmittedMeasure({ meta: { measure_needed: { status: "needed" } } })).toBe(false);
+  expect(installerHandoffWithoutSubmittedMeasure({ meta: { measure_needed: { status: "not_needed" } } })).toBe(true);
+  expect(installerHandoffWithoutSubmittedMeasure({
+    meta: { technical_measure: { required: false }, measure_needed: { status: "needed" } },
+  })).toBe(true);
+  expect(installerHandoffWithoutSubmittedMeasure({ meta: { technical_measure: { required: "false" } } })).toBe(false);
+});
 
 it("keeps the technical-measure handoff on its existing inbox", () => {
   expect(INSTALLER_FORM_RECIPIENT).toBe("wcbot@mail.grokbot.com");
