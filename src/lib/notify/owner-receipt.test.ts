@@ -61,6 +61,8 @@ it("rejects tampering, expiry and wrong keys", async () => {
 it("keeps SMS for other destinations, excessive input or missing configuration", () => {
   expect(ownerMessage("+18055550111", "text", samples[0])).toEqual({ body: "text" });
   expect(ownerMessage(OWNER_PHONE, "text", { kind: "facebook", name: "X".repeat(2000) })).toEqual({ body: "text" });
+  expect(ownerMessage(OWNER_PHONE, "text", { kind: "booking", name: "Test", details: [],
+    startAt: "2026-12-15T22:00:00Z", service: "X".repeat(361) })).toEqual({ body: "text" });
   vi.stubEnv("OWNER_RECEIPTS_ENABLED", "false");
   expect(ownerMessage(OWNER_PHONE, "text", samples[0])).toEqual({ body: "text" });
   vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
@@ -97,16 +99,22 @@ it("limits booking, reschedule and cancellation images to the owner", async () =
   vi.stubEnv("JESSICA_805_APPOINTMENT_SMS_NUMBER", "+18055550110");
   const sender = vi.fn().mockResolvedValue({ sent: true, sid: "MMfixture" });
   const appointment = { assignedTo: "Jessica", title: "Sample Home consultation",
+    productInterest: "honeycomb shades",
     startAt: "2026-12-15T18:00:00Z", endAt: "2026-12-15T19:00:00Z" };
   await sendCalendarAssignmentSms(appointment, sender);
   expect(sender.mock.calls[0][0].mediaUrls).toBeUndefined();
   expect(sender.mock.calls[1][0].mediaUrls).toHaveLength(1);
+  const created = new URL(sender.mock.calls[1][0].mediaUrls[0]);
+  expect(openReceipt(created.searchParams.get("v")!)).toMatchObject({
+    service: "honeycomb shades", details: ["Assigned to Jessica"],
+  });
   for (const action of ["rescheduled", "canceled"] as const) {
     const previousStartAt = "2026-12-14T19:00:00Z";
     await sendCalendarAssignmentSms({ ...appointment, action, previousStartAt }, sender);
     expect(sender.mock.calls.at(-2)![0].mediaUrls).toBeUndefined();
     const url = new URL(sender.mock.calls.at(-1)![0].mediaUrls[0]);
-    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ action, previousStartAt, startAt: appointment.startAt });
+    expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ action, previousStartAt, startAt: appointment.startAt,
+      details: ["Assigned to Jessica", "honeycomb shades"] });
   }
   await sendCalendarAssignmentSms({ ...appointment, action: "rescheduled" }, sender);
   expect(sender.mock.calls.at(-1)![0].mediaUrls).toBeUndefined();

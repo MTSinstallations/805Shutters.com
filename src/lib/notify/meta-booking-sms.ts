@@ -7,7 +7,7 @@ import { sendSms, toE164, isTwilioConfigured } from "./twilio";
 
 export const META_BOOKING_SMS_ACTION = "meta_booking_sms";
 export type MetaBookingSmsDetails = {
-  bookingChannel?: BookingSource; endAt?: string;
+  bookingChannel?: BookingSource; endAt?: string; productInterest?: string;
   calendarEventId: string; metaSource: MetaSource; name: string; phone: string; address: string; startAt: string;
 };
 
@@ -45,7 +45,7 @@ export async function sendMetaBookingSms(db: SupabaseClient, input: MetaBookingS
     to, ownerAlert: true, timeoutMs: 8000,
     ...ownerMessage(to, metaBookingMessage(input), {
       kind: "booking", name: input.name, phone: input.phone, address: input.address,
-      startAt: input.startAt, endAt: input.endAt, source: channel, details: [],
+      startAt: input.startAt, endAt: input.endAt, source: channel, service: input.productInterest, details: [],
     }),
     statusCallback: `https://www.805shutters.com/api/webhooks/meta-booking-sms/?id=${id}`,
   });

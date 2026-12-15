@@ -196,9 +196,9 @@ async function sendStaffSmsAlerts(details: BookingAutomationDetails) {
       const ownerAlert = isMikeAlertRecipient(to);
       const message = ownerAlert ? ownerMessage(to, body, {
         kind: "booking", source: details.bookingChannel || "Website", name: details.name, startAt: details.startAt, endAt: details.endAt,
-        phone: details.phone, address: details.address,
+        phone: details.phone, address: details.address, service: details.productInterest,
         details: [
-          details.email, details.productTypes.length ? details.productInterest : "",
+          details.email,
           details.windowCount ? `Windows: ${details.windowCount}` : "",
           formatDuration(details.appointmentDurationMinutes),
           details.followUpRequested ? "Follow-up requested" : "No follow-up needed",
@@ -597,7 +597,8 @@ export async function settleAgentStaffSms(
   const body = agentStaffBookingText(payload);
   const message = recipient === "Mike" ? ownerMessage(to, body, {
     kind: "booking", source: "Phone agent", name: payload.name || "Customer", phone: payload.phone,
-    startAt: payload.startAt, endAt: payload.endAt, address: payload.address, details: ["Assigned to Jessica"],
+    startAt: payload.startAt, endAt: payload.endAt, address: payload.address, service: payload.productInterest,
+    details: ["Assigned to Jessica"],
   }) : { body };
   const result = await sendAgentStaffBookingSms({ to, ...message, body: message.body || AGENT_STAFF_SMS_FOOTER });
   if (result.sent && result.sid) {

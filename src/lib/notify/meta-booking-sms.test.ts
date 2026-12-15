@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { metaAttributionSource } from "@/lib/meta-booking-alert";
 import { sendMetaBookingSms, metaBookingMessage } from "./meta-booking-sms";
+import { OWNER_PHONE } from "./owner-alert-routing";
+import { openReceipt } from "./owner-receipt";
 
 function database() {
   const rows = new Map<string, any>();
@@ -31,6 +33,16 @@ beforeEach(() => {
   vi.stubEnv("TWILIO_FROM_PHONE", "+18055550100"); vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", "+18055550101");
 });
 afterEach(() => vi.unstubAllEnvs());
+
+it("includes the product in the dedicated owner picture for Meta bookings", async () => {
+  vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", OWNER_PHONE);
+  vi.stubEnv("OWNER_RECEIPTS_ENABLED", "true");
+  vi.stubEnv("OWNER_RECEIPT_KEY", "c".repeat(64));
+  const send = vi.fn().mockResolvedValue({ sent: true, sid: "MMfixture" });
+  await sendMetaBookingSms(database().db, { ...input, productInterest: "Roller shades" }, send);
+  const url = new URL(send.mock.calls[0][0].mediaUrls[0]);
+  expect(openReceipt(url.searchParams.get("v")!)).toMatchObject({ source: "Meta", service: "Roller shades" });
+});
 
 describe("Meta booking qualification", () => {
   it("does not guess the placement from the campaign's shared facebook tag", () => {

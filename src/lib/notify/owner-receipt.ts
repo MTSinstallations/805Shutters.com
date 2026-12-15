@@ -11,6 +11,7 @@ type Booking = {
   action?: "created" | "rescheduled" | "canceled";
   previousStartAt?: string | null; previousEndAt?: string | null;
   source?: BookingSource;
+  service?: string | null;
   kind: "booking"; name: string; startAt: string; endAt?: string;
   phone?: string | null; address?: string | null; details: string[];
 };
@@ -53,7 +54,7 @@ export function ownerMessage(to: string | null, body: string, receipt?: OwnerRec
     if (receipt.kind === "reminders" && (!receipt.rows.length || receipt.rows.length > 24)) return fallback;
     if (receipt.kind === "sold" && ![receipt.total, receipt.deposit].every(Number.isFinite)) return fallback;
     // Use the original text if a long or unsupported field could be clipped by the image.
-    const lines = receipt.kind === "booking" ? [receipt.name, receipt.address, ...receipt.details]
+    const lines = receipt.kind === "booking" ? [receipt.name, receipt.address, receipt.service, ...receipt.details]
       : receipt.kind === "sold" ? [receipt.name, receipt.customerAddress]
       : receipt.kind === "question" ? [receipt.name, receipt.question, receipt.page]
       : receipt.kind === "weekly" ? [receipt.period]

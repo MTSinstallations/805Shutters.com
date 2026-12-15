@@ -1,6 +1,6 @@
 import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
 import { join } from "node:path";
-import { bookingSource, bookingStyles, bookingTitle } from "./booking-source";
+import { bookingSource, bookingStyles, type BookingSource } from "./booking-source";
 import type { OwnerReceipt } from "./owner-receipt";
 
 const root = process.cwd();
@@ -22,6 +22,22 @@ function tint(hex: string, amount: number) {
 const pacific = (raw: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "America/Los_Angeles" }).format(new Date(raw));
 const time = (raw: string) => pacific(raw, { hour: "numeric", minute: "2-digit" });
+
+export function bookingLabels(card: Extract<OwnerReceipt, { kind: "booking" }>) {
+  const source = bookingSource(card.source);
+  const channel = source === "Repeat Customer" ? "Repeat customer" : source;
+  const service = clean(card.service);
+  const subtitle = [channel, service.charAt(0).toUpperCase() + service.slice(1)].filter(Boolean).join(" · ");
+  const day = pacific(card.startAt, { weekday: "long", month: "short", day: "numeric" });
+  const start = time(card.startAt);
+  let hours = start;
+  if (card.endAt && Number.isFinite(Date.parse(card.endAt))) {
+    const end = time(card.endAt);
+    const samePeriod = start.slice(-2) === end.slice(-2);
+    hours = (samePeriod ? start.replace(/\s*[AP]M$/, "") : start) + "–" + end;
+  }
+  return { source, title: "New Booking", subtitle, day, hours };
+}
 
 export function stripeLabels(purpose: string, balance: number | null) {
   return {
@@ -189,57 +205,94 @@ export async function renderReceipt(card: OwnerReceipt) {
         c.fillStyle = fill;
         c.fill();
       }
-      function brand(color: string, w = 78) {
+      function brand(color: string, w = 78, x = 434 - w, top = 19) {
         const stamp = createCanvas(312, 205);
         const mark = stamp.getContext("2d");
         mark.drawImage(logo, 0, 0, 312, 205);
         mark.globalCompositeOperation = "source-in";
         mark.fillStyle = color;
         mark.fillRect(0, 0, 312, 205);
-        c.drawImage(stamp, 434 - w, 19, w, w * 205 / 312);
+        c.drawImage(stamp, x, top, w, w * 205 / 312);
       }
-      if (socialLead || card.kind === "booking") {
-        const source = card.kind === "booking" ? bookingSource(card.source)
-          : card.kind === "instagram" ? "Instagram" : card.kind === "meta" ? "Meta" : "Facebook";
-        const title = card.kind === "booking" ? bookingTitle(source) : "New " + source + " lead";
+      function sourceHeader(source: BookingSource, height: number) {
         const accent = bookingStyles[source][0];
         const gradient = c.createLinearGradient(0, 0, 460, 0);
         gradient.addColorStop(0, source === "Facebook" ? "#1046b5" : accent);
         gradient.addColorStop(1, source === "Facebook" ? "#2382ff" : tint(accent, .18));
-        c.fillStyle = source === "Instagram" ? instagramGradient(460, 130) : gradient;
-        c.fillRect(0, 0, 460, 130);
+        c.fillStyle = source === "Instagram" ? instagramGradient(460, height) : gradient;
+        c.fillRect(0, 0, 460, height);
         c.save();
-        c.beginPath(); c.rect(0, 0, 460, 130); c.clip();
+        c.beginPath(); c.rect(0, 0, 460, height); c.clip();
         c.lineWidth = 1.6;
         c.strokeStyle = "#ffffff30";
         for (let i = 0; i < 4; i++) {
-          c.beginPath(); c.arc(430, 232, 111 + i * 21, 0, 2 * Math.PI); c.stroke();
+          c.beginPath(); c.arc(430, height + 102, 111 + i * 21, 0, 2 * Math.PI); c.stroke();
         }
         c.restore();
+      }
+      if (card.kind === "booking") {
+        const { source, title, subtitle, day, hours } = bookingLabels(card);
+        const accent = bookingStyles[source][0];
+        const subLines = wrap(subtitle, 21, 416);
+        const height = 179 + (subLines.length - 1) * 27;
+        sourceHeader(source, height);
+        text(title, 230, 56, 57, white, "center", 418, 2.6);
+        subLines.forEach((line, i) => text(line, 230, 111 + i * 27, 21, white, "center", 416, .65));
+
+        // Let the appointment overlap the source banner, independent of subtitle length.
+        y = height - 34;
+        rounded(27, y, 406, 107, 16, tint(accent, .78));
+        rounded(28, y + 1, 404, 105, 15, white);
+        text(day, 48, y + 31, 20, accent, "left", 300, .5);
+        text(hours, 48, y + 71, 33, accent, "left", 303, 1.45);
+        c.save();
+        c.translate(363, y + 31);
+        c.strokeStyle = accent;
+        c.lineWidth = 3.5;
+        c.lineJoin = c.lineCap = "round";
+        c.beginPath(); c.roundRect(3, 7, 37, 33, 5); c.stroke();
+        c.beginPath();
+        c.moveTo(12, 3); c.lineTo(12, 11); c.moveTo(31, 3); c.lineTo(31, 11);
+        c.moveTo(3, 17); c.lineTo(40, 17);
+        c.moveTo(15, 28); c.lineTo(20, 33); c.lineTo(29, 24);
+        c.stroke(); c.restore();
+
+        y += 126;
+        const top = y;
+        const name = clean(card.name) || "Customer";
+        const words = name.split(" ");
+        const initials = words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "");
+        rounded(28, top, 74, 74, 37, tint(accent, .88));
+        text(initials.toUpperCase(), 65, top + 37, 29, accent, "center", 61, 1.1);
+        paragraph(name, 29, dark, false, 1.15, 115, 318);
+        const address = clean(card.address).replace(/,\s*USA$/i, "");
+        if (address) {
+          y += 4;
+          paragraph(address, 18, muted, false, 0, 115, 318);
+        }
+        y = Math.max(top + 74, y);
+        for (const detail of card.details) {
+          y += 6;
+          paragraph(detail, 18, muted, false, 0, 115, 318);
+        }
+        y += 21;
+        rect(28, y, 404, 1.2, "#dce4f3");
+        brand(accent, 70, 28, y + 19);
+        text(phone(card.phone) || "Not provided", 432, y + 42, 25, accent, "right", 300, 1);
+        y += 85;
+      } else if (socialLead) {
+        const source = card.kind === "instagram" ? "Instagram" : card.kind === "meta" ? "Meta" : "Facebook";
+        const title = "New " + source + " lead";
+        const accent = bookingStyles[source][0];
+        sourceHeader(source, 130);
         c.save();
         c.translate(44, 44); c.scale(.82, .82);
         if (source === "Instagram") instagramIcon(0, 0, 19);
         else {
           c.fillStyle = "#ffffff";
           c.beginPath(); c.arc(0, 0, 22, 0, 2 * Math.PI); c.fill();
-          if (source === "Google Maps") {
-            c.fillStyle = accent;
-            c.beginPath(); c.arc(0, -4, 11, Math.PI * .8, Math.PI * 2.2);
-            c.lineTo(0, 16); c.closePath(); c.fill();
-            c.fillStyle = "#ffffff";
-            c.beginPath(); c.arc(0, -4, 4, 0, 2 * Math.PI); c.fill();
-          } else if (source === "Yelp") {
-            c.save(); c.translate(0, 1); c.rotate(-.32);
-            c.fillStyle = accent;
-            for (let i = 0; i < 5; i++) {
-              c.beginPath(); c.moveTo(0, -3); c.lineTo(-5, i ? -13 : -18); c.lineTo(5, i ? -13 : -18);
-              c.closePath(); c.fill(); c.rotate(Math.PI * .4);
-            }
-            c.restore();
-          } else {
-            const icon = bookingStyles[source][1];
-            text(icon, 0, source === "Facebook" ? 5 : 0, icon.length > 1 ? 22 : 34, accent, "center", 36, 1.5);
-          }
+          const icon = bookingStyles[source][1];
+          text(icon, 0, source === "Facebook" ? 5 : 0, icon.length > 1 ? 22 : 34, accent, "center", 36, 1.5);
         }
         c.restore();
         text(title, 73, 44, 23, white, "left", 275, .9);
@@ -252,15 +305,7 @@ export async function renderReceipt(card: OwnerReceipt) {
         text(initials.toUpperCase(), 78, 132, 29, accent, "center", 74, 1);
         y = 193;
         paragraph(name, 37, dark, false, 1.45, 29, 400);
-        if (card.kind === "booking") {
-          if (card.address) paragraph(card.address, 22, muted, false, 0, 30, 400);
-          const day = pacific(card.startAt, { weekday: "short", month: "short", day: "numeric" });
-          const end = card.endAt && Number.isFinite(Date.parse(card.endAt)) ? " – " + time(card.endAt) : "";
-          y += 12;
-          text(day + "  ·  " + time(card.startAt) + end, 30, y + 16, 21, accent, "left", 400, .7);
-          y += 33;
-          for (const item of card.details) paragraph(item, 18, muted, false, 0, 30, 400);
-        } else if (card.city) paragraph(card.city, 22, muted, false, 0, 30, 400);
+        if (card.city) paragraph(card.city, 22, muted, false, 0, 30, 400);
         y += 18;
         rect(30, y, 400, 1.2, "#dce4f3");
         text("Phone", 30, y + 32, 21, muted);
