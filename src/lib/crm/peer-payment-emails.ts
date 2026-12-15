@@ -48,7 +48,7 @@ export function shouldArchivePeerPaymentEmail(outcome: PeerPaymentProcessingOutc
 const PROCESSED_LABEL = "Processed";
 const DEFAULT_MAILBOX = "805shutters@gmail.com";
 
-function headerValue(message: PeerPaymentGmailMessage, name: string) {
+export function headerValue(message: PeerPaymentGmailMessage, name: string) {
   return message.payload?.headers?.find(
     (header) => String(header.name || "").toLowerCase() === name.toLowerCase(),
   )?.value?.trim() || "";
@@ -58,7 +58,7 @@ function decodeBase64Url(data: string) {
   return Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
 }
 
-function collectText(part: GmailMessagePart | undefined): string[] {
+export function collectText(part: GmailMessagePart | undefined): string[] {
   if (!part) return [];
   const own = part.body?.data ? [decodeBase64Url(part.body.data)] : [];
   return own.concat((part.parts || []).flatMap(collectText));
@@ -150,7 +150,7 @@ export function parsePeerPaymentEmail(message: PeerPaymentGmailMessage): PeerPay
   };
 }
 
-async function gmailFetch<T>(accessToken: string, path: string) {
+export async function gmailFetch<T>(accessToken: string, path: string) {
   const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, {
     headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
   });

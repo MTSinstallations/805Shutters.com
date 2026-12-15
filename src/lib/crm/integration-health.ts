@@ -9,7 +9,7 @@ let healthCache: { key: string; until: number; value: Promise<IntegrationHealth[
 /** Append-only operational evidence. Never persist tokens, mail bodies or provider errors. */
 export async function observeIntegration<T>(
   supabase: SupabaseClient | null,
-  processor: IntegrationProcessor,
+  processor: IntegrationProcessor | "bank-receipts",
   operation: () => Promise<T>,
   succeeded: (result: T) => boolean = () => true,
   summarize?: (result: T) => Record<string, number>,

@@ -305,3 +305,15 @@ describe("frequent order intake with twice daily Pacific payment checks", () => 
     expect(deps.activity.some(event => event.action === "order-cogs.succeeded")).toBe(false);
   });
 });
+
+it("checks 805 bank receipts on the scheduled run before the 5 pm card independently of legacy payments",async()=>{
+  const deps=dependencies();
+  deps.now=()=>new Date("2026-12-15T00:50:00Z");
+  deps.processBankReceipts=vi.fn(async()=>{});
+  const res=await runOrderCogsCron(new NextRequest(request().url,{headers:request().headers}),deps);
+  expect(deps.processBankReceipts).toHaveBeenCalledOnce();
+  expect(deps.processPeerPayments).not.toHaveBeenCalled();
+  expect(deps.reconcileSquarePayments).not.toHaveBeenCalled();
+  expect(deps.activity.some(e=>e.action==="bank-receipts.succeeded")).toBe(true);
+  expect(res.status).toBe(200);
+});

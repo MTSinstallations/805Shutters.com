@@ -1,3 +1,4 @@
+import { processBankReceipts } from "@/lib/crm/bank-receipts";
 import { bearerSecretMatches } from "@/lib/crm/bearer-secret";
 import { observeIntegration } from "@/lib/crm/integration-health";
 import { NextRequest, NextResponse } from "next/server";
@@ -22,6 +23,7 @@ export type OrderCogsCronDependencies = {
   processOrderCogs: typeof processOrderCogsInbox;
   reconcileSquarePayments: typeof reconcileRecentSquarePayments;
   processPeerPayments: typeof processPeerPaymentEmails;
+  processBankReceipts?: typeof processBankReceipts;
 };
 
 type OrderCogsRunSummary = {
@@ -59,6 +61,7 @@ const defaultDependencies: OrderCogsCronDependencies = {
   processOrderCogs: processScheduledOrderMailboxes,
   reconcileSquarePayments: reconcileRecentSquarePayments,
   processPeerPayments: processPeerPaymentEmails,
+  processBankReceipts,
 };
 
 function requireCronAccess(request: NextRequest, env: OrderCogsCronDependencies["env"]) {
@@ -102,7 +105,7 @@ export async function runOrderCogsCron(
     if (!supabase) throw new CrmAuthError(503, "Dedicated Supabase database is not configured.");
     // Start independent email intake immediately: a failed or slow vendor scan
     // must not prevent customer receipts from being checked within this invocation.
-    const [orders, squarePayments, peerPayments] = await Promise.all([
+    const [orders, squarePayments, peerPayments, bankReceipts] = await Promise.all([
       runAuxiliaryProcessor(
         "Order email processing",
         "Order email processing is temporarily unavailable.",
@@ -126,6 +129,10 @@ export async function runOrderCogsCron(
         () => observeIntegration(supabase, "peer-payment-email", () => dependencies.processPeerPayments(supabase), result => result.errors === 0),
         result => result.errors === 0,
       ) : Promise.resolve({ result: null, state: { status: "skipped" as const } }),
+      dependencies.processBankReceipts && request.method === "GET"
+        ? observeIntegration(supabase, "bank-receipts", () => dependencies.processBankReceipts!(supabase))
+            .then(()=>"completed",()=>"failed")
+        : Promise.resolve("skipped")
     ]);
     const counts = orders.result ? orderCogsRunCounts(orders.result) : undefined;
     return NextResponse.json({
@@ -134,11 +141,12 @@ export async function runOrderCogsCron(
       squarePayments: squarePayments.result,
       peerPayments: peerPayments.result,
       processorStates: {
+        ...(bankReceipts==="skipped" ? {} : { bankReceipts: {status:bankReceipts} }),
         orderCogs: orders.state,
         squarePayments: squarePayments.state,
         peerPayments: peerPayments.state,
       },
-    }, { status: orders.state.status === "failed" || peerPayments.state.status === "failed" ? 502 : 200 });
+    }, { status: bankReceipts === "failed" || orders.state.status === "failed" || peerPayments.state.status === "failed" ? 502 : 200 });
   } catch (error) {
     return crmAuthErrorResponse(error);
   }

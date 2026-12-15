@@ -35,6 +35,10 @@ export async function alertFailedStripePayment(
   });
   if (claim.error?.code === "23505") return "duplicate";
   if (claim.error) throw new Error("Could not record Stripe payment failure.");
+  return sendOwnerFailure(db, id, metadata, send);
+}
+
+export async function sendOwnerFailure(db: SupabaseClient, id: string, metadata: Record<string,unknown>, send: typeof sendSms = sendSms){
   const gate = ownerPaymentAlertGate();
   const result = gate.ok
     ? await send({to:gate.to, body:"Payment failed", ownerAlert:true, timeoutMs:10000})
@@ -44,7 +48,7 @@ export async function alertFailedStripePayment(
     metadata: { ...metadata, sms:status, providerId:result.sid, providerStatus:result.providerStatus,
       skipped:result.skipped, uncertain:result.uncertain, errorCode:result.errorCode },
   }).eq("id",id);
-  if (saved.error) throw new Error("Stripe failure text status needs review.");
-  if (!result.sent) console.error("Stripe payment failure owner text needs review.");
+  if (saved.error) throw new Error("Failure text status needs review.");
+  if (!result.sent) console.error("Payment failure owner text needs review.");
   return status;
 }
