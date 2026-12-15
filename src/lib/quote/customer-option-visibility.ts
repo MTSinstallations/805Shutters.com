@@ -106,6 +106,9 @@ const CONTRACT_INTERNAL_CATCH_ALLS = new Set([
   "tpost",
   "t_post_count",
   "tpost_count",
+  "req",
+  "price_group",
+  "pricegroup",
 ]);
 
 export function contractDetailKey(value: string): string {
@@ -148,9 +151,22 @@ export function isCustomerHiddenDetailLabel(label: string): boolean {
   return CUSTOMER_OPTION_SUFFIXES.some((suffix) => key.endsWith(suffix));
 }
 
+/** Drop a parenthetical only when it is internal pricing language. Other asides stay. */
+export function stripCustomerPricingAsides(value: string): string {
+  return value
+    .replace(/\((?:[^()]|\([^()]*\))*\)/g, (segment) => /\b(?:priced|price group|cost basis|grid sheet|upcharge|freight|net)\b|\bgroup\s*\d/i.test(segment) ? "" : segment)
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+,/g, ",")
+    .replace(/,\s*,/g, ",")
+    .trim();
+}
+
 export function customerVisibleNoteText(...candidates: unknown[]): string | null {
   for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (typeof candidate === "string" && candidate.trim()) {
+      const text = stripCustomerPricingAsides(candidate.trim());
+      if (text) return text;
+    }
   }
   return null;
 }
