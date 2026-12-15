@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CrmAuthError } from "@/lib/crm/auth";
 import { ensureShareToken, loadPublicQuoteByToken, type PublicQuote } from "@/lib/crm/public-quote";
 import { getMeasureNeededMeta } from "@/lib/crm/measure-needed-state";
+import { requiresTechnicalMeasure } from "@/lib/crm/technical-measure-requirement";
 import { sendEmail, type EmailResult } from "@/lib/notify/email";
 import { brandIdentity } from "@/lib/brand-identity";
 import { getProduct } from "@/lib/quote/catalog";
@@ -292,6 +293,12 @@ export function buildNoMeasureInstallerFormHandoff(
   });
 }
 
+/** A missing submitted measure can still hand off when the job does not need one. */
+export function installerHandoffWithoutSubmittedMeasure(job: { meta?: unknown } | null | undefined): boolean {
+  if (!job) return false;
+  return !requiresTechnicalMeasure(job) || getMeasureNeededMeta(job.meta).status === "not_needed";
+}
+
 export async function prepareInstallerFormInstallationHandoff(
   supabase: SupabaseClient,
   form: InstallerFormRow,
@@ -389,7 +396,7 @@ export async function prepareInstallerFormInstallationHandoff(
           : null,
       durationMinutes: measure.meta?.installation_duration_minutes,
     });
-  } else if (getMeasureNeededMeta(jobResult.data?.meta).status === "not_needed") {
+  } else if (installerHandoffWithoutSubmittedMeasure(jobResult.data)) {
     const sourceCustomerId = contract?.customer_id;
     if (!sourceCustomerId) {
       throw new CrmAuthError(

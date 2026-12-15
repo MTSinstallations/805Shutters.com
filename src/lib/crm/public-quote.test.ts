@@ -83,6 +83,13 @@ describe("signed contract technical measure decision", () => {
     )).toBe("not_needed");
   });
 
+  it("does not require a measure when the job is explicitly waived", () => {
+    expect(technicalMeasureDecisionForSignedQuote(
+      { meta: { measure_needed: { status: "needed" } } },
+      { meta: { technical_measure: { required: false, words: "already measured" } } },
+    )).toBe("not_needed");
+  });
+
   it("keeps an explicit not-needed decision", () => {
     expect(technicalMeasureDecisionForSignedQuote(
       { meta: { measure_needed: { status: "not_needed" } } },

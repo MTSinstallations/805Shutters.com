@@ -25,6 +25,7 @@ import { shutterFrameProfile } from "@/lib/quote/shutter-frame-profiles";
 import { customerQuoteOptions, customerQuoteProductName, customerQuoteStyleName, customerQuoteText } from "@/lib/crm/customer-quote-branding";
 import { customerVisibleNoteText } from "@/lib/quote/customer-option-visibility";
 import { ensureTechnicalMeasureForm } from "@/lib/crm/technical-measures";
+import { requiresTechnicalMeasure } from "@/lib/crm/technical-measure-requirement";
 import {
   getMeasureNeededMeta,
   MEASURE_NEEDED_META_KEY,
@@ -1514,7 +1515,7 @@ async function syncSignedQuoteArtifacts(
   const { data: job } = quote.job_id
     ? await supabase
         .from("crm_jobs")
-        .select("id, customer_name, phone, email, address, city, notes")
+        .select("id, customer_name, phone, email, address, city, notes, meta")
         .eq("id", quote.job_id)
         .maybeSingle()
     : { data: null };
@@ -1527,7 +1528,9 @@ async function syncSignedQuoteArtifacts(
     address?: string | null;
     city?: string | null;
     notes?: string | null;
+    meta?: unknown;
   } | null;
+  const holdForTechnicalMeasure = technicalMeasure === "needed" && requiresTechnicalMeasure(jobRow);
   const customerName = pub.customerName || jobRow?.customer_name || "Linked customer";
   const customer = await upsertCrmCustomer(supabase, {
     displayName: customerName,
@@ -1582,7 +1585,7 @@ async function syncSignedQuoteArtifacts(
     jobId: quote.job_id || jobRow?.id || "",
     quoteId: quote.id,
     quoteNumber: quote.quote_number,
-    measureStatus: technicalMeasure === "needed" ? "measure_required" as const : "no_measure" as const,
+    measureStatus: holdForTechnicalMeasure ? "measure_required" as const : "no_measure" as const,
     generatedAt: signedAt,
   };
   const orderManifest = buildSignedContractOrderManifest(built, orderManifestContext);
@@ -1591,7 +1594,7 @@ async function syncSignedQuoteArtifacts(
     sourceKind: "signed_contract",
     sourceId: `contract:${quote.id}`,
   });
-  if (technicalMeasure !== "needed") {
+  if (!holdForTechnicalMeasure) {
     const sourceRevision = `signed_contract:${quote.id}:${signedAt}`;
     const taskContext = {
       sourceKind: "signed_contract" as const,
@@ -1638,7 +1641,7 @@ async function syncSignedQuoteArtifacts(
       customerEmail: quote.customer_email || jobRow?.email || null,
       jobsiteAddress: pub.customerAddress || jobRow?.address || null,
       jobNotes: quote.notes || jobRow?.notes || "",
-      holdForTechnicalMeasure: technicalMeasure === "needed",
+      holdForTechnicalMeasure,
     }, onyxLines);
     // A customer may sign a subset of a mixed quote that excludes its Onyx
     // alternative. In that case there is intentionally no Onyx packet.
@@ -1797,8 +1800,9 @@ async function saveTechnicalMeasureDecisionForQuote(
 
 export function technicalMeasureDecisionForSignedQuote(
   _quote: Pick<CrmQuote, "meta">,
-  _job: Pick<CrmJob, "meta"> | null,
+  job: Pick<CrmJob, "meta"> | null,
 ): TechnicalMeasureDecision {
+  if (!requiresTechnicalMeasure(job)) return "not_needed";
   // Every job is measured outside this app. A stored "needed" decision is ignored.
   return "not_needed";
 }
@@ -1887,7 +1891,7 @@ export async function acceptPublicQuote(
         signature,
         soldTotal: pub.total,
       });
-      if (soldSync.job) {
+      if (soldSync.job && requiresTechnicalMeasure(soldSync.job)) {
         await ensureTechnicalMeasureForm(
           supabase,
           { jobId: soldSync.job.id, quoteId: quote.id },
@@ -2127,7 +2131,7 @@ export async function acceptPublicQuote(
     technicalMeasure,
   };
 
-  if (soldSync.job) {
+  if (soldSync.job && requiresTechnicalMeasure(soldSync.job)) {
     await ensureTechnicalMeasureForm(
       supabase,
       { jobId: soldSync.job.id, quoteId: signedQuote.id },

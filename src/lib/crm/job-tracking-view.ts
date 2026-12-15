@@ -1,6 +1,7 @@
 import { deriveJobProgress, type JobProgress, type InstallerOutcomeEvidence, type ProgressSourceHealth } from "./job-progress";
 import type { CrmBookkeepingRow, CrmCustomerContract, CrmCustomerFile, CrmInstallationInvoiceEmail, CrmJob, CrmOrderCogsEmail, CrmQuote } from "@/lib/crm/types";
 import { getMeasureNeededMeta, objectMeta } from "@/lib/crm/measure-needed-state";
+import { requiresTechnicalMeasure } from "@/lib/crm/technical-measure-requirement";
 
 export const JOB_TRACKING_STAGES = [
   { id: "attention", label: "Needs Attention", color: "#ad4f2f" },
@@ -163,12 +164,21 @@ export function buildJobTrackingView(input: JobTrackingViewInput): JobTrackingVi
       orderReference: row?.manufacturerOrderRef || quote?.manufacturer_order_ref || null,
       orderedAt: validDate(recordedDates.ordered_at) || validDate(quote?.ordered_at), installedAt: validDate(recordedDates.installed_at) || validDate(quote?.installed_at),
       technicalMeasureUrl: measure.form_status === "submitted" && typeof measure.form_id === "string" && measure.form_id.trim() ? `/crm/technical-measures/${encodeURIComponent(measure.form_id.trim())}` : null,
-      measureStatus: measure.status === "measured" ? "Measured" : measure.status === "not_needed" ? "Not needed" : measure.status === "needed" ? "Needed" : "Not recorded",
+      measureStatus: jobTrackingMeasureStatus(job),
       notes: [...new Set([row?.notes, quote?.notes, job?.notes].filter(Boolean))].join("\n"), nextAction: job?.next_action || "", manualStage: Boolean(override),
     };
     const progress = deriveJobProgress({ ...base, recordedStage: override, unambiguousJob, fulfillment: input.fulfillment, ownedActions: input.ownedActions, installerOutcomes: input.installerOutcomes, sourceHealth: input.sourceHealth });
     return { ...base, progress, nextAction: progress.nextAction, stageId: progress.stage };
   }).sort((a, b) => (b.soldDate ? Date.parse(b.soldDate) : -Infinity) - (a.soldDate ? Date.parse(a.soldDate) : -Infinity) || a.id.localeCompare(b.id));
+}
+
+export function jobTrackingMeasureStatus(job: { meta?: unknown } | null | undefined): string {
+  if (job && !requiresTechnicalMeasure(job)) return "No technical measure required";
+  const measure = getMeasureNeededMeta(job?.meta);
+  if (measure.status === "measured") return "Measured";
+  if (measure.status === "not_needed") return "Not needed";
+  if (measure.status === "needed") return "Needed";
+  return "Not recorded";
 }
 
 export function filterJobTrackingView(items: JobTrackingViewItem[], filter: JobTrackingFilter, search = "") {

@@ -6,6 +6,7 @@ import {
   buildSignedContractVendorOrderPreparations,
   persistVendorOrderPreparations,
 } from "@/lib/crm/vendor-orders/manufacturer-order-task-store";
+import { signedContractPacketReadyToOrder } from "@/lib/crm/technical-measure-requirement";
 
 export const runtime = "nodejs";
 
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
     if (artifactsError) throw new CrmAuthError(502, "Signed-contract order packets could not be loaded for backfill.");
     const jobIds = Array.from(new Set((artifacts || []).map((row) => row.job_id).filter(Boolean)));
     const { data: jobs } = jobIds.length
-      ? await supabase.from("crm_jobs").select("id,customer_name,phone,email,address,city").in("id", jobIds)
+      ? await supabase.from("crm_jobs").select("id,customer_name,phone,email,address,city,meta").in("id", jobIds)
       : { data: [] };
     const jobById = new Map((jobs || []).map((job) => [job.id, job]));
 
@@ -56,8 +57,9 @@ export async function POST(request: NextRequest) {
       try {
         const current = object(object(artifact.meta).current_manifest);
         const manifest = object(current.manifest) as unknown as AgenticOrderManifest;
-        if (manifest.coverPage?.measureStatus !== "no_measure" || !artifact.job_id || !artifact.quote_id) continue;
-        const job = object(jobById.get(artifact.job_id));
+        const jobRecord = jobById.get(artifact.job_id);
+        if (!signedContractPacketReadyToOrder(manifest.coverPage?.measureStatus, jobRecord) || !artifact.job_id || !artifact.quote_id) continue;
+        const job = object(jobRecord);
         const generatedAt = String(current.generatedAt || new Date().toISOString());
         const context = {
           sourceKind: "signed_contract" as const,

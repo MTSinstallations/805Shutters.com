@@ -21,6 +21,14 @@ describe('job status queues', () => {
     expect(buildJobStatusQueues(dashboard)).toMatchObject({ active_jobs: ['a'], need_to_order: [] });
   });
 
+  it('keeps a job that does not require a technical measure in the order queue', () => {
+    const dashboard = data({
+      jobs: [job('a', { technical_measure: { required: false }, measure_needed: { status: 'needed', form_status: 'draft' } })],
+      quotes: [quote('a')],
+    });
+    expect(buildJobStatusQueues(dashboard, undefined, now)).toMatchObject({ active_jobs: ['a'], need_to_order: ['a'] });
+  });
+
   it('does not leave a not_needed job with no submitted form out of the order queue', () => {
     const dashboard = data({ jobs: [job('a', { measure_needed: { status: 'not_needed' } })], quotes: [quote('a')] });
     expect(buildJobStatusQueues(dashboard).need_to_order).toEqual(['a']);

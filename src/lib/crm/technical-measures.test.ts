@@ -168,6 +168,16 @@ describe("technical measure sold-job recovery", () => {
       { id: "quote-2", job_id: null },
       new Set(),
     )).toBe(false);
+    expect(soldQuoteNeedsTechnicalMeasureForm(
+      { id: "quote-3", job_id: "job-3" },
+      new Set(),
+      { meta: { technical_measure: { required: false } } },
+    )).toBe(false);
+    expect(soldQuoteNeedsTechnicalMeasureForm(
+      { id: "quote-4", job_id: "job-4" },
+      new Set(),
+      { meta: { technical_measure: { required: "false" } } },
+    )).toBe(true);
   });
 
   it("recognizes archived metadata without deleting the form", () => {
