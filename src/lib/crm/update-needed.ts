@@ -14,6 +14,15 @@ export type UpdateItem = {
   kind: UpdateKind; id: string; name: string; reference: string; due: number;
 };
 const hour = 3600000;
+// Use the appointment's Pacific start, even if the visit ran past 2.
+// Resolve 5 p.m. on the target calendar day so DST cannot shift the check.
+function firstQuoteCheck(start: string, visitDay: string) {
+  const cutoff = zonedTimeToUtc(visitDay, "14:00").getTime();
+  const checkDay = Date.parse(start) <= cutoff
+    ? visitDay : losAngelesDateString(new Date(cutoff + 24 * hour));
+  return zonedTimeToUtc(checkDay, "17:00").getTime();
+}
+
 function time(value?: string | null) {
   const ms = Date.parse(value || "");
   return Number.isFinite(ms) ? ms : 0;
@@ -57,7 +66,8 @@ export function updateTimers(data: CrmDashboardData, items = buildOperationsItem
         (!sent || sent >= time(event.start_at))) continue;
     const name = event.customer_name || job?.customer_name || event.title;
     if (testRecord.test(name) || testRecord.test(job?.source || "") || event.meta?.is_test) continue;
-    timers.push({ kind: "quote", name, id: event.id, reference: losAngelesDateString(new Date(event.end_at)), due: time(event.end_at) });
+    const reference = losAngelesDateString(new Date(event.start_at));
+    timers.push({ kind: "quote", name, id: event.id, reference, due: firstQuoteCheck(event.start_at, reference) });
   }
   for (const item of items) {
     const s = item.source;

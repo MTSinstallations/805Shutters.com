@@ -43,6 +43,29 @@ it("includes same-evening visits and unresolved older ones, skips sent, canceled
   expect(venusRows(updateGroups([...timers, { ...timers[0], kind: "deposit" }], today))).toHaveLength(2);
   expect(venusRows(updateGroups([{...timers[0],kind:"balance"}],today))).toEqual([]);
 });
+it("uses the Pacific start through 2 p.m. inclusive and waits until 5 p.m. for both lists", () => {
+  const visits = data([
+    { start_at: ago(4), end_at: ago(2) },
+    { start_at: ago(3), end_at: ago(1) },
+    { start_at: new Date(today - 3 * hour + 60000).toISOString(), end_at: ago(1) },
+  ]);
+  const timers = updateTimers(visits, [], evening);
+  const ids = (at: number) => venusRows(updateGroups(timers, at)).map(row => row.appointment_id);
+  expect(updateGroups(timers, today - 1)).toEqual([]);
+  expect(ids(today)).toEqual(["0","1"]);
+  expect(ids(today + 24 * hour - 1)).toEqual(["0","1"]);
+  expect(ids(today + 24 * hour)).toEqual(["0","1","2"]);
+});
+it.each([
+  ["2026-03-07T23:00Z", "2026-03-09T00:00Z"],
+  ["2026-10-31T22:00Z", "2026-11-02T01:00Z"],
+  ["2026-12-31T23:00Z", "2027-01-02T01:00Z"],
+])("checks a late visit on %s the next Pacific evening", (start, check) => {
+  const visits = data([{start_at: start, end_at: new Date(Date.parse(start) + hour).toISOString()}]);
+  const [timer] = updateTimers(visits, [], new Date(check));
+  expect(timer.due).toBe(Date.parse(check));
+  expect(timer.reference).toBe(start.slice(0,10));
+});
 it("requires 12 elapsed hours from signature for an unpaid deposit", () => {
   const item = sale();
   item.source.signedAt = ago(12);
@@ -143,4 +166,12 @@ it("rejects changed images and replay, records only approval hashes and quote-on
   expect(send).toHaveBeenCalledTimes(1);
   expect(JSON.stringify([...store.values()])).not.toContain("owner-receipt");
   expect([...store.values()][0].after_data.quotes).toHaveLength(1);
+  // Recheck both channels on subsequent evenings, stopping on CRM delivery.
+  const next = new Date(today + 24 * hour);
+  expect((await runUpdates(db,load,next,send)).status).toBe("accepted");
+  expect((await runUpdates(db,load,next,send)).status).toBe("duplicate");
+  const delivered = async () => data([{quoteStatus:"sent",quote_sent_at:ago(1)}]);
+  expect((await runUpdates(db,delivered,new Date(today + 48 * hour),send)).status).toBe("empty");
+  expect(send).toHaveBeenCalledTimes(2);
+  expect([...store.values()].filter(row => row.action === "update_needed.venus")).toHaveLength(2);
 });
