@@ -420,3 +420,7 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # Carrier/tool requests use signatures checked by the function, not a Supabase JWT.
 [functions.voice-805]
 verify_jwt = false
+
+# Custom bearer verification is performed inside this function.
+[functions.hub-api]
+verify_jwt = false

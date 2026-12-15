@@ -42,6 +42,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "supabase/functions/hub-api",
     "node_modules"
   ]
 }
