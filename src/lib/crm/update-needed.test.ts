@@ -175,3 +175,23 @@ it("rejects changed images and replay, records only approval hashes and quote-on
   expect(send).toHaveBeenCalledTimes(2);
   expect([...store.values()].filter(row => row.action === "update_needed.venus")).toHaveLength(2);
 });
+
+it("pauses only the matching pending deposit through day five and restores the original deadline on failure", () => {
+  const item = sale();
+  const d = data();
+  item.source.signedAt = ago(144);
+  item.source.depositOutstanding = 500;
+  Object.assign(item.source.row!, { jobId: "job", quoteId: "quote", payments: [] });
+  const p = { jobId: "job", quoteId: "quote", entryId: null, initiatedAt: today - 24 * hour };
+  d.processingDeposits = [p];
+  const kinds = () => updateTimers(d, [item], evening).map(t => t.kind);
+  expect(kinds()).toEqual([]);
+  d.processingDeposits = [{ ...p, initiatedAt: p.initiatedAt + 1 }];
+  expect(kinds()).toEqual(["deposit"]);
+  d.processingDeposits = [{ ...p, quoteId: "other" }, { ...p, jobId: "other" }, { ...p, initiatedAt: today - 145 * hour }];
+  expect(kinds()).toEqual(["deposit"]);
+  d.processingDeposits = [];
+  expect(updateTimers(d,[item],evening)[0].due).toBe(today - 132 * hour);
+  item.source.depositOutstanding = 0;
+  expect(kinds()).toEqual([]);
+});

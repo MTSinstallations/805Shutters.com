@@ -1,3 +1,4 @@
+import { processingDeposits } from "./stripe-processing";
 import { businessToday } from "@/lib/crm/business-date";
 import { ACTIVE_DESIGN_COLUMNS, activeDesignEvidence } from "./active-design-evidence";
 import { appointmentCustomerFields } from "./calendar-customer-fields";
@@ -1811,7 +1812,7 @@ export async function loadCrmDashboardData(supabase: CrmSupabaseClient, options:
     fulfillmentScopesResult,fulfillmentLinesResult,productMovementsResult,serviceVisitsResult,
     mtsInstallLinksResult,
     integrationHealth,
-    sentDeliveryResult
+    sentDeliveryResult, pendingDeposits
   ] = await Promise.all([
     // Read complete ledgers so old jobs and payments cannot fall outside a row cap.
     loadCompleteCrmTable(supabase, "crm_jobs", "created_at"),
@@ -1848,7 +1849,8 @@ export async function loadCrmDashboardData(supabase: CrmSupabaseClient, options:
     loadSentDeliveryQuoteIds(supabase).then(
       (ids) => ({ data: ids, error: null as { message: string } | null }),
       (error: unknown) => ({ data: null as Set<string> | null, error: { message: error instanceof Error ? error.message : "Quote delivery evidence could not be loaded." } })
-    )
+    ),
+    processingDeposits(supabase).catch(() => null)
   ]);
 
   if (
@@ -2038,7 +2040,8 @@ export async function loadCrmDashboardData(supabase: CrmSupabaseClient, options:
     const formId = optionalText(row.id), jobId = optionalText(row.job_id), submittedAt = optionalText(row.submitted_at);
     return formId && jobId && submittedAt ? [{ formId, jobId, quoteId: optionalText(row.quote_id), submittedAt }] : [];
   });
-  return { ...dashboard, technicalMeasureSubmissions, ownedActions: (ownedActionsResult.error ? [] : ownedActionsResult.data || []) as unknown as import("./owned-actions").OwnedAction[], integrationHealth, loadWarnings: sourceHealth.filter(source=>source.state!=="complete").map(source=>source.message || `Could not load ${source.source}. Related details may be incomplete.`) };
+  if (!pendingDeposits) sourceHealth.push({source:"processing deposits",state:"unavailable",loadedAt,message:"Stripe processing status unavailable."});
+  return { ...dashboard, ...(pendingDeposits?.length ? { processingDeposits: pendingDeposits } : {}), technicalMeasureSubmissions, ownedActions: (ownedActionsResult.error ? [] : ownedActionsResult.data || []) as unknown as import("./owned-actions").OwnedAction[], integrationHealth, loadWarnings: sourceHealth.filter(source=>source.state!=="complete").map(source=>source.message || `Could not load ${source.source}. Related details may be incomplete.`) };
 }
 
 export async function createCrmJob(supabase: CrmSupabaseClient, payload: Record<string, unknown>, actor: CrmActor) {

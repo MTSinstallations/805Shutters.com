@@ -996,6 +996,7 @@ export type CrmClosedSalesReport = {
 };
 
 export type CrmDashboardData = {
+  processingDeposits?: import("./stripe-processing").ProcessingDeposit[];
   technicalMeasureSubmissions?: Array<{ formId: string; jobId: string; quoteId: string | null; submittedAt: string }>;
   /** Dated sale history, calculated before display/status projections. */
   closedSales?: CrmClosedSalesReport;

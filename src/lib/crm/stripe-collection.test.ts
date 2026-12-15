@@ -321,3 +321,18 @@ it("never creates Stripe checkout when historical retirement is unresolved", asy
   await expect(createStripePaymentLink(db, input)).rejects.toThrow("retirement unresolved");
   expect(stripeRequest).not.toHaveBeenCalled(); expect(db.rpc).toHaveBeenCalledTimes(1);
 });
+
+it("saves the customer's charge time while processing and leaves the ledger alone", async () => {
+  const db = database();
+  vi.mocked(stripeRequest)
+    .mockResolvedValueOnce({id:"cs",livemode:false,metadata:{crm_request_id:row.id},currency:"usd",
+      amount_total:50000,payment_intent:"pi",status:"complete"})
+    .mockResolvedValueOnce({id:"pi",livemode:false,metadata:{crm_request_id:row.id},currency:"usd",
+      amount:50000,amount_received:0,status:"processing",created:100,latest_charge:{id:"ch",created:200}});
+  const result = await synchronizeStripeRequest(db, {...row,session_id:"cs",fingerprint:"fixture"});
+  expect(result.status).toBe("processing");
+  expect(db.from("crm_stripe_objects").upsert).toHaveBeenCalledWith(expect.objectContaining({
+    details:expect.objectContaining({submitted_at:200,request_id:"request"})
+  }),expect.anything());
+  expect(db.rpc).not.toHaveBeenCalled();
+});

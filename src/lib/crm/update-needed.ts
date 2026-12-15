@@ -53,6 +53,7 @@ const testRecord = /\b(test|testing|dummy|sample|placeholder|fake|codex|e2e)\b/i
 // Return pending timers too, so a dashboard left open can cross deadlines.
 export function updateTimers(data: CrmDashboardData, items = buildOperationsItems(data), now = new Date()) {
   const timers: UpdateItem[] = [];
+  const depositEvidenceMissing = data.sourceHealth?.some(h => h.source === "processing deposits" && h.state !== "complete");
   const jobs = new Map(data.jobs.map(job => [job.id, job]));
   const { pending_quotes } = buildJobStatusQueues(data, items, now, Infinity);
   for (const event of pending_quotes) {
@@ -77,7 +78,14 @@ export function updateTimers(data: CrmDashboardData, items = buildOperationsItem
       kind, due, id: s.id, name: s.customerName, reference: s.row?.quoteNumber || s.quote?.quote_number || "",
     });
     const signed = time(s.signedAt);
-    if (signed && !item.paid && (s.depositOutstanding || 0) > .005) add("deposit", signed + 12 * hour);
+    // A submitted card pauses reminders only. The posted ledger alone
+    // satisfies the deposit and starts the product deadline.
+    const processing = data.processingDeposits?.some(p =>
+      p.jobId === (s.job?.id || s.quote?.job_id || s.row?.jobId) &&
+      (p.quoteId ? p.quoteId === (s.quote?.id || s.row?.quoteId)
+        : !!p.entryId && p.entryId === s.row?.id && s.row.source !== "crm_quote") &&
+      p.initiatedAt >= signed && p.initiatedAt <= signed + 120 * hour && p.initiatedAt <= now.getTime());
+    if (signed && !item.paid && !depositEvidenceMissing && !processing && (s.depositOutstanding || 0) > .005) add("deposit", signed + 12 * hour);
     const paid = depositTime(item);
     const products = item.products.length ? item.products : [item.wholeJob];
     const lines = data.fulfillment?.lines.filter(line => line.quote_id === s.quote?.id) || [];

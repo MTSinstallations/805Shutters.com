@@ -146,6 +146,7 @@ export async function synchronizeStripeRequest(
         details: {
           request_id: r.id,
           charge_id: objectId(payment.latest_charge),
+          ...(charge.created ? { submitted_at: charge.created } : {}),
           refunded_cents: charge.amount_refunded ?? 0,
           disputed: charge.disputed === true,
           receipt_url: charge.receipt_url ?? null,

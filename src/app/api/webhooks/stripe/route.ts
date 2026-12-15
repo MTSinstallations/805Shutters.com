@@ -56,7 +56,15 @@ export async function POST(request: NextRequest) {
   if (saved.error) return new NextResponse("Retry required", { status: 503 });
   after(async () => {
     try {
-      await syncStripeFinance(db);
+      const urgent = event.type === "payment_intent.payment_failed" || event.type === "payment_intent.processing";
+      const started = Date.now();
+      let result = await syncStripeFinance(db, 45000, urgent);
+      // A simultaneous Checkout event may own the recovery lease. Retry
+      // within this function's time budget. The durable queue remains intact.
+      while (urgent && result.status === "busy" && Date.now() - started < 50000) {
+        await new Promise(resolve => setTimeout(resolve, 4000));
+        result = await syncStripeFinance(db, 35000, true);
+      }
     } catch {
       console.error("Stripe recovery requires attention.");
     }

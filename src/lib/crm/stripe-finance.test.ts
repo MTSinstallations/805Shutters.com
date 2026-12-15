@@ -285,3 +285,22 @@ it("retains a failed phase cursor and still recovers independent evidence", asyn
   );
   expect(f.tables.crm_stripe_sync[0].lease_id).toBe(null);
 });
+
+it("handles a verified processing event before historical pages without losing the resume cursor", async () => {
+  const f = database({phase:"refund",refund:"re_prev"},{
+    crm_stripe_events:[{account_id:config.account,livemode:false,id:"evt",processed_at:null,
+      event_type:"payment_intent.processing",object_id:"pi"}],
+    crm_stripe_requests:[{account_id:config.account,livemode:false,id:"r",session_id:null}]
+  });
+  vi.mocked(stripeRequest)
+    .mockResolvedValueOnce({id:"evt",type:"payment_intent.processing",livemode:false,
+      data:{object:{id:"pi",metadata:{crm_request_id:"r"}}}})
+    .mockResolvedValueOnce({id:"pi",livemode:false,status:"processing",created:1,latest_charge:{created:9},
+      metadata:{crm_request_id:"r"}});
+  await syncStripeFinance(f.db,45000,true);
+  expect(vi.mocked(stripeRequest).mock.calls[0][0]).toBe("/v1/events/evt");
+  expect(vi.mocked(stripeRequest).mock.calls[2][0]).toContain("/v1/refunds?limit=25&starting_after=re_prev");
+  expect(f.tables.crm_stripe_objects[0].details.submitted_at).toBe(9);
+  expect(f.tables.crm_stripe_events[0].processed_at).toBeTruthy();
+  expect(synchronizeStripeRequest).toHaveBeenCalledTimes(1);
+});

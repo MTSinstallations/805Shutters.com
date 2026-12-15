@@ -1,3 +1,4 @@
+import { alertFailedStripePayment } from "./stripe-failure-alert";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -58,6 +59,7 @@ export async function storeStripeObject(
         ? {
             request_id: stripeRecord(o.metadata).crm_request_id ?? null,
             charge_id: objectId(o.latest_charge),
+            ...(charge.created ? { submitted_at: charge.created } : {}),
             refunded_cents: charge.amount_refunded ?? 0,
             disputed: charge.disputed === true,
             receipt_url: charge.receipt_url ?? null,
@@ -113,7 +115,7 @@ const endpoints: Record<string, string> = {
 };
 
 /** Each page checkpoints before the next phase. Short runs rotate fairly across every evidence source. */
-export async function syncStripeFinance(db: SupabaseClient, budgetMs = 45000) {
+export async function syncStripeFinance(db: SupabaseClient, budgetMs = 45000, prioritizeEvents = false) {
   const config = await verifyStripeAccount(),
     lease = randomUUID(),
     start = Date.now();
@@ -154,7 +156,9 @@ export async function syncStripeFinance(db: SupabaseClient, budgetMs = 45000) {
       count < stages.length && Date.now() - start < budgetMs;
       count++
     ) {
-      const stage = stages.includes(state.phase as (typeof stages)[number])
+      // Process time-sensitive webhook events before historical imports, preserving the recovery cursor.
+      const urgent = count === 0 && prioritizeEvents && state.phase !== "events";
+      const stage = urgent ? "events" : stages.includes(state.phase as (typeof stages)[number])
         ? (state.phase as (typeof stages)[number])
         : "requests";
       try {
@@ -314,8 +318,9 @@ export async function syncStripeFinance(db: SupabaseClient, budgetMs = 45000) {
                     : e.event_type.startsWith("payment_intent.")
                       ? "payment"
                       : null;
+              let latest: StripeObject | undefined;
               if (kind) {
-                const latest = await stripeRequest(
+                latest = await stripeRequest<StripeObject>(
                   `/v1/${endpoints[kind]}/${encodeURIComponent(e.object_id)}${kind === "payment" ? "?expand[]=latest_charge.balance_transaction" : ""}`,
                 );
                 if (latest.id !== e.object_id)
@@ -342,8 +347,19 @@ export async function syncStripeFinance(db: SupabaseClient, budgetMs = 45000) {
               if (typeof requestId === "string" || paymentId) {
                 const r = await target.maybeSingle();
                 if (r.error) throw new Error("Event target lookup failed.");
-                if (r.data) await synchronizeStripeRequest(db, r.data);
-                else if (!kind)
+                if (r.data) {
+                  if (e.event_type === "payment_intent.payment_failed" && latest && config.livemode) {
+                    try {
+                      const result = await alertFailedStripePayment(db, config.account, event, latest, r.data);
+                      if (result === "review") failures.push(e.id);
+                    } catch {
+                      // A notification error must not keep the deposit in processing.
+                      await synchronizeStripeRequest(db, r.data);
+                      throw new Error("Stripe failure notice needs review.");
+                    }
+                  }
+                  await synchronizeStripeRequest(db, r.data);
+                } else if (!kind)
                   throw new Error(
                     "Unmatched payment notification requires review.",
                   );
@@ -393,6 +409,10 @@ export async function syncStripeFinance(db: SupabaseClient, budgetMs = 45000) {
       } catch {
         // Preserve this phase's cursor, but let independent evidence recover next.
         failures.push(stage);
+      }
+      if (urgent) {
+        await checkpoint();
+        continue;
       }
       state.phase = stages[(stages.indexOf(stage) + 1) % stages.length];
       passComplete = state.phase === "requests";
