@@ -322,3 +322,12 @@
   .closedJobArrow { grid-column:3; grid-row:1 / 4; }
 }
 @media(prefers-reduced-motion:reduce) { .closedJobArrow { transition:none; } }
+
+.updates { border: 1px solid #e2d7bc; border-left: 4px solid #c08328; border-radius: 12px; background: #fffdf8; color: #182e43; margin-block: 12px; }
+.updates summary { padding: 14px 16px; font-weight: 700; cursor: pointer; }
+.updates summary span { display: inline-block; margin-left: 6px; background: #faeacb; color: #74440b; font-size: .82rem; padding: 3px 9px; border-radius: 12px; }
+.updates > div { max-height: 20rem; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,245px),1fr)); gap: 20px; padding: 0 16px 14px; }
+.updates h3 { font-size: .87rem; color: #825216; margin: 0 0 6px; }
+.updates button { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; width: 100%; border: none; border-top: 1px solid #ebe7da; background: transparent; color: inherit; padding: 8px 0; font: inherit; font-size: .85rem; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.updates button:hover { text-decoration: underline; }
+.updates small { white-space: nowrap; color: #536577; }

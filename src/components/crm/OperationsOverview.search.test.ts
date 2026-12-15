@@ -52,6 +52,11 @@ describe('search across all job statuses', () => {
     } as unknown as CrmDashboardData;
     await render(fixture);
     const buttons = () => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Job status queues"] button')];
+    const updates = host.querySelector('details summary')?.closest('details');
+    expect(updates?.textContent).toContain('Update Needed');
+    expect(updates?.textContent).toContain('Stale consultation');
+    expect(updates?.textContent).not.toContain('Future consultation');
+    expect(updates?.textContent).not.toContain('Deposit missing');
     const choose = async (label: string) => act(async () => buttons().find(button => button.querySelector('span')?.textContent === label)!.click());
     expect(buttons().map(button => button.querySelector('span')?.textContent)).toEqual(['Upcoming quotes', 'Pending quotes', 'Need to order', 'Active jobs']);
     expect(buttons().map(button => button.querySelector('strong')?.textContent)).toEqual(['1', '1', '2', '2']);

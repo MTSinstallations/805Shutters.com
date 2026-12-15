@@ -1,5 +1,6 @@
 "use client";
 
+import { updateTimers, updateGroups } from "@/lib/crm/update-needed";
 import { YelpSmsButton } from "./YelpSmsButton";
 
 import { type ActiveJobsSnapshot } from "@/lib/crm/active-jobs";
@@ -234,6 +235,13 @@ export function JobStatusOverview({ data, activeSnapshot, onLoadAll, onDeleteFil
   useEffect(() => { const jobId = new URLSearchParams(window.location.search).get("jobId"); if (jobId) { setSearch(jobId); setFilter("all"); } }, []);
   const items = useMemo(() => data ? buildOperationsItems(data) : activeSnapshot?.items || [], [data, activeSnapshot]);
   const queues = useMemo(() => data ? buildJobStatusQueues(data, items) : activeSnapshot?.queues, [data, items, activeSnapshot]);
+  const [asOf, setAsOf] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setAsOf(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const updates = useMemo(() => updateGroups(data ? updateTimers(data, items, new Date(asOf))
+    : activeSnapshot?.updates || [], asOf), [data, items, activeSnapshot, asOf]);
   async function selectFilter(next: JobStatusFilter | JobStatusQueueId) {
     if (loadingAll) return;
     if (next !== "active" && !(isJobStatusQueue(next) && queues) && !data && onLoadAll) {
@@ -263,6 +271,17 @@ export function JobStatusOverview({ data, activeSnapshot, onLoadAll, onDeleteFil
     <div className={styles.statusQueues} aria-label="Job status queues">
       {jobStatusQueues.map((queue, index) => { const Icon = [CalendarDays, FileClock, PackagePlus, BriefcaseBusiness][index]; return <button type="button" className={styles.statusQueue} key={queue.id} disabled={loadingAll} aria-pressed={!searchQuery && filter === queue.id} onClick={() => void selectFilter(queue.id)}><span className={styles.statusQueueLabel}><Icon size={16} aria-hidden="true" />{queue.label}</span><strong>{queues ? queues[queue.id].length : "—"}</strong><small>{queue.context}</small></button>; })}
     </div>
+    {!appointmentQueue && !searchQuery && updates.length > 0 && <details className={styles.updates} open>
+      <summary>Update Needed <span>{updates.reduce((n, group) => n + group.rows.length, 0)}</span></summary>
+      <div>{updates.map(group => <section key={group.kind}>
+        <h3>{group.label} · {group.rows.length}</h3>
+        {group.rows.map(row => <button type="button" key={row.id} onClick={() => {
+          const visit = (data?.events || activeSnapshot?.updateVisits)?.find(event => event.id === row.id);
+          if (row.kind === "quote" && visit && onOpenAppointment) onOpenAppointment(visit);
+          else setSearch(row.kind === "quote" ? row.name : row.id);
+        }}>{row.name}<small>{row.reference}</small></button>)}
+      </section>)}</div>
+    </details>}
     <CustomerEmailStatus compact />
     <div className={styles.toolbar}><nav aria-label="Job status filters">{jobStatusFilters.map(({id, label, description}) => <button type="button" key={id} title={description} disabled={loadingAll} aria-pressed={filter === id} onClick={() => void selectFilter(filter === id ? "active" : id)}>{label}</button>)}</nav><div className={styles.viewOptions} role="radiogroup" aria-label="Job view"><label className={styles.densityToggle}><input type="radio" name="job-view" checked={!condensed} onChange={() => changeDensity(false)} />Card view</label><label className={styles.densityToggle}><input type="radio" name="job-view" checked={condensed} onChange={() => changeDensity(true)} />List view</label></div><label><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search jobs" placeholder="Search all jobs" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
     {loadingAll ? <p role="status">Loading all jobs…</p> : searchQuery && data ? <p role="status">Searching all job statuses</p> : null}

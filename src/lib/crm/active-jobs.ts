@@ -1,3 +1,4 @@
+import { updateTimers, type UpdateItem } from "./update-needed";
 import { buildOperationsItems, type OperationsItem } from "./operations-overview";
 import type { CrmDashboardData } from "./types";
 import { canDeleteCustomerFile } from "./customer-file-deletion";
@@ -13,6 +14,8 @@ export type ActiveJobsSnapshot = {
   items: OperationsItem[];
   loadWarnings: string[];
   deletableFiles: Record<string, string>;
+  updates?: UpdateItem[];
+  updateVisits?: CrmDashboardData["events"];
   queues?: JobStatusQueueSnapshot;
 };
 
@@ -23,8 +26,12 @@ export type ActiveJobsSnapshot = {
 export function buildActiveJobsSnapshot(data: CrmDashboardData): ActiveJobsSnapshot {
   const allItems = buildOperationsItems(data);
   const items = allItems.filter(isOpenJob);
+  const updates = updateTimers(data, allItems);
+  const visitIds = new Set(updates.filter(row => row.kind === "quote").map(row => row.id));
   return {
     scope: "active",
+    updates,
+    updateVisits: (data.events || []).filter(visit => visitIds.has(visit.id)),
     queues: buildJobStatusQueues(data, allItems),
     items: items.map(item => ({
       ...item,

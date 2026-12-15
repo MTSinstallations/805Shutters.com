@@ -36,7 +36,7 @@ function sentQuote(quote: CrmQuote): boolean {
   return Boolean(quote.sent_at || quoteIsTrackingSale(quote) || quote.status === 'sent');
 }
 
-export function buildJobStatusQueues(data: CrmDashboardData, items = buildOperationsItems(data), now = new Date()): JobStatusQueueSnapshot {
+export function buildJobStatusQueues(data: CrmDashboardData, items = buildOperationsItems(data), now = new Date(), lookbackDays = 7): JobStatusQueueSnapshot {
   const queues: JobStatusQueueSnapshot = { upcoming_quotes: [], pending_quotes: [], need_to_order: [], active_jobs: [] };
   const groups = new Map<string, OperationsItem[]>();
   for (const item of items) groups.set(statusQueueJobKey(item), [...(groups.get(statusQueueJobKey(item)) || []), item]);
@@ -62,7 +62,7 @@ export function buildJobStatusQueues(data: CrmDashboardData, items = buildOperat
     if (!current || Date.parse(event.updated_at) > Date.parse(current.updated_at)) events.set(key, event);
   }
   const pending = new Map<string, CrmCalendarEvent>();
-  const pendingCutoff = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+  const pendingCutoff = now.getTime() - lookbackDays * 24 * 60 * 60 * 1000;
   for (const event of events.values()) {
     if (event.status === 'canceled' || event.status === 'rescheduled') continue;
     const job = event.job_id ? jobs.get(event.job_id) : undefined;

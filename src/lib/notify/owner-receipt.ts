@@ -15,7 +15,7 @@ type Booking = {
   phone?: string | null; address?: string | null; details: string[];
 };
 export type ReminderCard = {
-  kind: "reminders"; date: string; total: number; rows: [string, string][];
+  kind: "reminders"; page?: number; pages?: number; date: string; total: number; rows: [string, string][];
 };
 export type OwnerReceipt = ReminderCard
   | { kind: "facebook" | "instagram" | "meta"; name: string; phone?: string | null; city?: string | null }
@@ -60,7 +60,7 @@ export function ownerMessage(to: string | null, body: string, receipt?: OwnerRec
       : receipt.kind === "facebook" || receipt.kind === "instagram" || receipt.kind === "meta" ? [receipt.name, receipt.city]
       : receipt.kind === "reminders" ? receipt.rows.flat() : [receipt.name];
     const limit = receipt.kind === "reminders" ? 800 : 360;
-    if (lines.join("").length > limit || lines.some(line => line && /[^\x20-\x7E\s\u00A0-\u00FF\u2010-\u2027]/u.test(line))) return fallback;
+    if (lines.join("").length > limit || !(receipt.kind === "reminders" && receipt.page) && lines.some(line => line && /[^\x20-\x7E\s\u00A0-\u00FF\u2010-\u2027]/u.test(line))) return fallback;
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", secret, iv);
     cipher.setAAD(context);

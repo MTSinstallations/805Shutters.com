@@ -307,6 +307,29 @@ export async function renderReceipt(card: OwnerReceipt) {
           text(card.review + (card.review === 1 ? " needs review" : " need review"), 328, 365, 20, "#8d4a11", "center", 187, .55);
         }
         y = 416;
+      } else if (card.kind === "reminders" && card.page) {
+        rect(0, 0, 460, 1320, "#fffdf8");
+        rect(0, 0, 460, 99, dark);
+        text("Update Needed", 24, 34, 29, white, "left", 300, 1);
+        brand(white, 70);
+        text(card.date + "   /   " + card.total + " open", 25, 74, 17, "#dfebfb", "left", 290);
+        text(card.page + " of " + card.pages, 432, 77, 16, "#dfebfb", "right", 95);
+        y = 107;
+        let previous = "";
+        for (const [line, label] of card.rows) {
+          if (label !== previous) {
+            rounded(17, y + 7, 426, 36, 6, "#faeacb");
+            text(label, 29, y + 25, 19, "#754509", "left", 390, .7);
+            previous = label;
+            y += 48;
+          }
+          const [name, reference] = line.split("\n");
+          text(name, 29, y + 20, 19, dark, "left", reference ? 281 : 400, .3);
+          text(reference || "", 431, y + 20, 16, muted, "right", 113);
+          y += 41;
+          rect(28, y, 403, .7, "#d7dde4");
+        }
+        y += 18;
       } else if (card.kind === "reminders") {
         const step = card.rows.length > 12 ? 47 : 59;
         y = 119 + step * card.rows.length;
