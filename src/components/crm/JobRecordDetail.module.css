@@ -19,7 +19,7 @@
 .record .amount { padding:0; background:none; border:0; min-height:0; }
 .metrics small { display:block; font-size:11px; line-height:1.6; color:#b8b6ae; }
 .complete { color:#75dfab; display:flex; align-items:center; gap:6px; font-size:12px; margin-top:8px; }
-.actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:14px 0 26px; }
+.actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:14px 0 26px; }
 .actions button { font-size:12px; text-align:center; }
 .actions b { display:block; font-size:16px; margin-top:4px; font-variant-numeric:tabular-nums; }
 .record .primary { background:#dddcd6; color:#111; border-color:#dddcd6; }

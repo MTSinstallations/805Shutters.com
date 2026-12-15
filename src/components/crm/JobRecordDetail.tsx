@@ -17,7 +17,7 @@ const date = (s: string | null | undefined) => s ? new Date(s.length === 10 ? `$
 function Link({url,children}:{url?:string|null;children:React.ReactNode}) { const href=trackingSafeUrl(url); return href ? <a href={href} target="_blank" rel="noreferrer">{children}<ExternalLink size={13}/></a> : null; }
 const views = [{id:"overview",label:"Overview",Icon:LayoutGrid},{id:"contract",label:"Contract",Icon:FileText},{id:"vendor",label:"Vendor items",Icon:Package},{id:"payments",label:"Payments & adjustments",Icon:Wallet}] as const;
 
-export function JobRecordDetail({item,disabled,onEdit,onFulfillment}:{item:JobTrackingViewItem;disabled:boolean;onEdit:(kind:JobRecordEditKind,paymentType?:"deposit"|"balance")=>void;onFulfillment:()=>void}) {
+export function JobRecordDetail({item,disabled,onEdit,onFulfillment}:{item:JobTrackingViewItem;disabled:boolean;onEdit:(kind:JobRecordEditKind,paymentType?:"deposit"|"balance",method?:"cash")=>void;onFulfillment:()=>void}) {
   const [view,setView]=useState<(typeof views)[number]["id"]>("overview");
   const stage=JOB_TRACKING_STAGES.find(s=>s.id===item.stageId)!;
   const canEdit=Boolean(item.row||(item.quote&&item.isSale));
@@ -41,6 +41,8 @@ export function JobRecordDetail({item,disabled,onEdit,onFulfillment}:{item:JobTr
     </div>
     <div className={styles.actions}>
       <button className={styles.primary} disabled={disabled||!canEdit||item.balanceOutstanding===null||item.balanceOutstanding<=0.005} onClick={()=>onEdit("payment",item.depositOutstanding&&item.depositOutstanding>0?"deposit":"balance")}>Record payment</button>
+      <button type="button" disabled={disabled||!canEdit||item.balanceOutstanding===null||item.balanceOutstanding<=0.005}
+        onClick={()=>onEdit("payment",item.depositOutstanding&&item.depositOutstanding>0?"deposit":"balance","cash")}>Cash received</button>
       <button disabled={disabled||!canEdit||item.balanceOutstanding===null} onClick={()=>onEdit("adjustment")}>Credit / Add charge</button>
       <button disabled={disabled||!canSend||!item.depositOutstanding||item.depositOutstanding<=0} onClick={()=>onEdit("square","deposit")}>Send deposit link <b>{money(item.depositOutstanding)}</b></button>
       <button disabled={disabled||!canSend||!item.squareBalanceOutstanding||item.squareBalanceOutstanding<=0} onClick={()=>onEdit("square","balance")}>Send balance link <b>{money(item.squareBalanceOutstanding)}</b></button>
