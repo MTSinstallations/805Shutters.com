@@ -12,7 +12,16 @@ export type CalendarMonthCloseRate = {
   rate: number | null;
 };
 
-export type CalendarCloseRates = Record<string, CalendarMonthCloseRate>;
+export type CalendarCloseRates = {
+  /** Current closing rate per Pacific month. */
+  months: Record<string, CalendarMonthCloseRate>;
+  /**
+   * Closing rate shown on each sold appointment, by event id: the month's rate
+   * as of that sale. It keeps moving with later appointments until the next
+   * sale (or today), then stays put.
+   */
+  cards: Record<string, number>;
+};
 
 type CloseRateEvent = Pick<
   CrmCalendarEvent,
@@ -54,18 +63,24 @@ function customerKeys(event: CloseRateEvent): string[] {
 
 /**
  * Closing rate per Pacific month: customers who bought divided by customers
- * seen. A customer counts once per month however many appointments they had.
+ * seen. A customer counts once per month however many appointments they had,
+ * at their first appointment of the month.
+ *
+ * Each sold customer's card carries the running rate from their appointment up
+ * to the next sold customer's appointment (or now): with one sale in the first
+ * four customers the card reads 25%, and keeps reading 25% after a later sale,
+ * whose own card shows the new, higher rate.
  */
 export function calendarMonthCloseRates(events: CloseRateEvent[], now: Date = new Date()): CalendarCloseRates {
-  const months = new Map<string, CloseRateEvent[]>();
+  const byMonth = new Map<string, CloseRateEvent[]>();
   for (const event of events) {
     if (!calendarEventCountsTowardCloseRate(event, now)) continue;
     const month = calendarEventMonth(event)!;
-    months.set(month, [...(months.get(month) || []), event]);
+    byMonth.set(month, [...(byMonth.get(month) || []), event]);
   }
 
-  const rates: CalendarCloseRates = {};
-  for (const [month, monthEvents] of months) {
+  const rates: CalendarCloseRates = { months: {}, cards: {} };
+  for (const [month, monthEvents] of byMonth) {
     // Group appointments that share any identity key into one customer.
     const parent = new Map<string, string>();
     const find = (key: string): string => {
@@ -80,25 +95,40 @@ export function calendarMonthCloseRates(events: CloseRateEvent[], now: Date = ne
       for (const key of keys.slice(1)) parent.set(find(key), find(keys[0]));
     }
 
-    const customers = new Map<string, boolean>();
-    for (const event of monthEvents) {
-      const customer = find(customerKeys(event)[0]);
-      customers.set(customer, Boolean(customers.get(customer)) || event.quoteStatus === "sold");
+    const customers = new Map<string, { sold: boolean; eventIds: string[] }>();
+    const ordered = [...monthEvents].sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at) || a.id.localeCompare(b.id));
+    for (const event of ordered) {
+      const key = find(customerKeys(event)[0]);
+      const customer = customers.get(key) || { sold: false, eventIds: [] };
+      customer.sold = customer.sold || event.quoteStatus === "sold";
+      customer.eventIds.push(event.id);
+      customers.set(key, customer);
     }
-    const total = customers.size;
-    const sold = [...customers.values()].filter(Boolean).length;
-    rates[month] = { month, sold, total, rate: total ? Math.round((sold / total) * 100) : null };
+
+    // Map keeps customers in order of their first appointment of the month.
+    const sequence = [...customers.values()];
+    const total = sequence.length;
+    const sold = sequence.filter((customer) => customer.sold).length;
+    rates.months[month] = { month, sold, total, rate: total ? Math.round((sold / total) * 100) : null };
+
+    let soldSoFar = 0;
+    sequence.forEach((customer, index) => {
+      if (!customer.sold) return;
+      soldSoFar += 1;
+      const nextSale = sequence.findIndex((later, laterIndex) => laterIndex > index && later.sold);
+      const seen = nextSale === -1 ? total : nextSale;
+      const rate = Math.round((soldSoFar / seen) * 100);
+      for (const id of customer.eventIds) rates.cards[id] = rate;
+    });
   }
   return rates;
 }
 
-/** The marker text for one appointment card, or null when it does not count. */
+/** The marker text for one appointment card; only sold appointments carry one. */
 export function calendarEventCloseRateLabel(
-  event: CloseRateEvent,
-  rates: CalendarCloseRates | null | undefined,
-  now: Date = new Date()
+  event: Pick<CrmCalendarEvent, "id">,
+  rates: CalendarCloseRates | null | undefined
 ): string | null {
-  if (!rates || !calendarEventCountsTowardCloseRate(event, now)) return null;
-  const rate = rates[calendarEventMonth(event)!]?.rate;
+  const rate = rates?.cards?.[event.id];
   return rate == null ? null : `${rate}%`;
 }

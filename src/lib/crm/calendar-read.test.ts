@@ -32,5 +32,6 @@ it("returns the closing rate for every whole month on screen", async () => {
   } } as unknown as SupabaseClient;
   const result = await loadCalendarSnapshot(db,"2026-11-29T08:00:00.000Z","2026-12-06T08:00:00.000Z");
   expect(filters).toContainEqual(["start_at","2026-11-01T07:00:00.000Z"]);
-  expect(result.closeRates["2026-12"]).toEqual({ month:"2026-12", sold:1, total:1, rate:100 });
+  expect(result.closeRates.months["2026-12"]).toEqual({ month:"2026-12", sold:1, total:1, rate:100 });
+  expect(result.closeRates.cards).toEqual({ event:100 });
 });
