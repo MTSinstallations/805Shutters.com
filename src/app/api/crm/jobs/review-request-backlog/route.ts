@@ -5,6 +5,7 @@
 // job.meta so nobody can ever be texted twice. CRM-authenticated users only.
 import { NextRequest, NextResponse } from "next/server";
 import { crmAuthErrorResponse, requireCrmUser } from "@/lib/crm/auth";
+import { closeoutSmsDecisions } from "@/lib/crm/closeout-sms";
 import { getReviewRequestMeta, maybeSendReviewRequestForJob, reviewRequestLink } from "@/lib/crm/review-request";
 
 export const runtime = "nodejs";
@@ -28,10 +29,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const candidates = (data || []).filter(
+    const unhandled = (data || []).filter(
       (job) => digits(job.phone).length >= 10 && !getReviewRequestMeta(job.meta).status
     );
 
+    const decisions = await closeoutSmsDecisions(supabase, unhandled);
+    const candidates = unhandled.filter(job => decisions.get(job.id) === null);
     return NextResponse.json({
       linkConfigured: Boolean(reviewRequestLink()),
       candidateCount: candidates.length,

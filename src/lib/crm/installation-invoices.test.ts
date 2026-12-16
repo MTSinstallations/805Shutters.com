@@ -403,6 +403,7 @@ describe("installation invoice workflow updates", () => {
       installed_at: "2026-06-20T12:00:00.000Z",
       meta: {
         existing: true,
+        inferredInstalledAt: "2026-06-20T12:00:00.000Z",
         installationInvoiceMessageId: "gmail-1",
         installationInvoicePreviousQuoteStatus: "received"
       }
@@ -446,7 +447,7 @@ describe("installation invoice workflow updates", () => {
       subject: "Service Report COMPLETE",
       body:
         "Service Report\nCOMPLETE\nJob # 4623-5900\nWork reported complete\nCUSTOMER\nClarissa Palomaria\n" +
-        "CUSTOMER SIGN-OFF\nRecorded on July 1, 2026\nPayment method: Check | COD collected/due: $1,507.50"
+        "REPORT DATE\nWednesday, July 1, 2026\nCUSTOMER SIGN-OFF\nRecorded on July 1, 2026\nPayment method: Check | COD collected/due: $1,507.50"
     });
     const patches = buildCompletedServiceReportWorkflowPatches({
       currentQuote: { status: "received", installed_at: null, meta: { existing: true } },
@@ -474,6 +475,7 @@ describe("installation invoice workflow updates", () => {
       next_action: "Collect payment",
       meta: {
         owner: "Jessica",
+        completedServiceReportDate: "Wednesday, July 1, 2026",
         completedServiceReportAppliedBy: "installation-email-cron",
         completedServiceReportPreviousJobStatus: "ordered"
       }

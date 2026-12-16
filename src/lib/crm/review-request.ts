@@ -12,7 +12,8 @@
 // this module does nothing and writes nothing.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sendSms } from "@/lib/notify/twilio";
+import { customerCloseoutSmsSkipReason } from "./closeout-sms";
+import { sendSms, type SmsResult } from "@/lib/notify/twilio";
 import { objectMeta } from "@/lib/crm/measure-needed-state";
 import type { CrmJob, CrmJobStatus } from "@/lib/crm/types";
 
@@ -94,7 +95,10 @@ export async function maybeSendReviewRequestForJob(
     }
 
     const now = new Date().toISOString();
-    const sms = await sendSms({ to: job.phone, body: buildReviewRequestSmsBody(job as CrmJob, link) });
+    const skipped = await customerCloseoutSmsSkipReason(supabase, job);
+    const sms: SmsResult = skipped
+      ? { sent: false, skipped }
+      : await sendSms({ to: job.phone, body: buildReviewRequestSmsBody(job as CrmJob, link) });
 
     // Twilio-unconfigured environments (local dev) leave no stamp so production
     // can still send when the same transition is replayed there.

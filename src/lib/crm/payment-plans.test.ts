@@ -32,7 +32,7 @@ const sendSmsMock = vi.mocked(sendSms);
 type Row = Record<string, unknown>;
 
 /** Tiny stub covering the exact query shapes payment-plans.ts uses. */
-function makeSupabase(job: Row | null, options: { entry?: Row | null; jobs?: Row[] } = {}) {
+function makeSupabase(job: Row | null, options: { entry?: Row | null; jobs?: Row[]; installedAt?: string } = {}) {
   const state = { job, payments: [] as Row[], planWrites: [] as Row[] };
   const supabase = {
     from: vi.fn((table: string) => {
@@ -62,9 +62,16 @@ function makeSupabase(job: Row | null, options: { entry?: Row | null; jobs?: Row
           })
         };
       }
+      if (["crm_quotes", "crm_job_mts_install_links", "crm_installer_forms", "crm_installation_invoice_emails"].includes(table)) {
+        return { select: () => ({ in: async () => ({
+          data: table === "crm_quotes" ? [{ job_id: job?.id, installed_at: options.installedAt || businessToday() }] : [],
+          error: null
+        }) }) };
+      }
       if (table === "crm_quote_bookkeeping_entries") {
         return {
           select: vi.fn(() => ({
+            in: async () => ({ data: [], error: null }),
             eq: vi.fn(() => ({
               limit: vi.fn(() => ({
                 maybeSingle: vi.fn(async () => ({ data: options.entry ?? null, error: null }))
@@ -227,6 +234,23 @@ describe("activatePaymentPlanForJob", () => {
     expect(saved.installments.map((i) => i.due_date)).toEqual(["2026-07-05", "2026-08-05", "2026-09-05"]);
     expect(sendSmsMock).toHaveBeenCalledOnce();
     expect(String(sendSmsMock.mock.calls[0][0].body)).toContain("due today");
+  });
+
+  it("activates a late plan silently, including its first reminder, while retaining staff alerts", async () => {
+    vi.stubEnv("MIKE_805_SALES_SMS_NUMBER", "8055550000");
+    const pending = { ...activePlan(), status: "pending_install" };
+    const { supabase, state } = makeSupabase(baseJob({ meta: { [PAYMENT_PLAN_META_KEY]: pending } }), { installedAt: "2020-01-01" });
+    expect(await activatePaymentPlanForJob(supabase, "job-1", actor, "2026-07-05")).toEqual({ activated: true });
+    const saved = getPaymentPlanMeta(state.job?.meta)!;
+    expect(saved.status).toBe("active");
+    expect(saved.installments[0].due_date).toBe("2026-07-05");
+    expect(saved.activation_sms_skipped_reason).toContain("more than 7 days");
+    await runPaymentPlanReminders(supabase, new Date("2026-07-05T17:00:00Z"));
+    expect(sendSmsMock).not.toHaveBeenCalled();
+    await runPaymentPlanReminders(supabase, new Date("2026-07-15T17:00:00Z"));
+    expect(sendSmsMock).toHaveBeenCalledWith(expect.objectContaining({ to: "8055550000", body: expect.stringContaining("OVERDUE") }));
+    expect(sendSmsMock).not.toHaveBeenCalledWith(expect.objectContaining({ to: "8055551234" }));
+    vi.unstubAllEnvs();
   });
 
   it("does nothing without a pending plan", async () => {

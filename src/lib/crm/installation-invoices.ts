@@ -1275,6 +1275,7 @@ export function buildInstallationInvoiceWorkflowPatches(input: {
           meta: {
             ...metadataRecord(input.currentQuote.meta),
             ...workflowMeta,
+            ...(!input.currentQuote.installed_at ? { inferredInstalledAt: input.now } : {}),
             installationInvoicePreviousQuoteStatus: quoteStatus || null
           }
         }
@@ -1311,6 +1312,7 @@ export function buildCompletedServiceReportWorkflowPatches(input: {
     completedServiceReportMessageId: input.messageId,
     completedServiceReportThreadId: input.threadId || null,
     completedServiceReportJobNumber: input.serviceReport.jobNumber,
+    completedServiceReportDate: input.serviceReport.reportDate,
     completedServiceReportCodAmount: input.serviceReport.codAmount,
     completedServiceReportPaymentMethod: input.serviceReport.paymentMethod,
     completedServiceReportAppliedBy: input.actorEmail || "installation-email-puller",
@@ -1330,6 +1332,7 @@ export function buildCompletedServiceReportWorkflowPatches(input: {
           meta: {
             ...metadataRecord(input.currentQuote.meta),
             ...workflowMeta,
+            ...(!input.currentQuote.installed_at ? { inferredInstalledAt: input.now } : {}),
             completedServiceReportPreviousQuoteStatus: quoteStatus || null
           }
         }

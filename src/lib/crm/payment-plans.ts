@@ -1,3 +1,4 @@
+import { customerCloseoutSmsSkipReason } from "./closeout-sms";
 import { businessToday } from "@/lib/crm/business-date";
 import {CrmAuthError} from './auth';
 import { isMikeAlertRecipient } from "@/lib/notify/owner-alert-routing";
@@ -227,19 +228,21 @@ export async function activatePaymentPlanForJob(
     const plan = getPaymentPlanMeta(job.meta);
     if (!plan || plan.status !== "pending_install") return { activated: false };
 
+    const skipped = await customerCloseoutSmsSkipReason(supabase, job);
     const anchor = anchorDate || todayIso();
     const dueDates = scheduleDueDates(anchor, plan.installments.length);
     const activated: CrmPaymentPlanMeta = {
       ...plan,
+      ...(skipped ? { activation_sms_skipped_reason: skipped } : {}),
       status: "active",
       activated_at: new Date().toISOString(),
       installments: plan.installments.map((inst, i) => ({ ...inst, due_date: dueDates[i] }))
     };
 
     await savePlan(supabase, job, activated);
-    await recordActivity(supabase, actor, jobId, "payment_plan.activate", { anchor, due_dates: dueDates });
+    await recordActivity(supabase, actor, jobId, "payment_plan.activate", { anchor, due_dates: dueDates, sms_skipped_reason: skipped });
 
-    if (job.phone) {
+    if (job.phone && !skipped) {
       const first = activated.installments[0];
       const feeNote = first.card_fee ? ` (includes ${plan.card_fee_percent || 3}% card processing fee)` : "";
       const setupUrl = autopaySetupUrl(activated);
@@ -405,7 +408,10 @@ export async function runPaymentPlanReminders(supabase: CrmSupabaseClient, now: 
       if (inst.paid_at || !inst.due_date) continue;
       const untilDue = daysBetween(today, inst.due_date);
 
-      if (untilDue >= 0 && untilDue <= REMINDER_LEAD_DAYS && !inst.reminder_sent_at && jobRow.phone) {
+      // A sweep must not recreate the suppressed first-payment text.
+      // Later monthly installments and shop alerts are independent.
+      const notifyCustomer = jobRow.phone && !(i === 0 && plan.activation_sms_skipped_reason);
+      if (untilDue >= 0 && untilDue <= REMINDER_LEAD_DAYS && !inst.reminder_sent_at && notifyCustomer) {
         const when = untilDue === 0 ? "today" : `on ${inst.due_date}`;
         const setupUrl = autopaySetupUrl(plan);
         const tail = autopayLinked(plan)
@@ -425,7 +431,7 @@ export async function runPaymentPlanReminders(supabase: CrmSupabaseClient, now: 
           changed = true;
         }
       } else if (untilDue < -OVERDUE_GRACE_DAYS && !inst.overdue_notice_sent_at) {
-        if (jobRow.phone) {
+        if (notifyCustomer) {
           await sendSms({
             to: jobRow.phone,
             body:

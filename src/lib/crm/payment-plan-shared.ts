@@ -50,6 +50,7 @@ export type CrmPaymentPlanMeta = {
   created_at: string;
   created_by: string;
   activated_at: string | null;
+  activation_sms_skipped_reason?: string;
   canceled_at?: string | null;
   canceled_by?: string | null;
   completed_at?: string | null;

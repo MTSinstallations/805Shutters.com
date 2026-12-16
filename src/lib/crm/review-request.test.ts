@@ -23,11 +23,12 @@ const recordActivityMock = vi.mocked(recordCrmActivity);
 
 type JobRow = Record<string, unknown>;
 
-function makeSupabase(job: JobRow | null) {
+function makeSupabase(job: JobRow | null, installedAt = new Date().toISOString()) {
   const updates: Array<Record<string, unknown>> = [];
   const supabase = {
-    from: vi.fn(() => ({
+    from: vi.fn((table: string) => ({
       select: vi.fn(() => ({
+        in: async () => ({ data: table === "crm_quotes" ? [{ job_id: job?.id, installed_at: installedAt }] : [], error: null }),
         eq: vi.fn(() => ({
           maybeSingle: vi.fn(async () => ({ data: job, error: null }))
         }))
@@ -112,6 +113,19 @@ describe("maybeSendReviewRequestForJob", () => {
     expect(stamped.request_source).toBe("job_update");
     expect(recordActivityMock).toHaveBeenCalledOnce();
   });
+
+  it.each(["job_update", "backlog", "installation_invoice", "completed_service_report"])(
+    "records a silent close for an old installation via %s",
+    async source => {
+      const { supabase, updates } = makeSupabase({ ...baseJob, status: "closed", updated_at: new Date().toISOString() }, "2020-01-01");
+      const result = await maybeSendReviewRequestForJob(supabase, "job-1", actor, source);
+      expect(result.status).toBe("skipped");
+      expect(sendSmsMock).not.toHaveBeenCalled();
+      expect(getReviewRequestMeta(updates[0].meta)).toMatchObject({
+        status: "skipped", sent_at: null, request_source: source, skipped_reason: expect.stringContaining("more than 7 days")
+      });
+    }
+  );
 
   it("never sends twice for the same job", async () => {
     const { supabase, updates } = makeSupabase({

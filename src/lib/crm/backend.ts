@@ -3199,7 +3199,10 @@ export async function createCrmQuote(supabase: CrmSupabaseClient, payload: Recor
     customer_phone: optionalText(payload.customer_phone) || optionalText(payload.phone) || linkedJob.phone || null,
     customer_address: optionalText(payload.customer_address) || optionalText(payload.address) || linkedJob.address || null,
     notes: optionalText(payload.notes),
-    meta: metadataWithActor(payload, actor, "createdBy")
+    meta: {
+      ...metadataWithActor(payload, actor, "createdBy"),
+      ...(status === "installed" && !payload.installed_at ? { inferredInstalledAt: now } : {})
+    }
   };
 
   const { data, error } = await supabase.from("crm_quotes").insert(record).select("*").single();
@@ -3453,7 +3456,7 @@ export async function updateCrmQuote(
     if (payload.status === "approved" && !patch.approved_at) patch.approved_at = now;
     if (payload.status === "ordered" && !patch.ordered_at) patch.ordered_at = now;
     if (payload.status === "received" && !patch.received_at) patch.received_at = now;
-    if (payload.status === "installed" && !patch.installed_at) patch.installed_at = now;
+    if (payload.status === "installed" && !patch.installed_at) patch.installed_at = existing.installed_at || now;
     if (payload.status === "archived" && !patch.archived_at) patch.archived_at = now;
   }
 
@@ -3532,6 +3535,7 @@ export async function updateCrmQuote(
     patch.meta = {
       ...existingMeta,
       ...(typeof payload.meta === "object" && payload.meta ? payload.meta : {}),
+      ...(patch.installed_at === now && !payload.installed_at ? { inferredInstalledAt: now } : {}),
       ...(hasBuilderTotalOverride
         ? {
             adjustments: {
