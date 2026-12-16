@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { CrmCalendarEvent, CrmJob } from "@/lib/crm/types";
 import { weekCalendarDays } from "@/lib/crm/staff-week-calendar";
+import type { CalendarCloseRates } from "@/lib/crm/calendar-close-rate";
 import { readCrmResponse } from "@/lib/crm/client-response";
 
-type Snapshot = { events: CrmCalendarEvent[]; jobs: CrmJob[] };
+type Snapshot = { events: CrmCalendarEvent[]; jobs: CrmJob[]; closeRates?: CalendarCloseRates };
 export function useCalendarSnapshot(session: Session | null, enabled: boolean, anchorDate: string) {
   const days = weekCalendarDays(anchorDate);
   const start = days[0];

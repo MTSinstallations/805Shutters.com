@@ -9,14 +9,15 @@ import { changeCalendarDay, monthAppointmentDetails, monthDayEvents, publishedCa
 import { calendarSlot, staffCalendarIntervalMinutes, calendarHourState, calendarHourOccupied, changeCalendarSlot, calendarDayState, changeCalendarDayHours } from "@/lib/crm/staff-calendar-slots";
 import { weekCalendarDays, shiftCalendarWeek, weekTimeBounds, weekDayLayout } from "@/lib/crm/staff-week-calendar";
 import { calendarEventSalePresentation } from "@/lib/crm/calendar-event-sales";
+import { calendarEventCloseRateLabel, type CalendarCloseRates } from "@/lib/crm/calendar-close-rate";
 import { JessicaWorkingRanges } from "./JessicaWorkingRanges";
 import styles from "./StaffWeekCalendar.module.css";
 
 type Snapshot = { month: string; revision: string; ranges: CrmAvailabilitySlot[] };
 type Selection = { date: string; time: string; startAt: string; endAt: string; availableOwners?: string[] };
-type Props = { session: Session; events: CrmCalendarEvent[]; jobs: CrmJob[]; anchorDate: string; onDateChange: (date: string) => void; onSelectSlot: (slot: Selection) => void; onOpenEvent: (event: CrmCalendarEvent) => void; onClose: () => void };
+type Props = { session: Session; events: CrmCalendarEvent[]; jobs: CrmJob[]; closeRates?: CalendarCloseRates; anchorDate: string; onDateChange: (date: string) => void; onSelectSlot: (slot: Selection) => void; onOpenEvent: (event: CrmCalendarEvent) => void; onClose: () => void };
 
-export function StaffWeekCalendar({ session, events, jobs, anchorDate, onDateChange, onSelectSlot, onOpenEvent, onClose }: Props) {
+export function StaffWeekCalendar({ session, events, jobs, closeRates, anchorDate, onDateChange, onSelectSlot, onOpenEvent, onClose }: Props) {
   const month = anchorDate.slice(0, 7);
   const days = weekCalendarDays(anchorDate);
   const week = days[0];
@@ -174,9 +175,10 @@ export function StaffWeekCalendar({ session, events, jobs, anchorDate, onDateCha
             const details = monthAppointmentDetails(event, jobs);
             const sale = calendarEventSalePresentation(event);
             const saleLabel = sale.bannerLabel || "";
+            const closeRate = calendarEventCloseRateLabel(event, closeRates);
             const time = `${losAngelesTimeString(new Date(event.start_at))}–${losAngelesTimeString(new Date(event.end_at))}`;
-            return <button type="button" key={event.id} className={styles.appointment} data-sale={sale.tone || "pending"} data-quote-status={sale.quoteStatus || "none"} data-short={height / 100 * slots.length < 1.5} style={{ top: `calc(${top}% + 3px)`, height: `calc(${height}% - 6px)` }} aria-label={`${details.name}, ${date} ${time}.${saleLabel ? ` Quote ${saleLabel}.` : ""} City: ${details.city}. Product: ${details.product}. Lead Type: ${details.leadType}.${overlap ? " Overlapping appointment times." : ""} Open appointment`} title={`${time} · ${details.name}${saleLabel ? ` · ${saleLabel}` : ""}\nCity: ${details.city}\nProduct: ${details.product}\nLead Type: ${details.leadType}`} onClick={() => onOpenEvent(event)}>
-              <span className={styles.appointmentMeta}><span className={styles.eventTime}>{time}</span>{saleLabel && <span className={styles.saleBadge} data-quote-status={sale.quoteStatus}>{saleLabel}</span>}</span><strong>{details.name}</strong><span className={styles.eventDetails}>{details.city} · {details.product}</span>
+            return <button type="button" key={event.id} className={styles.appointment} data-sale={sale.tone || "pending"} data-quote-status={sale.quoteStatus || "none"} data-short={height / 100 * slots.length < 1.5} style={{ top: `calc(${top}% + 3px)`, height: `calc(${height}% - 6px)` }} aria-label={`${details.name}, ${date} ${time}.${saleLabel ? ` Quote ${saleLabel}.` : ""}${closeRate ? ` Month closing rate ${closeRate}.` : ""} City: ${details.city}. Product: ${details.product}. Lead Type: ${details.leadType}.${overlap ? " Overlapping appointment times." : ""} Open appointment`} title={`${time} · ${details.name}${saleLabel ? ` · ${saleLabel}` : ""}${closeRate ? `\nMonth closing rate: ${closeRate}` : ""}\nCity: ${details.city}\nProduct: ${details.product}\nLead Type: ${details.leadType}`} onClick={() => onOpenEvent(event)}>
+              <span className={styles.appointmentMeta}><span className={styles.eventTime}>{time}</span>{(saleLabel || closeRate) && <span className={styles.saleStack}>{saleLabel && <span className={styles.saleBadge} data-quote-status={sale.quoteStatus}>{saleLabel}</span>}{closeRate && <span className={styles.closeRate} data-close-rate>{closeRate}</span>}</span>}</span><strong>{details.name}</strong><span className={styles.eventDetails}>{details.city} · {details.product}</span>
             </button>;
           })}
           </div>
@@ -194,7 +196,8 @@ export function StaffWeekCalendar({ session, events, jobs, anchorDate, onDateCha
         {monthDayEvents(events, selectedDay).map(event => {
           const details = monthAppointmentDetails(event, jobs);
           const sale = calendarEventSalePresentation(event);
-          return <button type="button" key={event.id} className={styles.detailAppointment} onClick={() => { closeDialog(); onOpenEvent(event); }}><strong>{details.name}</strong>{sale.bannerLabel ? <span className={styles.saleBadge} data-quote-status={sale.quoteStatus}>{sale.bannerLabel}</span> : null}<span>{losAngelesTimeString(new Date(event.start_at))}–{losAngelesTimeString(new Date(event.end_at))} · {event.assigned_to || "Unassigned"}</span><span>City: {details.city}</span><span>Product: {details.product}</span><span>Lead Type: {details.leadType}</span><b>Open appointment →</b></button>;
+          const closeRate = calendarEventCloseRateLabel(event, closeRates);
+          return <button type="button" key={event.id} className={styles.detailAppointment} onClick={() => { closeDialog(); onOpenEvent(event); }}><strong>{details.name}</strong>{sale.bannerLabel ? <span className={styles.saleBadge} data-quote-status={sale.quoteStatus}>{sale.bannerLabel}</span> : null}{closeRate ? <span>Month closing rate: {closeRate}</span> : null}<span>{losAngelesTimeString(new Date(event.start_at))}–{losAngelesTimeString(new Date(event.end_at))} · {event.assigned_to || "Unassigned"}</span><span>City: {details.city}</span><span>Product: {details.product}</span><span>Lead Type: {details.leadType}</span><b>Open appointment →</b></button>;
         })}
       </>}
     </dialog>

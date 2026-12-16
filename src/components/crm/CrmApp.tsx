@@ -3768,6 +3768,7 @@ export function CrmApp({
             session={session}
             events={events}
             jobs={jobs}
+            closeRates={calendar.snapshot.closeRates}
             anchorDate={calendarDate}
             onDateChange={setCalendarDate}
             onSelectSlot={setSelectedCalendarSlot}

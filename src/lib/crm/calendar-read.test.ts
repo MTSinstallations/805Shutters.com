@@ -21,3 +21,16 @@ it("uses only calendar and identity/signature sources and returns linked jobs", 
   expect(result.jobs.map(job=>job.id)).toEqual(["linked"]);
   expect(result.events[0]).toMatchObject({evidence:[2,1,1,0]});
 });
+
+it("returns the closing rate for every whole month on screen", async () => {
+  const filters: unknown[] = [];
+  const event = { id:"event", job_id:"linked", event_type:"sales_consult", status:"scheduled", start_at:"2026-12-02T18:00:00Z", end_at:"2026-12-02T19:00:00Z", quoteStatus:"sold" };
+  const records: Record<string, Record<string, unknown>[]> = { crm_calendar_events:[event], crm_jobs:[{id:"linked"}] };
+  const db = { from(table:string) {
+    return {select(){return this;},eq(){return this;},order(){return this;},lt(){return this;},gt(){return this;},gte(...args:unknown[]){filters.push(args);return this;},
+      range(from:number,to:number){return Promise.resolve({data:(records[table]||[]).slice(from,to+1),error:null});}};
+  } } as unknown as SupabaseClient;
+  const result = await loadCalendarSnapshot(db,"2026-11-29T08:00:00.000Z","2026-12-06T08:00:00.000Z");
+  expect(filters).toContainEqual(["start_at","2026-11-01T07:00:00.000Z"]);
+  expect(result.closeRates["2026-12"]).toEqual({ month:"2026-12", sold:1, total:1, rate:100 });
+});
