@@ -15,6 +15,23 @@ const render = (productType: string, options: string[] = [], size: 'compact' | '
   renderToStaticMarkup(createElement(ContractProductIllustration, { productType, options, size }));
 
 describe('every catalog product has a contract sketch', () => {
+  it.each(['compact', 'anatomy'] as const)('shows only the covering in %s sketches regardless of mount', size => {
+    const cases: [string, string[], string][] = [
+      ['Roller Shades', ['Lift System: Cordless', 'Valance: Cassette'], 'data-anatomy-anchor="pull-tab"'],
+      ['Honeycomb Shades', ['Lift System: Cordless TDBU'], 'honeycomb-tdbu.webp'],
+      ['Shutters', ['Panel Config: LR', 'Tilt Type: Standard Tilt'], 'data-shutter-assembly'],
+      ['Shutters', ['Panel Config: L', 'Tilt Type: Standard Tilt', 'Divider Rail: No', 'Split Tilt: No', 'Frame Type: No Frame'], 'data-specialty-panel'],
+    ];
+    for (const [product, options, detail] of cases) {
+      const standalone = render(product, options, size);
+      expect(standalone).toContain(detail);
+      expect(standalone).not.toContain('window-opening.png');
+      for (const mount of ['Inside Mount', 'Outside Mount']) {
+        expect(render(product, [...options, 'Mount type: ' + mount], size)).toBe(standalone);
+      }
+    }
+  });
+
   it.each(anatomyProductIndex().map(product => [product.id, product] as const))('covers raw, customer-facing and staff names for %s', (_, product) => {
     for (const name of [product.name, customerQuoteProductName(product.name), product.productType]) {
       expect(contractProductFamily(name), name).not.toBe('custom');

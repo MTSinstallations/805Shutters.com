@@ -1,6 +1,6 @@
 import {CellularPleats} from './CellularPleats';
 import {cellularScale} from '@/lib/quote/cellular-shape-artwork';
-import {sketchMount,sketchSlat,sketchCell} from '@/lib/quote/sketch-fit';
+import {sketchSlat,sketchCell} from '@/lib/quote/sketch-fit';
 import {BlindSlats} from './BlindSlats';
 import { contractSketchProduct } from '@/lib/quote/contract-product-family';
 import { CONTRACT_ART_ROOT, contractIllustration } from "@/lib/quote/contract-illustrations";
@@ -62,7 +62,6 @@ export function ContractProductIllustration({ productType: savedProductType, opt
   const family=contractProductFamily(displayProductType);
   const slat=sketchSlat(displayProductType,options);
   const plate=installedBlind ? '/images/contract-illustrations/valances-installed-v1/'+valance!.id+'.webp' : productSrc;
-  const mount=specialty?.code==="RECTANGLE" ? sketchMount(displayProductType,options) : art && !art.src.includes('cellular-v1/') && !art.src.includes('/guided') && !art.operationReference ? sketchMount(displayProductType,options) : undefined;
   const rise=cellularScale(pencilArt?.eyebrow,illustrationGeometry?.aspectRatio);
   const flip=installedBlind?blindRight:art?.mirror;
   const temporary = showTemporaryShade && temporaryShadeSelected(options);
@@ -75,13 +74,8 @@ export function ContractProductIllustration({ productType: savedProductType, opt
         {pencilReference ? <><img src={pencilReference.src} alt={customerQuoteText(pencilReference.alt)} width={320} height={320} className={styles.product} data-family-reference="true" /><p className={styles.reference}>Official 805 category sketch · selected configuration is specified in the labels.</p></> : <p role="status" data-official-sketch-required="true">Official 805 sketch required for this product.</p>}
         {valance ? <img src={valance.src} alt={`${valance.label} — pencil illustration`} className={rollerProfile ? styles.rollerValance : styles.blindValance} data-valance-artwork={valance.id} /> : null}
       </div></ValanceDetail> : null}
-      {specialty ? <>{mount ? <div data-sketch-mount={mount} className={styles.shadeStudy}>
-        <img alt="" className={styles.opening} src="/images/contract-illustrations/controls-v1/window-opening.png"/>
-        <div className={styles.treatment}><SpecialtyShutterSketch sketch={specialty} geometry={illustrationGeometry} frameProfile={frameProfile} /></div>
-      </div> : <SpecialtyShutterSketch sketch={specialty} geometry={illustrationGeometry} frameProfile={frameProfile} />}<figcaption className={styles.reference}><strong>{specialty.label}</strong><span>{specialty.code === 'FRENCH_DOOR' ? '805 pencil product illustration · selected configuration is specified in the labels' : illustrationGeometry ? 'Proportioned to opening · shape reference' : 'Shape & control illustration · measurements pending'}</span>{specialty.curvedTilt === "rear" ? <span>Curved section: rear tilt rod</span> : null}{specialty.referenceNote ? <span>{specialty.referenceNote}</span> : null}</figcaption></> : null}
-      {art ? <ValanceDetail id={valance?.id ?? null}><div data-sketch-mount={mount} data-open-both-ends={opening} data-valance-body={valance ? true : undefined} className={roller ? `${styles.rollerAssembly} ${integratedValance ? styles.joinedValance : ''}` : styles.shadeStudy} style={valanceStyle} data-shade-fold={shadeStudy?.fold} data-roller-top-treatment={roller ? coveredRoller ? "valance" : "open-roll" : undefined}>
-        {(opening || mount) && <img className={styles.opening} src="/images/contract-illustrations/controls-v1/window-opening.png" alt="" />}
-        <div className={styles.treatment}>
+      {specialty ? <><SpecialtyShutterSketch sketch={specialty} geometry={illustrationGeometry} frameProfile={frameProfile} /><figcaption className={styles.reference}><strong>{specialty.label}</strong><span>{specialty.code === 'FRENCH_DOOR' ? '805 pencil product illustration · selected configuration is specified in the labels' : illustrationGeometry ? 'Proportioned to opening · shape reference' : 'Shape & control illustration · measurements pending'}</span>{specialty.curvedTilt === "rear" ? <span>Curved section: rear tilt rod</span> : null}{specialty.referenceNote ? <span>{specialty.referenceNote}</span> : null}</figcaption></> : null}
+      {art ? <ValanceDetail id={valance?.id ?? null}><div data-open-both-ends={opening} data-valance-body={valance ? true : undefined} className={roller ? `${styles.rollerAssembly} ${integratedValance ? styles.joinedValance : ''}` : styles.shadeStudy} style={valanceStyle} data-shade-fold={shadeStudy?.fold} data-roller-top-treatment={roller ? coveredRoller ? "valance" : "open-roll" : undefined}>
         {art.panels ? <ShutterAssembly src={art.src} alt={art.alt} panels={art.panels} railCount={art.railCount} layout={art.shutterLayout || ''} geometry={illustrationGeometry} frameProfile={frameProfile} /> : cell && plate ? <CellularPleats src={plate} alt={customerQuoteText(art.alt)} size={cell} /> : slat && plate ? <BlindSlats src={plate} alt={customerQuoteText(art.alt)} mirror={!!(installedBlind?blindRight:art.mirror)} slat={slat} mini={family==='mini'} wand={!installedBlind && controlAnchor?.kind==='wand'} /> : <img src={plate} data-anatomy-anchor={!installedBlind && !art.wandSide && controlAnchor?.kind === 'wand' ? 'wand' : undefined} alt={roller ? `${art.alt} · ${integratedValance ? integratedValance.label : coveredRoller ? "Valance / top cover" : "Open roll, no valance"}` : customerQuoteText(art.alt)} width={160} height={160} className={styles.product} data-eyebrow-rise={rise} style={rise ? { transform: 'scale('+(flip?-1:1)+','+rise+')' } : flip ? { transform: "scaleX(-1)" } : undefined} />}
         {installedBlind ? <><span data-anatomy-anchor="wand" className={styles.installedWand} style={{left: `${(blindRight ? 1-(valance!.manufacturer === 'lotus' ? .215 : .245) : valance!.manufacturer === 'lotus' ? .215 : .245)*100}%`}} /><span data-valance-artwork={valance!.id} className={styles.installedHead} /></> : null}
         {valance && !roller && !installedBlind ? <img src={valance.src} alt={`${valance.label} over the blind`} className={rollerProfile ? styles.rollerValance : styles.blindValance} data-valance-artwork={valance.id} /> : null}
@@ -94,7 +88,6 @@ export function ContractProductIllustration({ productType: savedProductType, opt
           alt={(art.beaded ? 'Beaded chain' : art.motorWand ? 'Motorized wand' : 'Wand') + ' · ' + (art.wandSide ?? art.loopSide)}
           className={styles.controlPart} data-drop-fraction={drop} style={hardwareStyle} /> : art.loopSide ? <svg viewBox="510 20 120 1335" data-drop-fraction={drop} preserveAspectRatio={drop?"none":undefined} style={drop?{height:dropHeight}:undefined} role="img" aria-label={`Continuous cord loop · ${art.loopSide}`} data-anatomy-anchor="cord-loop" data-control-side={art.loopSide} className={`${styles.shadeLoop} ${art.loopSide === 'left' ? styles.loopLeft : styles.loopRight}`}><image href={`${OPTION_ART_ROOT}/cord-loop.png`} width="1145" height="1374" /></svg> : null}
         {controlAnchor?.kind === 'pull-tab' ? <img src={`${OPTION_ART_ROOT}/cordless-pull-tab.png`} alt="Small cordless pull tab" data-anatomy-anchor="pull-tab" className={styles.pullTab} style={{left: `${controlAnchor.point[0]}%`, top: `${controlAnchor.point[1]}%`}} /> : null}
-        </div>
       </div></ValanceDetail> : null}
       {integratedValance ? <figcaption className={styles.rollerLabel}>{integratedValance.label}</figcaption> : null}
       {art?.referenceNote ? <figcaption className={styles.reference}><strong>Product reference</strong><span>{art.referenceNote}</span></figcaption> : null}

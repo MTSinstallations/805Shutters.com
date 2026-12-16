@@ -41,7 +41,7 @@ describe('measured graphite quote details',()=>{
     const html=draw('Wood Blinds',['Slat size: 2 1/2 in','Control side: Right','Mount type: '+mount+' mount']);
     expect(html).toContain('data-slat-inches="2.5"');
     expect(html).toContain('scaleX(-1)');
-    expect(html).toContain('data-sketch-mount="'+mount.toLowerCase()+'"');
+    expect(html).not.toContain('window-opening.png');
   });
   it('combines pleat spacing with both types of opening and either loop',()=>{
     for(const side of ['Left','Right']){

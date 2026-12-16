@@ -101,3 +101,18 @@ test('Laundry shows one left panel with its tilt bar in the primary drawing', as
   await assertAttachments(page);
   await page.screenshot({path:'artifacts/anatomy-attachments/laundry-print.png',fullPage:true});
 });
+
+test('cordless roller stands alone with the mount listed and controls attached', async ({page}) => {
+  await page.goto('/quote/anatomy-preview/attachments/');
+  await page.getByLabel('Attachment example').selectOption({label:'Cordless roller with inside mount'});
+  const card = page.locator('[data-contract-anatomy="roller"]');
+  await expect(card).toContainText('Inside Mount');
+  await expect(card.locator('img[src*="window-opening"]')).toHaveCount(0);
+  await expect(card.locator('[data-anatomy-anchor="pull-tab"]')).toBeVisible();
+  for (const media of ['screen', 'print'] as const) {
+    await page.emulateMedia({media});
+    for (const part of ['top', 'surface', 'control']) {
+      await expect(card.locator('[data-leader-part="' + part + '"]')).toBeVisible();
+    }
+  }
+});

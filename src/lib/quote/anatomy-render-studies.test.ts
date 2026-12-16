@@ -22,6 +22,14 @@ describe('selected option render studies',()=>{
       expect(optionRenderStudy(roller(),{id:label,label,source:'test',choices:[c]},c).coverage).toBe(coverage);
     }
   });
+  it('lists mount type without claiming a different product drawing',()=>{
+    const p=roller();
+    const c={id:'inside',label:'Inside Mount',options:['Mount type: Inside Mount']};
+    const result=optionRenderStudy(p,{id:'mount',label:'Mount',source:'test',choices:[c]},c,['Lift System: Cordless']);
+    expect(result.coverage).toBe('named-detail');
+    expect(result.identity).toBe(renderDrawingIdentity(p.name,['Lift System: Cordless']));
+    expect(result.options).toContain('Mount type: Inside Mount');
+  });
   it('preserves explicit option subsets and base-only scope',()=>{
     const p=roller(),g=p.groups[0],c=g.choices[0];
     const limited=scopedRenderProduct(p,{scope:'selected',choices:[catalogueChoiceKey(g.id,c.id)]});

@@ -85,14 +85,14 @@ export function renderDrawingIdentity(product:string,options:readonly string[]):
   }
   const specialty=specialtyShutterSketch(product,options)||anatomyShutterStudy(product,options);
   const frame=shutterFrameProfile(product,options)?.id;
-  if(specialty)return JSON.stringify({frame,mount:specialty.code==='RECTANGLE'?sketchMount(product,options):undefined,specialty:{...specialty,label:undefined,referenceNote:undefined},louver:options.find(o=>/^louver size:/i.test(o))});
-  const mount=sketchMount(product,options), slat=sketchSlat(product,options);
+  if(specialty)return JSON.stringify({frame,specialty:{...specialty,label:undefined,referenceNote:undefined},louver:options.find(o=>/^louver size:/i.test(o))});
+  const slat=sketchSlat(product,options);
   const shade=anatomyShadeStudy(product,options);
-  if(shade)return JSON.stringify({mount,src:shade.src,loopSide:shade.loopSide,wandSide:shade.wandSide,motorWand:shade.motorWand,beaded:shade.beaded,remote:shade.remote,valance:valanceIllustration(product,options)});
+  if(shade)return JSON.stringify({src:shade.src,loopSide:shade.loopSide,wandSide:shade.wandSide,motorWand:shade.motorWand,beaded:shade.beaded,remote:shade.remote,valance:valanceIllustration(product,options)});
   const art=contractIllustration(product,options);
   if(!art)return 'reference';
   const valance=valanceIllustration(product,options);
-  return JSON.stringify({frame,mount,slat,cell:sketchCell(art.src,options),eyebrow:art.eyebrow,src:art.src,loopSide:art.loopSide,wandSide:art.wandSide,motorWand:art.motorWand,bothWands:art.bothWands,beaded:art.beaded,mirror:art.mirror,remote:art.remote,panels:art.panels,layout:art.shutterLayout,operation:art.operationReference?.src,valance,valanceLayout:valance&&art.src.includes('/roller-open-roll')?rollerValanceLayout(valance,options):undefined});
+  return JSON.stringify({frame,slat,cell:sketchCell(art.src,options),eyebrow:art.eyebrow,src:art.src,loopSide:art.loopSide,wandSide:art.wandSide,motorWand:art.motorWand,bothWands:art.bothWands,beaded:art.beaded,mirror:art.mirror,remote:art.remote,panels:art.panels,layout:art.shutterLayout,operation:art.operationReference?.src,valance,valanceLayout:valance&&art.src.includes('/roller-open-roll')?rollerValanceLayout(valance,options):undefined});
 }
 
 export type RenderStudyCoverage='drawing'|'named-detail'|'needs-artwork';
@@ -121,14 +121,15 @@ export function optionRenderStudy(product:AnatomyPreviewProduct, group:AnatomyCh
   if (family === 'honeycomb' && fields.some(f=>['cellular shape','specialty shape'].includes(f)) && !art?.eyebrow && art?.src.includes('/cellular-v1/')) {
     return {options, identity, source, coverage: 'drawing', note: 'Selected cellular profile shown. The opening measurements and template determine its exact geometry.'};
   }
-  if (key==='mount type' && specialty?.code==='RECTANGLE' && sketchMount(product.name,options))return {options,identity,source,coverage:'drawing',note:'Opening shows inside or outside fit.'};
+  if (['mount type','mounting','vertical mounting'].includes(key) && sketchMount(product.name,options)) {
+    return {options,identity,source,coverage:'named-detail',note:'Mounting position is listed in the specifications.'};
+  }
   const configured=anatomyShadeStudy(product.name,options) || art;
   if (fields.length===1 && configured && !specialty) {
     const cell=['cell size','product style','style'].includes(key) && sketchCell(configured.src,options);
     if (cell) return {options,identity,source,coverage:'drawing',note:'Relative single-cell pleat spacing.'};
     const slats=['slat size','product style','style'].includes(key) && sketchSlat(product.name,options);
-    const mount=key==='mount type' && sketchMount(product.name,options) && !configured.operationReference && !/cellular-v1|\/guided/.test(configured.src);
-    if (slats || mount) return {options,identity,source,coverage:'drawing',note:slats?'Relative slat spacing, not a manufactured count.':'Graphite opening shows the mounting position.'};
+    if (slats) return {options,identity,source,coverage:'drawing',note:'Relative slat spacing, not a manufactured count.'};
   }
   const standalone=family==='valance'?anatomyReferenceArtwork(product.name,options):null;
   const shade=anatomyShadeStudy(product.name,options);

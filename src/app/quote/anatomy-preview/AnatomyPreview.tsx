@@ -12,7 +12,7 @@ import { fabricPerformanceLabels } from '@/lib/quote/fabric-performance-labels';
 import styles from './preview.module.css';
 import type { AnatomyLineRouting } from '@/lib/quote/anatomy-leader-path';
 type ProductSummary = Omit<AnatomyPreviewProduct,'groups'>;
-const coverageLabels:Record<RenderStudyCoverage,string>={drawing:'Drawing available','named-detail':'Named finish / fabric','needs-artwork':'Drawing needed'};
+const coverageLabels:Record<RenderStudyCoverage,string>={drawing:'Drawing available','named-detail':'Listed in specifications','needs-artwork':'Drawing needed'};
 export function AnatomyPreview({ products, scope }: { products:ProductSummary[]; scope?:CatalogueSelection }) {
   const [id,setId] = useState(products.find(p => p.id === 'roller')?.id || products[0].id);
   const [product,setProduct] = useState<AnatomyPreviewProduct | null>(null);

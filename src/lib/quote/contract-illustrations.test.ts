@@ -120,7 +120,7 @@ describe("approved C contract illustrations", () => {
       const html=renderToStaticMarkup(createElement(ContractProductIllustration,{productType:"Honeycomb Shades",options:[...options,"Chain Location: "+side]}));
       expect(html).toContain('data-open-both-ends="honeycomb"');
       expect(html).toContain('data-control-side="'+side.toLowerCase()+'"');
-      expect(html).toContain('window-opening.png');
+      expect(html).not.toContain('window-opening.png');
       expect(html).toContain('honeycomb-tdbu.webp');
     }
   });

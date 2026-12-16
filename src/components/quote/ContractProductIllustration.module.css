@@ -59,11 +59,9 @@
 .figure .controlPart { position:absolute; top:12%; height:68%; width:3.5%; object-fit:fill; mix-blend-mode:multiply; pointer-events:none; }
 .figure .controlPart[data-anatomy-anchor="cord-loop"] { width:5%; }
 
-/* The graphite sill makes the open bottom distinct from a top-down only shade.
-   The transparent space around each original differs by collection. */
-.figure [data-open-both-ends] { isolation:isolate; aspect-ratio:1; }
-.figure .opening { position:absolute; inset:0; width:100%; height:100%; }
-.figure [data-open-both-ends] .product { position:absolute; width:100%; height:100%; object-fit:fill; mix-blend-mode:multiply; transform-origin:top center; transform:translateY(1%) scale(.97,.82); }
+/* Keep the two-way shade controls aligned with their individual graphite plates. */
+.figure [data-open-both-ends] { aspect-ratio:1; }
+.figure [data-open-both-ends] .product { position:absolute; width:100%; height:100%; object-fit:fill; transform-origin:top center; transform:translateY(1%) scale(.97,.82); }
 .figure [data-open-both-ends="honeycomb"] .product { transform:translate(-1.6%,3%) scale(1.15,.82); }
 .figure [data-open-both-ends="woven"] .product { transform:translateY(0) scale(1.04,.81); }
 .figure [data-open-both-ends] .loopLeft { left:11.6%; top:9%; }
@@ -71,22 +69,4 @@
 .figure [data-open-both-ends] .pullTab { top:67% !important; }
 .figure [data-open-both-ends="honeycomb"] .pullTab { display:none; } /* drawn on the rail */
 
-/* Keep the operator, valance and product together in the same coordinate space.
-   The existing graphite opening sits behind a face mount and surrounds a recess. */
-.treatment { display:contents; }
-.figure [data-sketch-mount] { isolation:isolate; }
-.figure [data-sketch-mount] > .opening { z-index:-1; object-fit:fill; }
-.figure [data-sketch-mount] > .treatment { display:block; position:relative; width:100%; mix-blend-mode:multiply; }
-.figure [data-sketch-mount="inside"] > .opening { left:0; top:0; width:100%; height:100%; }
-.figure [data-sketch-mount="outside"] > .opening { left:18%; top:17%; width:64%; height:82%; clip-path:inset(78% 0 0); }
-.figure [data-sketch-mount="outside"] > .treatment { mix-blend-mode:multiply; }
-.figure [data-sketch-mount="outside"] .product { mix-blend-mode:multiply; }
-.figure [data-sketch-mount="outside"]:not([data-open-both-ends]) > .treatment { transform:translateY(-3%); }
-.figure [data-sketch-mount][data-open-both-ends] > .treatment { aspect-ratio:1; }
-.figure [data-sketch-mount="outside"][data-open-both-ends] > .treatment { transform:translateY(-6%); }
-.figure [data-sketch-mount="inside"] .shutterAssembly { transform:scale(.83); }
-.figure [data-sketch-mount="outside"] .shutterAssembly { transform:scale(.98); }
-
-.figure [data-sketch-mount="outside"][data-open-both-ends] > .opening { clip-path:none; }
-.figure [data-sketch-mount="inside"]:not([data-open-both-ends]) > .treatment { transform:scale(.94); }
 .compactFrame { width:96px; height:66px; object-fit:contain; }
