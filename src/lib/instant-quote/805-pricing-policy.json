@@ -1,0 +1,178 @@
+{
+  "version": "805-policy-2026-12-11-draft",
+  "status": "draft: values marked needsOwnerConfirm must be confirmed by Mike before production use",
+  "margins": {
+    "allowed": [
+      1.5,
+      2,
+      2.5,
+      3
+    ],
+    "source": "Mike, prior chats; matches Quoter bot rulebook"
+  },
+  "customerCharges": {
+    "shadesAndBlinds": {
+      "installationPerUnit": 25,
+      "shippingPerUnit": 14,
+      "source": "CRM customer-charges.ts and Quoter bot agree"
+    },
+    "shutters": {
+      "shippingPerLine": 14,
+      "hiddenInUnitPrice": true,
+      "install": 0,
+      "source": "Quoter bot rulebook; confirmed by Mike 2026-12-16: $14 per line item"
+    }
+  },
+  "dealerFactors": {
+    "norman": {
+      "shadesAndBlinds": 0.3,
+      "source": "Mike; CRM catalog dealerFactor; Quoter bot"
+    }
+  },
+  "shutters": {
+    "billableSqft": {
+      "method": "ceil_whole",
+      "minimumSqft": 8,
+      "source": "Mike, 2026-12-16: round up to a whole sq ft, 8 sq ft minimum per shutter (matches the CRM)"
+    },
+    "retailPerSqft": {
+      "norman": {
+        "woodlore": 35,
+        "woodlore_plus": 36,
+        "woodlore_aquashield": 36,
+        "brightwood": 38,
+        "normandy_painted": 42,
+        "normandy_stained": 44,
+        "source": "Quoter bot S/norman-shutter-rates.json key mike_retail_rates_20261128; confirmed by Mike 2026-12-16 over the CRM catalog (38 / 40 / 46)"
+      },
+      "onyx": {
+        "poly": 31,
+        "wood": 37,
+        "wood_stained": 41,
+        "woodPrograms": [
+          "basswood",
+          "premium_basswood",
+          "bassia",
+          "sycamore"
+        ],
+        "source": "Quoter bot rulebook; Mike 2026-12-16: vinyl/poly 31, wood 37, Sycamore 37 (not sold), stained wood 41, no stained poly"
+      }
+    },
+    "frameAdds": {
+      "norman": {
+        "beaded_l": 3,
+        "vintage_l": 3,
+        "plain_l": 3,
+        "hang_strip": 3,
+        "camber_deco_2in": 4,
+        "classic_deco_2in": 4,
+        "mission_deco": 5,
+        "ridge_deco": 6,
+        "colonial_l": 2.25,
+        "crown_z": 4.5,
+        "bel_air_z": 2.5,
+        "bullnose_2in": 2.5,
+        "bullnose_1_5in": 2,
+        "beaded_1_25in": 2,
+        "tilt_out": 2,
+        "hang_strip_inside": 0
+      },
+      "onyx": {
+        "l_frame": 3.5,
+        "beaded_l": 3.5,
+        "decor_2in": [
+          5.5,
+          5.5
+        ],
+        "decor_3in": [
+          5.5,
+          7.5
+        ],
+        "z_trim": 0.75,
+        "z_fine": 2,
+        "z_crown": 4.25,
+        "z_crest": 4.25
+      },
+      "sides": "4-sided adds to W and H; 3-sided adds full W and half H; 2-sided adds W only; frame-size (F) lines add nothing",
+      "source": "Quoter bot rulebook (Norman binder; Onyx guide p.16)"
+    }
+  },
+  "norman": {
+    "reviewOnlyProducts": [],
+    "source": "Mike 2026-12-16: faux wood and SmartPrivacy price from the grid like every other Norman blind (grid x 0.30 x margin + $25 install + $14 shipping)"
+  },
+  "makers": {
+    "norman": {
+      "catalog": "norman-2026",
+      "netOptions": "refuse",
+      "customerChargesFor": "all",
+      "reviewOnlyProducts": [],
+      "source": "Quoter bot rulebook; CRM catalog dealerFactor 0.30"
+    },
+    "polar": {
+      "catalog": "polar-shades",
+      "netOptions": "allow",
+      "customerChargesForProductTypes": [
+        "Roller Shades"
+      ],
+      "freight": {
+        "firstUnit": 25,
+        "eachAdditionalUnit": 14,
+        "titanOrderFlat": 150,
+        "titanProduct": "polar_titan_patio",
+        "inSellPrice": true,
+        "allocation": "equal_per_unit",
+        "source": "Quoter bot rulebook: landed = cost + allocated Polar freight; sell = landed/qty x margin",
+        "needsOwnerConfirm": "allocation method across lines and whether awnings and drapery count as units are not written down"
+      },
+      "motorGroups": {
+        "polar_interior_roller": "polar_interior_motors",
+        "polar_elite_patio": "polar_elite_motors",
+        "polar_titan_patio": "polar_titan_motors",
+        "polar_mega_exterior": "polar_mega_motors",
+        "polar_drapery_track": "polar_drapery_motors",
+        "polar_awning_premium_pro": "polar_awning_controls",
+        "polar_awning_premium_plus": "polar_awning_controls",
+        "polar_awning_premium": "polar_awning_controls",
+        "polar_awning_select": "polar_awning_controls",
+        "polar_awning_drop_arm": "polar_awning_controls"
+      },
+      "footRounding": "ceil_whole_foot",
+      "footRoundingNeedsOwnerConfirm": true,
+      "source": "Quoter bot rulebook (Polar): 0.45 x suggested retail; net items at net; customer $39 on shades, not awnings or drapery"
+    },
+    "sundance": {
+      "catalog": "sundance",
+      "netOptions": "refuse",
+      "customerChargesFor": "all",
+      "factorsByProduct": {
+        "sundance_roller": 0.18,
+        "sundance_zebra": 0.3,
+        "sundance_sheerview": 0.4,
+        "sundance_cellular": 0.16,
+        "sundance_europanels": 0.5,
+        "sundance_advantage_ii_2": 0.13,
+        "sundance_advantage_ii_2_5": 0.13,
+        "sundance_premium_ii_2": 0.13,
+        "sundance_premium_ii_2_5": 0.13,
+        "sundance_aluminum_1": 0.15,
+        "sundance_aluminum_2": 0.15,
+        "sundance_louvolite_roller": 0.18,
+        "sundance_louvolite_europanels": 0.5,
+        "sundance_louvolite_zebra": 0.3,
+        "sundance_chateau_woods": 0.13,
+        "sundance_vertical_essence": 0.21,
+        "sundance_walden_premier": 0.45,
+        "sundance_walden_select": 0.45,
+        "sundance_portfolio_roman": 0.45
+      },
+      "blockedProducts": {
+        "sundance_flat_roman": "flat Roman selling policy is open in the Quoter rulebook",
+        "sundance_basicvue": "BasicVue selling policy is open in the Quoter rulebook",
+        "sundance_chateau_woods": "Chateau Woods selling policy is open in the Quoter rulebook"
+      },
+      "source": "Sundance dealer discount sheet 2026-07-24 via Quoter rulebook; list grid x factor x margin + $39",
+      "needsOwnerConfirm": "Factors read from the 2026-07-24 dealer discount sheet (photo, 2026-12-16), including Louvolite roller, Europanel and zebra, 2 inch aluminum and Chateau Woods. Flat Roman and BasicVue are not on the sheet. Verticell is 0.40 but has no grid. Sundance shipping ($10 or $15 per unit, $45 order minimum, oversize fees) is not in cost. Walden mapped to woven natural 0.45"
+    }
+  }
+}

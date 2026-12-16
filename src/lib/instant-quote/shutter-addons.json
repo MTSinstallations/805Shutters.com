@@ -1,0 +1,35 @@
+{
+  "source": "Quoter bot rulebook (Norman shutter binder; transcribed 2026-12-10). Customer-facing retail amounts, no margin.",
+  "norman": {
+    "perPanel": {
+      "invisible_tilt": { "amount": 15, "notOnSeries": ["woodlore_aquashield"] },
+      "offset_tilt": { "amount": 10 },
+      "autotilt": { "amount": 55 },
+      "raised_panel": { "amount": 50 },
+      "liberty_arch": { "amount": 50, "onlySeries": ["normandy_painted", "normandy_stained"], "note": "Normandy French door only" }
+    },
+    "flatEach": {
+      "french_door_cutout": 185, "angle_top_rake": 200, "arch_top_horizontal_louvers": 300,
+      "oval_sunburst": 400, "quarter_sunburst": 400, "mansard": 400, "horizontal_center_arch_quarter_rounds": 400,
+      "sunburst_center_arch_quarter_rounds": 600, "mansard_lr": 200, "upside_down_lr": 200, "other_shape": 200,
+      "ring_pull": 10, "panel_lock": 10, "pole": 30, "pole_attachment": 15, "hand_carved_rail": 40, "keystone": 20,
+      "notch_out": 8, "custom_color_per_order": 185, "custom_width_divider_rail": 13,
+      "perfecttilt_g4_motor": 185, "perfecttilt_g4_remote": 75, "perfecttilt_g4_hub": 90, "perfecttilt_g4_repeater": 25
+    },
+    "perLinearFoot": { "sill_frame": 8, "sill_cap": 8 },
+    "perSqft": { "fastframe": 0.5, "daynite": 4 },
+    "percentOfBase": {
+      "note": "Dealer-percent adders applied as-is to the shutter base (sq ft x rate). Confirmed by Mike 2026-12-16 as customer charges; no flag.",
+      "items": {
+        "bypass_bifold_track": 40, "track_header_fascia": 20, "track_only": 10, "triple_track": 10, "premium_colors": 10,
+        "louver_1_7_8": 10, "stainless_hinges": 5, "interlocking_guide": 5, "floating_panels": 5, "double_hung": 10,
+        "cafe": 30, "batten_back": 20, "l_frame_buildout": 5, "deco_extension": 10, "t_post_extension": 5,
+        "pre_drilled_z_l": 5, "invisible_hinge": 10, "custom_extension": 10
+      }
+    }
+  },
+  "onyx": {
+    "note": "Onyx invoice surcharges (flush rail 10%, hex/oct $220/line, custom color $250/order) are flags only until Mike approves pass-through.",
+    "perPanel": {}, "flatEach": {}, "perLinearFoot": {}, "perSqft": {}, "percentOfBase": { "items": {} }
+  }
+}
