@@ -1,4 +1,4 @@
-import { isContractInternalCatchAll } from '@/lib/quote/customer-option-visibility';
+import { isContractInternalCatchAll, stripCustomerPricingAsides } from '@/lib/quote/customer-option-visibility';
 import { shutterDetailTarget, type ShutterAnatomyTarget } from './shutter-anatomy-targets';
 import { quoteProductDetails, type QuoteProductDetail } from '@/lib/crm/customer-quote-details';
 import { contractProductFamily, contractReferenceProduct, type ContractProductFamily } from './contract-product-family';
@@ -19,9 +19,9 @@ export const ANATOMY_SELECTION_GROUPS = ['Valance', 'Design & color', 'Operation
 export function anatomySelectionGroup(label: string): typeof ANATOMY_SELECTION_GROUPS[number] {
   const key = norm(label);
   if (/colou?r|finish/.test(key)) return 'Design & color';
-  if (/valance|cassette|fascia|top treatment|head pocket/.test(key)) return 'Valance';
+  if (/valance|cassette|fascia|top treatment|head pocket|shade top/.test(key)) return 'Valance';
   if (/fabric|material|opacity|light control|lining|texture|weave|banding|binding/.test(key)) return 'Design & color';
-  if (key === 'sundance cellular system' || /operating system|tilt|lift|control|cord|chain|wand|motor|remote|power|battery|charger|draw|stack|roll type|roll direction/.test(key)) return 'Operation';
+  if (key === 'operation' || key === 'sundance cellular system' || /operating system|tilt|lift|control|cord|chain|wand|motor|remote|power|battery|charger|draw|stack|roll type|roll direction/.test(key)) return 'Operation';
   if (/frame|mount|hinge|track|panel|louver|slat|vane|cell|fold|rail|hem|cutout|handle|guide|return|bracket|recess|shape|shutter type|shade type|application|tube|width|height/.test(key)) return 'Construction & fit';
   return 'Additional details';
 }
@@ -148,7 +148,9 @@ export function contractAnatomyLabels(productType: string, options: readonly str
     const source = contractAnatomy(productType, options, styleName, audience);
     const isNote = (detail: QuoteProductDetail) => /\bnotes?\b/i.test(detail.label);
     const shown = (detail: QuoteProductDetail) => audience !== 'customer' || customerContractDetailVisible(detail);
-    const notes = source.specifications.filter(detail => isNote(detail) && shown(detail));
+    const notes = source.specifications.filter(detail => isNote(detail) && shown(detail))
+      .map(detail => audience === 'customer' ? { ...detail, value: stripCustomerPricingAsides(detail.value) } : detail)
+      .filter(detail => detail.value.trim());
     const anatomy = { ...source, specifications: source.specifications.filter(detail => !isNote(detail) && shown(detail)),
       callouts: source.callouts.map(callout => ({ ...callout, details: callout.details.filter(detail => !isNote(detail) && shown(detail)) })).filter(callout => callout.details.length) };
     const callouts: (AnatomyCallout & { noLeader?: boolean })[] = anatomy.callouts.map(callout => ({

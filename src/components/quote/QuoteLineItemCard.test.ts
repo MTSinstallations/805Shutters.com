@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { getQuoteDesignDetails } from "@mts/lib/quoteDesignDetails";
+import type { SalesQuoteDesign } from "@mts/types/quote";
 import { QuoteLineItemCard } from "./QuoteLineItemCard";
 
 const base = { lineNumber: 1, room: "Living room", productType: "Honeycomb Shades", optionLabel: "A", price: "$498.95", quantity: 2 };
@@ -110,6 +112,56 @@ describe("approved quote line item card", () => {
     expect(staff).toContain("GRID_SHEET");
     expect(staff).toContain("PORTAL_CHECK");
     expect(staff).toContain(note);
+  });
+
+  it("hides internal roller flags, request ID, and price group on the contract card", () => {
+    const design = {
+      id: "design", line_item_id: "line", variant: "A", product_type: "Roller Shades",
+      supplier: "Sundance", material: null, louver_size: null, tilt_type: null, hinge_color: null,
+      panel_config: null, mount_type: "Inside Mount", shade_type: null, lift_system: "Motorized",
+      valance: null, fabric: "Sample Screen 5% White Linen", motor_type: null, remote_type: null,
+      hard_surface_install: false, ladder_over_15ft: false, requires_takedown: false, unit_price: 1234.56,
+      notes: "Sundance roller shade, Sample Screen 5% White Linen (priced as Example Fabric, Group 7), fabric-wrapped large round cassette with fabric insert, Example 24V motor, inside mount.",
+      options_json: {
+        req: "TEST-REQUEST-42",
+        flags: [
+          "COST_BASIS: GRID_SHEET",
+          "FABRIC_CHECK: sample fabric needs review",
+          "CASSETTE: example specification",
+          "MOTOR: 98.76 net",
+          "FREIGHT: example vendor freight",
+          "FREIGHT_CHECK: pending confirmation",
+        ],
+        motor: "Example 24V",
+        line_ref: "TEST-LINE-1",
+        price_group: "7",
+        fabric_color_name: "White Linen",
+        sundance_shade_top: "Large Round Cassette, Fabric Wrapped",
+        sundance_shade_control: "Motorized",
+      },
+      created_at: "",
+    } as SalesQuoteDesign;
+    const options = getQuoteDesignDetails(design).map((detail) => `${detail.label}: ${detail.value}`);
+    const html = renderToStaticMarkup(createElement(QuoteLineItemCard, {
+      lineNumber: 1, room: "Living Room", productType: "Roller Shades", options, price: "$1,234.56", quantity: 1,
+    }));
+    for (const text of ["Additional details", "TEST-REQUEST", "COST_BASIS", "FABRIC_CHECK", "FREIGHT_CHECK", "GRID_SHEET", "line_ref", "TEST-LINE-1", "Price Group", "98.76", "priced as"]) {
+      expect(html, text).not.toContain(text);
+    }
+    expect(html).toContain("White Linen");
+    expect(html).toContain("Inside Mount");
+    expect(html).toContain("Motorized");
+    expect(html).toContain('aria-label="Valance"');
+    expect(html).toContain("Large Round Cassette, Fabric Wrapped");
+    expect(html).not.toContain("Open roll, no valance");
+    expect(html).toContain("Sundance roller shade, Sample Screen 5% White Linen, fabric-wrapped large round cassette");
+    const staff = renderToStaticMarkup(createElement(QuoteLineItemCard, {
+      audience: "internal", lineNumber: 1, room: "Living Room", productType: "Roller Shades", options, price: "$1,234.56", quantity: 1,
+    }));
+    expect(staff).toContain("Additional details");
+    expect(staff).toContain("COST_BASIS");
+    expect(staff).toContain("TEST-REQUEST");
+    expect(staff).toContain("priced as Example Fabric, Group 7");
   });
 
   it("omits shutter flags from every customer line while keeping the purchased groups", () => {
