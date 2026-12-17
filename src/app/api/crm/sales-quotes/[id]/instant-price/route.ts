@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CrmAuthError, crmAuthErrorResponse, requireCrmUser } from "@/lib/crm/auth";
+import { CrmAuthError, crmAuthErrorResponse, requireSalesQuoteInstantPriceActor } from "@/lib/crm/auth";
+import { QUOTER_INSTANT_PRICE_LINE_COLUMNS } from "@/lib/crm/quoter-service-auth";
 import { instantLinePrice, parseInstantLinePriceBody } from "@/lib/instant-quote/crm-line-price";
 
 export const runtime = "nodejs";
@@ -10,17 +11,20 @@ export const runtime = "nodejs";
  * or its artwork changes: only the number comes from the engine instead of being typed.
  *
  * `save: false` returns the price without touching the quote.
+ *
+ * A staff CRM session still calls this the same way. The Quoter service token is also accepted,
+ * and it can only read this quote's line and save that instant price for its staff actor.
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const { supabase, user } = await requireCrmUser(request);
+    const { supabase, user } = await requireSalesQuoteInstantPriceActor(request);
     const body = parseInstantLinePriceBody(await request.json().catch(() => {
       throw new CrmAuthError(400, "A valid JSON request object is required.");
     }));
     const { id } = await context.params;
     const { data: line, error: lineError } = await supabase
       .from("sales_quote_line_items")
-      .select("id, quote_id, quantity, archived_at")
+      .select(QUOTER_INSTANT_PRICE_LINE_COLUMNS)
       .eq("id", body.lineItemId)
       .eq("quote_id", id)
       .maybeSingle();

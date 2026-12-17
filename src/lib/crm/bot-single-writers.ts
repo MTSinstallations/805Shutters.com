@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { QUOTER_FRONT_DOOR_ROUTES } from "@/lib/crm/quoter-service-auth";
+import { isQuoterInstantPriceRoute, QUOTER_FRONT_DOOR_ROUTES } from "@/lib/crm/quoter-service-auth";
 import { getSupabaseServiceClient } from "@/lib/supabase-server";
 
 /**
@@ -132,7 +132,7 @@ export function botAllowsRoute(bot: BotId, method: string, pathname: string) {
     return verb === "POST" && (CRM_WRITER_JOB_ROUTES as readonly string[]).includes(path);
   }
   if (bot === "quote_builder") {
-    return (QUOTER_FRONT_DOOR_ROUTES as readonly string[]).includes(path);
+    return (QUOTER_FRONT_DOOR_ROUTES as readonly string[]).includes(path) || isQuoterInstantPriceRoute(path);
   }
   return verb === "GET" && (FETCH_READ_ROUTES as readonly string[]).includes(path);
 }

@@ -204,7 +204,7 @@ function fileGuardsQuoter(file: string, seen = new Set<string>()): boolean {
   if (seen.has(file)) return false;
   seen.add(file);
   const source = readFileSync(file, "utf8");
-  if (source.includes("requireCrmUser") || source.includes("requireQuoteFrontDoorActor") || source.includes("quoterServiceGuard")) {
+  if (source.includes("requireCrmUser") || source.includes("requireQuoteFrontDoorActor") || source.includes("requireSalesQuoteInstantPriceActor") || source.includes("quoterServiceGuard")) {
     return true;
   }
   return [...source.matchAll(/from\s+["'](\.\.?\/[^"']+)["']/g)].some((match) => {

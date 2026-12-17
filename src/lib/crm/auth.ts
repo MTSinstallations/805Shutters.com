@@ -8,8 +8,11 @@ import {
   QuoterServiceAuthError,
   isQuoterFrontDoorRoute,
   quoterFrontDoorDb,
+  quoterInstantPriceDb,
+  quoterInstantPriceQuoteId,
   quoterServiceTokenMatches,
   resolveQuoterStaffActor,
+  type InstantPriceDb,
   type QuoterDb,
   type QuoterProfileClient,
 } from "@/lib/crm/quoter-service-auth";
@@ -167,6 +170,46 @@ export async function requireQuoteFrontDoorActor(request: NextRequest): Promise<
     supabase: staff.supabase as unknown as QuoterDb,
     email: staff.email,
     userId: staff.user.id,
+    kind: "staff",
+  };
+}
+
+/**
+ * Staff sessions use requireCrmUser. A matching Quoter service token is accepted
+ * only on /api/crm/sales-quotes/[id]/instant-price. It does not upsert crm_profiles.
+ * The price actor is the active profile named by QUOTER_SERVICE_ACTOR_EMAIL.
+ * The database handle can read that quote's line and save its instant price.
+ */
+export async function requireSalesQuoteInstantPriceActor(request: NextRequest): Promise<{
+  supabase: InstantPriceDb;
+  user: { id: string };
+  email: string;
+  kind: "quoter-service" | "staff";
+}> {
+  const token = getBearerToken(request);
+  const quoteId = quoterInstantPriceQuoteId(request.nextUrl.pathname);
+  if (token && quoterServiceTokenMatches(token)) {
+    if (!quoteId) {
+      throw new CrmAuthError(403, QUOTER_SERVICE_DENIED_MESSAGE);
+    }
+    const supabase = getSupabaseServiceClient();
+    if (!supabase) {
+      throw new CrmAuthError(503, "Dedicated Supabase database is not configured.");
+    }
+    const actor = await resolveQuoterStaffActor(supabase as unknown as QuoterProfileClient);
+    return {
+      supabase: quoterInstantPriceDb(supabase as unknown as InstantPriceDb, actor.id, quoteId),
+      user: { id: actor.id },
+      email: actor.email,
+      kind: "quoter-service",
+    };
+  }
+
+  const staff = await requireCrmUser(request);
+  return {
+    supabase: staff.supabase as unknown as InstantPriceDb,
+    user: { id: staff.user.id },
+    email: staff.email,
     kind: "staff",
   };
 }
