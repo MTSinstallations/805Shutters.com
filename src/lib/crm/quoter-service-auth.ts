@@ -127,6 +127,18 @@ export function isQuoterFrontDoorRoute(pathname: string): pathname is QuoterFron
   return (QUOTER_FRONT_DOOR_ROUTES as readonly string[]).includes(path);
 }
 
+const INSTANT_PRICE_PATH = /^\/api\/crm\/sales-quotes\/([^/]+)\/instant-price$/;
+
+/** One sales-quote line price. The id is a UUID, not a prefix of other sales-quote routes. */
+export function quoterInstantPriceQuoteId(pathname: string) {
+  const id = INSTANT_PRICE_PATH.exec(normalizeQuoterPath(pathname))?.[1] ?? "";
+  return STAFF_ACTOR_ID.test(id) ? id : null;
+}
+
+export function isQuoterInstantPriceRoute(pathname: string) {
+  return quoterInstantPriceQuoteId(pathname) !== null;
+}
+
 export function quoterServiceTokenConfigured() {
   return configuredTokenDigest() !== null;
 }
@@ -172,11 +184,131 @@ export function bearerToken(request: NextRequest) {
 export function quoterServiceGuard(request: NextRequest) {
   const token = bearerToken(request);
   if (!token || !quoterServiceTokenMatches(token)) return null;
-  if (isQuoterFrontDoorRoute(request.nextUrl.pathname)) return null;
+  if (isQuoterFrontDoorRoute(request.nextUrl.pathname) || isQuoterInstantPriceRoute(request.nextUrl.pathname)) return null;
   return NextResponse.json(
     { message: QUOTER_SERVICE_DENIED_MESSAGE },
     { status: 403, headers: { "Cache-Control": "private, no-store" } },
   );
+}
+
+export const QUOTER_INSTANT_PRICE_LINE_COLUMNS = "id, quote_id, quantity, archived_at";
+
+const QUOTER_INSTANT_PRICE_RPC = "set_sales_quote_line_price";
+
+const QUOTER_INSTANT_PRICE_RPC_KEYS = new Set([
+  "p_quote_id",
+  "p_line_item_id",
+  "p_variant",
+  "p_unit_price",
+  "p_actor_id",
+  "p_expected_revision",
+  "p_request_id",
+]);
+
+export type InstantPriceLineRow = {
+  id: string;
+  quote_id: string;
+  quantity: number | string | null;
+  archived_at: string | null;
+};
+
+export type InstantPriceRead = {
+  eq(column: string, value: string): InstantPriceRead;
+  maybeSingle(): Promise<{ data: InstantPriceLineRow | null; error: { message: string } | null }>;
+};
+
+/** The only database calls POST instant-price makes for a Quoter token. */
+export type InstantPriceDb = {
+  rpc(fn: string, args: Record<string, unknown>): Promise<{ data: unknown; error: { message: string } | null }>;
+  from(table: string): {
+    select(columns: string): InstantPriceRead;
+  };
+};
+
+/**
+ * Database handle for a verified Quoter instant-price request.
+ * The read is one line on the quote in the URL. The write is set_sales_quote_line_price
+ * for the resolved staff actor on that same quote.
+ */
+export function quoterInstantPriceDb(inner: InstantPriceDb, actorId: string, quoteId: string): InstantPriceDb {
+  return {
+    from(table) {
+      if (QUOTE_SEQUENCE_TABLES.has(table) || table === SEQUENCE_WRITE_FUNCTION) {
+        throw new QuoterServiceAuthError(403, QUOTER_SEQUENCE_WRITE_DENIED_MESSAGE);
+      }
+      if (table !== "sales_quote_line_items") {
+        throw new QuoterServiceAuthError(403, "The Quoter cannot read that table.");
+      }
+      return {
+        select(columns) {
+          if (columns !== QUOTER_INSTANT_PRICE_LINE_COLUMNS) {
+            throw new QuoterServiceAuthError(403, "The Quoter cannot read those columns.");
+          }
+          const filters: Array<{ column: string; value: string }> = [];
+          const read: InstantPriceRead = {
+            eq(column, value) {
+              if (column !== "id" && column !== "quote_id") {
+                throw new QuoterServiceAuthError(403, "The Quoter cannot filter that column.");
+              }
+              if (!STAFF_ACTOR_ID.test(value)) {
+                throw new QuoterServiceAuthError(403, "The Quoter line filter is invalid.");
+              }
+              filters.push({ column, value });
+              return read;
+            },
+            maybeSingle() {
+              const quoteFilter = filters.find((filter) => filter.column === "quote_id");
+              const lineFilter = filters.find((filter) => filter.column === "id");
+              if (filters.length !== 2 || !quoteFilter || !lineFilter || quoteFilter.value !== quoteId) {
+                throw new QuoterServiceAuthError(403, "The Quoter can only read one line on its quote.");
+              }
+              let query = inner.from(table).select(columns);
+              for (const filter of filters) query = query.eq(filter.column, filter.value);
+              return query.maybeSingle();
+            },
+          };
+          return read;
+        },
+      };
+    },
+    async rpc(fn, args) {
+      assertQuoterInstantPriceRpc(fn, args, actorId, quoteId);
+      return inner.rpc(fn, args);
+    },
+  };
+}
+
+function assertQuoterInstantPriceRpc(fn: string, args: Record<string, unknown>, actorId: string, quoteId: string) {
+  if (fn === SEQUENCE_WRITE_FUNCTION || QUOTE_SEQUENCE_TABLES.has(fn)) {
+    throw new QuoterServiceAuthError(403, QUOTER_SEQUENCE_WRITE_DENIED_MESSAGE);
+  }
+  if (fn !== QUOTER_INSTANT_PRICE_RPC) {
+    throw new QuoterServiceAuthError(403, "The Quoter cannot call that database function.");
+  }
+  if (!actorId || !STAFF_ACTOR_ID.test(actorId) || args.p_actor_id !== actorId || args.p_quote_id !== quoteId) {
+    throw new QuoterServiceAuthError(403, "The Quoter can only price a line for its staff actor.");
+  }
+  if (Object.keys(args).some((key) => !QUOTER_INSTANT_PRICE_RPC_KEYS.has(key))) {
+    throw new QuoterServiceAuthError(403, "The Quoter line price is invalid.");
+  }
+  for (const key of ["p_line_item_id", "p_request_id"]) {
+    if (typeof args[key] !== "string" || !STAFF_ACTOR_ID.test(args[key])) {
+      throw new QuoterServiceAuthError(403, "The Quoter line price is invalid.");
+    }
+  }
+  if (typeof args.p_variant !== "string" || !args.p_variant.trim() || args.p_variant.length > 80) {
+    throw new QuoterServiceAuthError(403, "The Quoter line price is invalid.");
+  }
+  const price = typeof args.p_unit_price === "number" ? args.p_unit_price : Number.NaN;
+  if (!Number.isFinite(price) || price < 0) {
+    throw new QuoterServiceAuthError(403, "The Quoter line price is invalid.");
+  }
+  if (args.p_expected_revision != null) {
+    const revision = args.p_expected_revision;
+    if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) {
+      throw new QuoterServiceAuthError(403, "The Quoter line price is invalid.");
+    }
+  }
 }
 
 /**
