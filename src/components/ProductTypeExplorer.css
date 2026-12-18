@@ -5,7 +5,6 @@
 .product-tabs,
 .product-grid,
 .product-explorer,
-.mobile-collapse__toggle,
 .mobile-menu-products {
   display: none;
 }
@@ -23,7 +22,6 @@
   }
 
   .product-tabs::-webkit-scrollbar,
-  .product-explorer__strip::-webkit-scrollbar,
   .product-explorer__pills::-webkit-scrollbar,
   .product-explorer__photos::-webkit-scrollbar {
     display: none;
@@ -51,43 +49,21 @@
     color: var(--white);
   }
 
-  /* ---- Compact page heading on product category pages ------------------- */
+  /* ---- Product pages: no hero. The h1 stays for search and screen readers. */
   .page-editorial.page-editorial--product {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
     padding: 0;
     border: 0;
-    background: var(--paper);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .page-editorial--product .page-editorial-panel {
-    display: block;
-    width: auto;
-    min-height: 0;
-    margin: 0;
-    padding: 16px 14px 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .page-editorial--product .page-editorial-copy {
-    padding: 0;
-  }
-
-  .page-editorial--product .eyebrow {
-    margin: 0 0 4px;
-    font-size: 11px;
-  }
-
-  .page-editorial--product .page-editorial-copy h1 {
-    margin: 0;
-    font-size: 30px;
-    line-height: 1.08;
-  }
-
-  .page-editorial--product .lede,
-  .page-editorial--product .hero-actions,
-  .page-editorial--product .page-editorial-media,
-  .product-mobile-hidden {
+  .product-mobile-hidden,
+  .mobile-collapse {
     display: none;
   }
 
@@ -100,39 +76,29 @@
     background: var(--paper);
   }
 
-  .product-explorer__tagline {
-    margin: 0;
-    padding: 6px 14px 12px;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.4;
-  }
-
   /* Sketch selectors, styled after the CRM quote sketch cards. */
   .product-explorer__strip {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 2px 14px 14px;
-    scroll-padding-inline: 14px;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 14px 16px;
   }
 
   .product-explorer__sketch {
-    flex: 0 0 auto;
     display: grid;
-    grid-template-rows: 78px auto;
+    grid-template-rows: 124px auto;
     justify-items: center;
     align-items: start;
     gap: 6px;
-    width: 104px;
-    padding: 8px 6px 9px;
+    width: 100%;
+    min-height: 176px;
+    padding: 12px 8px;
     border: 1px solid #e7e5e4;
     border-radius: 12px;
     background: var(--white);
     color: var(--ink);
     font: inherit;
-    font-size: 12.5px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
@@ -141,21 +107,21 @@
 
   .product-explorer__sketch[aria-selected="true"] {
     border-color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
 
   .product-explorer__sketch-art {
     display: grid;
     place-items: center;
     width: 100%;
-    height: 78px;
+    height: 124px;
   }
 
   .product-explorer__sketch-art img {
     width: auto;
     max-width: 100%;
     height: auto;
-    max-height: 78px;
+    max-height: 124px;
     object-fit: contain;
   }
 
@@ -214,11 +180,20 @@
 
   /* Height of the slim bar: panels scrolled to from it stay fully visible. */
   .product-explorer__panels {
-    scroll-margin-top: calc(var(--financing-banner-height, 0px) + 56px);
+    scroll-margin-top: calc(var(--financing-banner-height, 0px) + 8px);
   }
 
   .product-explorer__panel[hidden] {
     display: none;
+  }
+
+  .product-explorer__panel-title {
+    margin: 0;
+    padding: 6px 14px 10px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.15;
   }
 
   /* ---- Photo filmstrip -------------------------------------------------- */
@@ -284,132 +259,6 @@
     border: 1px dashed #5b5b58;
     background: transparent;
     color: #5b5b58;
-  }
-
-  .product-photo__caption {
-    overflow: hidden;
-    color: var(--muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .product-explorer__provenance {
-    margin: 10px 14px 0;
-    color: var(--muted);
-    font-size: 11.5px;
-    line-height: 1.4;
-  }
-
-  /* ---- Type copy -------------------------------------------------------- */
-  .product-explorer__copy {
-    padding: 18px 14px 20px;
-  }
-
-  .product-explorer__copy h2 {
-    margin: 0 0 6px;
-    font-family: var(--font-display);
-    font-size: 26px;
-    font-weight: 400;
-    line-height: 1.12;
-  }
-
-  .product-explorer__copy p {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.45;
-  }
-
-  .product-explorer__fit {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .product-explorer__fit li {
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: var(--soft);
-    font-size: 13px;
-  }
-
-  .product-explorer__actions {
-    display: grid;
-    gap: 8px;
-    margin-top: 16px;
-  }
-
-  .product-explorer__actions .button {
-    width: 100%;
-    min-height: 48px;
-  }
-
-  .product-explorer__next {
-    min-height: 46px;
-    border: 1px solid var(--line);
-    background: var(--white);
-    color: var(--ink);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  /* ---- Long copy folds behind one button -------------------------------- */
-  .mobile-collapse {
-    border-top: 1px solid var(--line);
-  }
-
-  .mobile-collapse__toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    min-height: 56px;
-    padding: 0 14px;
-    border: 0;
-    background: var(--white);
-    color: var(--ink);
-    font: inherit;
-    font-size: 16px;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .mobile-collapse__toggle span:last-child {
-    font-size: 22px;
-    font-weight: 400;
-  }
-
-  .mobile-collapse:not(.is-open) .mobile-collapse__body {
-    display: none;
-  }
-
-  /* Shutter option photos become swipeable rows instead of a long stack. */
-  .mobile-collapse .shutter-detail-media {
-    display: none;
-  }
-
-  .mobile-collapse .shutter-option-gallery {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-  }
-
-  .mobile-collapse .shutter-portfolio-card {
-    flex: 0 0 74vw;
-    scroll-snap-align: start;
-  }
-
-  .mobile-collapse .shutter-portfolio-card img {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
   }
 
   /* ---- Home: shop by product ------------------------------------------- */

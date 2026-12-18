@@ -61,8 +61,6 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
   const rootRef = useRef<HTMLElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
-  const activeIndex = Math.max(0, category.types.findIndex((type) => type.id === activeId));
-  const nextType = category.types[(activeIndex + 1) % category.types.length];
 
   // Deep links such as /shades/#roman-shades open that type.
   useEffect(() => {
@@ -107,9 +105,9 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
     };
   }, []);
 
-  // Keep the selected chip visible inside both horizontal selectors.
+  // Keep the selected pill visible inside the slim scrolling bar.
   useEffect(() => {
-    rootRef.current?.querySelectorAll<HTMLElement>('[aria-selected="true"]').forEach((chip) => {
+    rootRef.current?.querySelectorAll<HTMLElement>('.product-explorer__pill[aria-selected="true"]').forEach((chip) => {
       const scroller = chip.parentElement;
       if (!scroller) return;
       const target = chip.offsetLeft - (scroller.clientWidth - chip.offsetWidth) / 2;
@@ -117,13 +115,11 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
     });
   }, [activeId]);
 
-  const select = useCallback((id: string, fromCompactBar = false) => {
+  const select = useCallback((id: string) => {
     setActiveId(id);
     window.history.replaceState(null, "", `#${id}`);
-    if (fromCompactBar) {
-      // The visitor is below the sketches: bring the new type's photos to the top.
-      requestAnimationFrame(() => panelsRef.current?.scrollIntoView({ block: "start" }));
-    }
+    // Bring the chosen type's photos into view below the sketch boxes.
+    requestAnimationFrame(() => panelsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
   }, []);
 
   const selector = (compact: boolean): ReactNode =>
@@ -137,11 +133,11 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
         aria-controls={`panel-${type.id}`}
         tabIndex={compact && !compactVisible ? -1 : 0}
         className={compact ? "product-explorer__pill" : "product-explorer__sketch"}
-        onClick={() => select(type.id, compact)}
+        onClick={() => select(type.id)}
       >
         {compact ? null : (
           <span className="product-explorer__sketch-art">
-            <MarketingImage src={type.sketch} alt="" sizes="96px" loading="eager" />
+            <MarketingImage src={type.sketch} alt="" sizes="45vw" loading="eager" />
           </span>
         )}
         <span>{type.label}</span>
@@ -150,8 +146,6 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
 
   return (
     <section className="product-explorer" ref={rootRef} aria-label={`${category.label} types`}>
-      <p className="product-explorer__tagline">{category.tagline}</p>
-
       <div className={`product-explorer__sticky${compactVisible ? " is-visible" : ""}`} aria-hidden={!compactVisible}>
         <div className="product-explorer__pills" role="tablist" aria-label={`${category.label} types`}>
           {selector(true)}
@@ -164,7 +158,6 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
 
       <div className="product-explorer__panels" ref={panelsRef}>
         {category.types.map((type) => {
-          const hasNonProjectPhoto = type.photos.some((photo) => photo.kind !== "project");
           return (
             <article
               key={type.id}
@@ -174,6 +167,7 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
               className="product-explorer__panel"
               hidden={type.id !== activeId}
             >
+              <h2 className="product-explorer__panel-title">{type.name}</h2>
               <div className="product-explorer__photos" aria-label={`${type.name} photos`}>
                 {type.photos.map((photo, index) => (
                   <figure key={photo.src} className={`product-photo product-photo--${photo.kind}`}>
@@ -186,35 +180,9 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
                     />
                     <figcaption>
                       <span className="product-photo__badge">{productPhotoKindLabels[photo.kind]}</span>
-                      <span className="product-photo__caption">{photo.caption}</span>
                     </figcaption>
                   </figure>
                 ))}
-              </div>
-              {hasNonProjectPhoto ? (
-                <p className="product-explorer__provenance">
-                  Only photos marked “805 project” are our installations. Illustrations and example photos show the style.
-                </p>
-              ) : null}
-
-              <div className="product-explorer__copy">
-                <h2>{type.name}</h2>
-                <p>{type.summary}</p>
-                <ul className="product-explorer__fit" aria-label="Best for">
-                  {type.bestFor.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <div className="product-explorer__actions">
-                  <Link className="button primary" href="/book-consultation/">
-                    Book a free consultation
-                  </Link>
-                  {category.types.length > 1 ? (
-                    <button type="button" className="product-explorer__next" onClick={() => select(nextType.id, true)}>
-                      Next: {nextType.label} <span aria-hidden="true">→</span>
-                    </button>
-                  ) : null}
-                </div>
               </div>
             </article>
           );
@@ -225,18 +193,9 @@ export function ProductTypeExplorer({ category }: { category: ProductCategory })
 }
 
 /**
- * Long-form page copy stays in the document for desktop and for search, and
- * folds behind one button on mobile so photos come first.
+ * Long-form page copy stays in the document for desktop and for search; the
+ * mobile stylesheet hides it so product pages are sketches and photos only.
  */
-export function MobileCollapse({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={`mobile-collapse${open ? " is-open" : ""}`}>
-      <button type="button" className="mobile-collapse__toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        <span>{label}</span>
-        <span aria-hidden="true">{open ? "–" : "+"}</span>
-      </button>
-      <div className="mobile-collapse__body">{children}</div>
-    </div>
-  );
+export function MobileCollapse({ children }: { label: string; children: ReactNode }) {
+  return <div className="mobile-collapse">{children}</div>;
 }
