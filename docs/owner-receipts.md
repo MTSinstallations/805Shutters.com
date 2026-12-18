@@ -8,7 +8,7 @@ Source selection uses the booking snapshot or linked CRM job and known web attri
 
 Only the existing recipient paths can send. With owner images enabled, the assignment notification owns the booking when it overlaps the general staff list for Mike. An enabled dedicated Meta booking alert takes precedence for the same owner number. These preferences do not create any new subscription or marketing integration.
 
-Missing previous start times preserve the original SMS. A phone number in an image may require manual dialing.
+Missing previous start times preserve the original SMS. A phone number in an image may require manual dialing. A sold-contract picture therefore repeats the customer phone as plain text under the image. New booking pictures show the street with the city beneath it; the city comes from the appointment snapshot or linked CRM job when the saved street line omits it.
 
 Vercel schedules the weekly report for Sunday at 5 PM Pacific. The green card includes verified weekly and month-to-date gross sales from one snapshot, the weekly count and any records needing review. Mike’s weekly report requires an image. Jessica keeps the existing weekly text. See docs/weekly-sales-sms.md. Do not schedule a second report in Calendar and Quote Manager.
 

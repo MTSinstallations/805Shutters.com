@@ -31,7 +31,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.useRealTimers();
 
 it.each(samples)("serves a small private PNG for $kind from an opaque snapshot", async receipt => {
   const input = ownerMessage(OWNER_PHONE, "fallback", receipt);
-  expect(input.body).toBe("");
+  expect(input.body).toBe(receipt.kind === "sold" ? "(805) 555-0142" : "");
   const url = new URL(input.mediaUrls![0]);
   expect(url.href).not.toMatch(/Sample|805-TEST|5550142/);
   expect(openReceipt(url.searchParams.get("v")!)).toEqual(receipt);

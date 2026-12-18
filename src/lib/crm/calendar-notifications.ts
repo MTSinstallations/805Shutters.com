@@ -18,6 +18,8 @@ export type CalendarAssignmentSmsInput = {
   previousStartAt?: string | null;
   previousEndAt?: string | null;
   location?: string | null;
+  /** Added to the address when the saved street line does not already name it. */
+  city?: string | null;
   customerName?: string | null;
   phone?: string | null;
   productInterest?: string | null;
@@ -51,6 +53,15 @@ export function assignmentRecipientReps(assignedTo: string | null | undefined): 
 function cleanText(value: string | null | undefined): string | null {
   const text = String(value || "").trim();
   return text || null;
+}
+
+/** Street plus city, without repeating a city the street line already carries. */
+export function calendarSmsAddress(location: string | null | undefined, city: string | null | undefined): string | null {
+  const street = cleanText(location);
+  const town = cleanText(city);
+  if (!street || !town) return street || town;
+  const words = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return (" " + words(street) + " ").includes(" " + words(town) + " ") ? street : `${street}, ${town}`;
 }
 
 function customerNameFromTitle(title: string): string | null {
@@ -89,7 +100,7 @@ export function buildCalendarAssignmentSms(input: CalendarAssignmentSmsInput): s
     action === "rescheduled" && input.previousStartAt && input.previousEndAt
       ? formatCalendarSmsWindow(input.previousStartAt, input.previousEndAt)
       : null;
-  const location = cleanText(input.location);
+  const location = calendarSmsAddress(input.location, input.city);
   const phone = cleanText(input.phone);
   const product = cleanText(input.productInterest);
   const followUp =
@@ -160,7 +171,7 @@ export async function sendCalendarAssignmentSms(
         ? ownerMessage(to, body, {
             kind: "booking", source: input.bookingChannel, action: input.action, previousStartAt: input.previousStartAt,
             previousEndAt: input.previousEndAt, name: cleanText(input.customerName) || customerNameFromTitle(input.title) || "New customer",
-            startAt: input.startAt, endAt: input.endAt, address: input.location, phone: input.phone,
+            startAt: input.startAt, endAt: input.endAt, address: calendarSmsAddress(input.location, input.city), phone: input.phone,
             service: newBooking ? interest || undefined : undefined,
             details: [
               `Assigned to ${input.assignedTo}`, newBooking ? "" : interest || "",

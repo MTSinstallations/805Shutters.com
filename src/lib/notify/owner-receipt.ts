@@ -68,7 +68,10 @@ export function ownerMessage(to: string | null, body: string, receipt?: OwnerRec
     const data = JSON.stringify({ expires: Date.now() + lifetime, receipt });
     const token = Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]).toString("base64url");
     if (token.length > 1400) return fallback;
-    return { body: "", mediaUrls: [origin + "?v=" + token] };
+    // A number inside a picture cannot be tapped, so a sold contract repeats it as text under the image.
+    const digits = receipt.kind === "sold" ? (toE164(receipt.customerPhone) || "").replace(/^\+1(?=\d{10}$)/, "") : "";
+    const dial = /^\d{10}$/.test(digits) ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : "";
+    return { body: dial, mediaUrls: [origin + "?v=" + token] };
   } catch {
     return fallback;
   }

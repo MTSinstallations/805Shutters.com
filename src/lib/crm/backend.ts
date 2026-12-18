@@ -2851,6 +2851,7 @@ export async function rescheduleCrmCalendarEvent(
     previousStartAt: existing.start_at,
     previousEndAt: existing.end_at,
     location: existing.location || linkedJob?.address,
+    city: appointmentCustomerFields(existing, linkedJob).city,
     customerName: linkedJob?.customer_name,
     phone: linkedJob?.phone,
     productInterest: linkedJob?.product_interest
@@ -2924,6 +2925,7 @@ export async function cancelCrmCalendarEvent(
     startAt: existing.start_at,
     endAt: existing.end_at,
     location: existing.location || linkedJob?.address,
+    city: appointmentCustomerFields(existing, linkedJob).city,
     customerName: linkedJob?.customer_name,
     phone: linkedJob?.phone,
     productInterest: linkedJob?.product_interest

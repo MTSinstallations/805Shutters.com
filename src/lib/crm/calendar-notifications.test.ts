@@ -56,6 +56,21 @@ describe("assignmentRecipientReps", () => {
   });
 });
 
+describe("calendarSmsAddress", () => {
+  it("adds the city to a street-only address without repeating one already present", async () => {
+    const { calendarSmsAddress, buildCalendarAssignmentSms } = await import("./calendar-notifications");
+    expect(calendarSmsAddress("1564 Lexington Court", "Camarillo")).toBe("1564 Lexington Court, Camarillo");
+    expect(calendarSmsAddress("340 Green Moor Place, Thousand Oaks, CA", "thousand oaks")).toBe("340 Green Moor Place, Thousand Oaks, CA");
+    expect(calendarSmsAddress("12 Oak Street", "Oak View")).toBe("12 Oak Street, Oak View");
+    expect(calendarSmsAddress(null, "Ventura")).toBe("Ventura");
+    expect(calendarSmsAddress("9 Main St", null)).toBe("9 Main St");
+    expect(buildCalendarAssignmentSms({
+      assignedTo: "Jessica", title: "Sample consultation", startAt: "2026-12-19T18:00:00.000Z",
+      endAt: "2026-12-19T19:00:00.000Z", location: "1564 Lexington Court", city: "Camarillo",
+    })).toContain("Address: 1564 Lexington Court, Camarillo.");
+  });
+});
+
 describe("sendCalendarAssignmentSms routing", () => {
   const baseInput = {
     title: "Susannah consultation",

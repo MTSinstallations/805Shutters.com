@@ -85,10 +85,10 @@ export async function sendBookingNotifications(db: SupabaseClient, event: Bookin
     : event.status !== "scheduled" || event.event_type === "block" ? "inactive_appointment" : null;
 
   try {
-    type JobFields = Pick<CrmJob, "customer_name" | "phone" | "address" | "product_interest" | "lead_source" | "meta">;
+    type JobFields = Pick<CrmJob, "customer_name" | "phone" | "address" | "city" | "product_interest" | "lead_source" | "meta">;
     let job: JobFields | null | undefined = ui?.linkedJob;
     if (!ineligible && !job && event.job_id) {
-      const fields = "customer_name,phone,address,product_interest,meta" as const;
+      const fields = "customer_name,phone,address,city,product_interest,meta" as const;
       const loadJob = (columns: string) => db.from("crm_jobs").select(columns).eq("id", event.job_id).single<JobFields>();
       let { data, error } = await loadJob(fields + ",lead_source");
       if (isMissingLeadSourceColumnError(error)) ({ data, error } = await loadJob(fields));
@@ -113,6 +113,7 @@ export async function sendBookingNotifications(db: SupabaseClient, event: Bookin
         bookingChannel: bookingSource(source),
         assignedTo: event.assigned_to, title: event.title, startAt: event.start_at, endAt: event.end_at,
         location: event.location || job?.address || null,
+        city: "city" in snapshot ? text(snapshot.city) : job?.city || text(meta.customer_city),
         customerName: text(snapshot.name) || job?.customer_name || text(meta.customer_name),
         phone, productInterest
       }, input => loggedSend(db, event, "staff", input.to!, statusCallback =>

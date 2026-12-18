@@ -268,7 +268,10 @@ export async function renderReceipt(card: OwnerReceipt) {
         const address = clean(card.address).replace(/,\s*USA$/i, "");
         if (address) {
           y += 4;
-          paragraph(address, 18, muted, false, 0, 115, 318);
+          // Street on its own line, then city, state and ZIP beneath it.
+          const split = address.indexOf(",");
+          paragraph(split > 0 ? address.slice(0, split) : address, 18, muted, false, 0, 115, 318);
+          if (split > 0) paragraph(address.slice(split + 1), 18, muted, false, 0, 115, 318);
         }
         y = Math.max(top + 74, y);
         for (const detail of card.details) {
