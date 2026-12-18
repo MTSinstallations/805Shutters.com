@@ -13,6 +13,8 @@ import { AppointmentBooking } from "./booking/AppointmentBooking";
 import { GalleryContactLinks } from "./GalleryContactLinks";
 import { HomeHeroCarousel, type HomeHeroSlide } from "./HomeHeroCarousel";
 import { LazyVideo } from "./LazyVideo";
+import { MobileCollapse, ProductCategoryGrid, ProductCategoryTabs, ProductTypeExplorer } from "./ProductTypeExplorer";
+import { productCategoryForPath } from "@/lib/product-catalog";
 import { SitePage, homeHeroImage, site } from "@/lib/site-data";
 import {
   commercialApplications,
@@ -981,9 +983,37 @@ export function PageSections({ page, editorial }: { page: SitePage; editorial?: 
     return <HomePageSections page={activePage} commercialMode={isCommercialMode} editorial={editorial} />;
   }
 
+  // Mobile product experience for residential category pages (hidden on desktop by CSS).
+  const productCategory = isCommercialMode ? undefined : productCategoryForPath(page.path);
+  const longCopy = (
+    <section className="content-wrap section-stack">
+      {(!isCommercialMode && editorial) || activePage.sections.map((section) => (
+        <article className="copy-block" key={section.heading}>
+          <h2>{section.heading}</h2>
+          <p style={section.heading === "Mailing Address" ? { whiteSpace: "pre-line" } : undefined}>{section.body}</p>
+          {activePage.path === "/blinds/" && section.heading === "Practical Light Control" ? (
+            <p>
+              For tall or hard-to-reach windows, compare{" "}
+              <a href="/motorized-window-shades-ventura-county/">motorized shades</a> for convenient daily control.
+            </p>
+          ) : null}
+          {section.bullets ? (
+            <ul className="tag-list">
+              {section.bullets.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          ) : null}
+          <SectionLinks links={section.links} />
+        </article>
+      ))}
+    </section>
+  );
+
   return (
     <>
-      <section className="page-editorial">
+      {productCategory ? <ProductCategoryTabs activeHref={productCategory.href} /> : null}
+      <section className={`page-editorial${productCategory ? " page-editorial--product" : ""}`}>
         <div className="content-wrap page-editorial-panel">
           <div className="page-editorial-copy">
             <p className="eyebrow">{activePage.eyebrow}</p>
@@ -1003,6 +1033,8 @@ export function PageSections({ page, editorial }: { page: SitePage; editorial?: 
           </div>
         </div>
       </section>
+
+      {productCategory ? <ProductTypeExplorer category={productCategory} /> : null}
 
       {activePage.gallery?.length ? (
         <section className="content-wrap page-gallery" aria-label={`${activePage.h1} media`}>
@@ -1024,28 +1056,13 @@ export function PageSections({ page, editorial }: { page: SitePage; editorial?: 
 
       {activePage.path === "/" ? <ServiceGrid commercialMode={isCommercialMode} /> : null}
 
-      <section className="content-wrap section-stack">
-        {(!isCommercialMode && editorial) || activePage.sections.map((section) => (
-          <article className="copy-block" key={section.heading}>
-            <h2>{section.heading}</h2>
-            <p style={section.heading === "Mailing Address" ? { whiteSpace: "pre-line" } : undefined}>{section.body}</p>
-            {activePage.path === "/blinds/" && section.heading === "Practical Light Control" ? (
-              <p>
-                For tall or hard-to-reach windows, compare{" "}
-                <a href="/motorized-window-shades-ventura-county/">motorized shades</a> for convenient daily control.
-              </p>
-            ) : null}
-            {section.bullets ? (
-              <ul className="tag-list">
-                {section.bullets.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            ) : null}
-            <SectionLinks links={section.links} />
-          </article>
-        ))}
-      </section>
+      {productCategory ? (
+        <MobileCollapse label={`More about custom ${productCategory.label === "Exterior" ? "exterior shades" : productCategory.label.toLowerCase()}`}>
+          {longCopy}
+        </MobileCollapse>
+      ) : (
+        longCopy
+      )}
 
       <PageFaqSection faqs={activePage.faqs} />
       <CityServiceLinks path={page.path} />
@@ -1090,9 +1107,11 @@ export function PageSections({ page, editorial }: { page: SitePage; editorial?: 
 }
 
 function ShuttersCategoryPage({ page, editorial }: { page: SitePage; editorial?: ReactNode }) {
+  const productCategory = productCategoryForPath(page.path);
   return (
     <>
-      <section className="shutter-category-strip" aria-label="Shutter product categories">
+      {productCategory ? <ProductCategoryTabs activeHref={productCategory.href} /> : null}
+      <section className="shutter-category-strip product-mobile-hidden" aria-label="Shutter product categories">
         <div className="content-wrap shutter-category-strip__inner">
           {shutterOptionGroups.map((group) => (
             <a className="shutter-category-link" href={`#shutter-${group.id}`} key={group.id}>
@@ -1103,7 +1122,7 @@ function ShuttersCategoryPage({ page, editorial }: { page: SitePage; editorial?:
         </div>
       </section>
 
-      <section className="page-editorial shutters-hero">
+      <section className="page-editorial shutters-hero page-editorial--product">
         <div className="content-wrap page-editorial-panel shutters-hero-panel">
           <div className="page-editorial-copy shutters-hero-copy">
             <p className="eyebrow">{page.eyebrow}</p>
@@ -1131,6 +1150,9 @@ function ShuttersCategoryPage({ page, editorial }: { page: SitePage; editorial?:
         </div>
       </section>
 
+      {productCategory ? <ProductTypeExplorer category={productCategory} /> : null}
+
+      <MobileCollapse label="Materials, louver sizes, frames & door options">
       <section className="shutters-intro-band">
         <div className="content-wrap shutters-intro-layout">
           <div>
@@ -1214,6 +1236,7 @@ function ShuttersCategoryPage({ page, editorial }: { page: SitePage; editorial?:
       </section>
 
       {editorial && <section className="content-wrap section-stack">{editorial}</section>}
+      </MobileCollapse>
       <PageFaqSection faqs={page.faqs} heading="Common shutter questions" />
       <CityServiceLinks path={page.path} />
 
@@ -1398,6 +1421,7 @@ function HomePageSections({ page, commercialMode, editorial }: { page: SitePage;
   return (
     <>
       {!commercialMode && editorial}
+      {!commercialMode && <ProductCategoryGrid />}
       <section className="home-editorial">
         <div className="home-editorial-panel">
           <HomeHeroCarousel

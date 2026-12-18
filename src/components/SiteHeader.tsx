@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { commercialBrand } from "@/lib/commercial-mode-data";
 import { commercialCategoryItems, residentialCategoryItems } from "@/lib/product-preview-data";
 import { trackAsk805 } from "@/lib/client-tracking";
+import { productCategories, productTypeHref } from "@/lib/product-catalog";
 import { site } from "@/lib/site-data";
 import { CommercialModeBadge, useCommercialMode } from "./CommercialModeProvider";
 import { HeaderScrollState } from "./HeaderScrollState";
@@ -247,13 +248,44 @@ export function SiteHeader() {
             <span>Book a Consultation</span>
           </Link>
 
-          <nav className="mobile-menu-nav" aria-label="Mobile products">
-            {activeCategoryItems.map((item) => (
-              <Link key={`menu-${item.href}`} href={item.href} onClick={() => setMenuOpen(false)}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          {isCommercialMode ? (
+            <nav className="mobile-menu-nav" aria-label="Mobile products">
+              {activeCategoryItems.map((item) => (
+                <Link key={`menu-${item.href}`} href={item.href} onClick={() => setMenuOpen(false)}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          ) : (
+            <nav className="mobile-menu-products" aria-label="Mobile products">
+              {productCategories.map((category) => (
+                <details key={category.id} name="mobile-menu-products" open={pathname === category.href}>
+                  <summary>
+                    <img src={category.sketch} alt="" width={40} height={40} loading="lazy" />
+                    {category.label}
+                  </summary>
+                  <div className="mobile-menu-products__types">
+                    {category.types.map((type) => (
+                      <Link
+                        key={type.id}
+                        href={productTypeHref(category, type)}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          window.dispatchEvent(new CustomEvent("805:product-type", { detail: type.id }));
+                        }}
+                      >
+                        <img src={type.sketch} alt="" width={34} height={34} loading="lazy" />
+                        {type.label}
+                      </Link>
+                    ))}
+                    <Link className="mobile-menu-products__all" href={category.href} onClick={() => setMenuOpen(false)}>
+                      All {category.label === "Exterior" ? "exterior shades" : category.label.toLowerCase()}
+                    </Link>
+                  </div>
+                </details>
+              ))}
+            </nav>
+          )}
           <nav className="mobile-menu-nav" aria-label="More information">
             {!isCommercialMode ? (
               <Link href="/financing/" onClick={() => setMenuOpen(false)}>

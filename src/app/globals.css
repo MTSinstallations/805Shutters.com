@@ -14942,6 +14942,11 @@ body.home-page-active:not(.site-header-solid) .brand.brand--exact .brand-logo-ex
     filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.42));
   }
 
+  /* Once the header turns solid (light background) the logo must be black. */
+  body:has(.home-editorial).site-header-solid .brand.brand--exact .brand-logo-exact {
+    filter: none;
+  }
+
   body:has(.home-editorial) .home-editorial-panel {
     min-height: 100svh;
     aspect-ratio: auto;
@@ -17385,6 +17390,34 @@ body:has(.financing-banner) .site-header-shell {
     min-width: 0;
     justify-self: end;
     padding: 6px 10px 6px 6px;
+  }
+
+  /* Dock the closed chat launcher inside the bar so it never floats over
+     page content or buttons. The bar reserves the launcher's slot. */
+  body:has(.assistant-widget) .mobile-action-bar {
+    padding-right: 124px;
+  }
+
+  body:has(.mobile-action-bar) .assistant-widget:not(.assistant-widget--open) {
+    right: 8px;
+    bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.mobile-action-bar) .assistant-widget:not(.assistant-widget--open) .assistant-launcher {
+    min-height: 40px;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 359px) {
+  body:has(.assistant-widget) .mobile-action-bar {
+    grid-template-columns: 1fr 2fr;
+    padding-right: 122px;
+  }
+
+  body:has(.assistant-widget) .mobile-action-bar a {
+    font-size: 13.5px;
+    letter-spacing: 0;
   }
 }
 

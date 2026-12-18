@@ -49,6 +49,151 @@
     "height": 900,
     "version": "613227a3d703"
   },
+  "/images/contract-illustrations/anatomy-v1/screen.webp": {
+    "width": 1200,
+    "height": 900,
+    "version": "82a04ba596b3"
+  },
+  "/images/contract-illustrations/anatomy-v1/woven.webp": {
+    "width": 1145,
+    "height": 1374,
+    "version": "e2b6ec42977f"
+  },
+  "/images/contract-illustrations/c-v1/faux-wood.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "916bb79d9a52"
+  },
+  "/images/contract-illustrations/c-v1/honeycomb-tdbu.webp": {
+    "width": 640,
+    "height": 640,
+    "version": "a676480fca1d"
+  },
+  "/images/contract-illustrations/c-v1/honeycomb.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "9e1cccade09b"
+  },
+  "/images/contract-illustrations/c-v1/mini.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "f2ac6ced9d90"
+  },
+  "/images/contract-illustrations/c-v1/remote.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "d3a1b1d852fb"
+  },
+  "/images/contract-illustrations/c-v1/roller-open-roll.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "09d4633499b6"
+  },
+  "/images/contract-illustrations/c-v1/roman.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "1db001f96099"
+  },
+  "/images/contract-illustrations/c-v1/sheer.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "945945fb8dbc"
+  },
+  "/images/contract-illustrations/c-v1/shutter-bifold-180-v2.webp": {
+    "width": 1000,
+    "height": 1000,
+    "version": "d0a4635c6f69"
+  },
+  "/images/contract-illustrations/c-v1/shutter-bypass.webp": {
+    "width": 1000,
+    "height": 1000,
+    "version": "870400ce00c9"
+  },
+  "/images/contract-illustrations/c-v1/shutter-center-split.webp": {
+    "width": 200,
+    "height": 640,
+    "version": "bced2a8701f3"
+  },
+  "/images/contract-illustrations/c-v1/shutters.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "a6e6cd2a720f"
+  },
+  "/images/contract-illustrations/c-v1/vertical.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "679226bd47b6"
+  },
+  "/images/contract-illustrations/c-v1/wood.webp": {
+    "width": 627,
+    "height": 627,
+    "version": "de3ff03baa20"
+  },
+  "/images/contract-illustrations/catalog-v1/ys05.png": {
+    "width": 800,
+    "height": 800,
+    "version": "ab9a5be95330"
+  },
+  "/images/contract-illustrations/cellular-v1/skylight.webp": {
+    "width": 800,
+    "height": 800,
+    "version": "6f5c2f8526c1"
+  },
+  "/images/contract-illustrations/controls-v1/cell-left.webp": {
+    "width": 512,
+    "height": 512,
+    "version": "37e49647d503"
+  },
+  "/images/contract-illustrations/controls-v1/panels-3.webp": {
+    "width": 512,
+    "height": 512,
+    "version": "d4821cbe1b2d"
+  },
+  "/images/contract-illustrations/controls-v1/zebra.webp": {
+    "width": 512,
+    "height": 512,
+    "version": "52083a618dbc"
+  },
+  "/images/contract-illustrations/drapery-v1/french-pleat.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "570e892fe95c"
+  },
+  "/images/contract-illustrations/drapery-v1/goblet-pleat.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "794678aacb64"
+  },
+  "/images/contract-illustrations/drapery-v1/grommet.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "187d78e8422d"
+  },
+  "/images/contract-illustrations/drapery-v1/inverted-box-pleat.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "21841579b3b7"
+  },
+  "/images/contract-illustrations/drapery-v1/pinch-pleat.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "274c983c1db6"
+  },
+  "/images/contract-illustrations/drapery-v1/ripplefold.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "62e3508ecf67"
+  },
+  "/images/contract-illustrations/drapery-v1/rod-pocket.webp": {
+    "width": 1536,
+    "height": 1024,
+    "version": "9aa5c8dcd94b"
+  },
+  "/images/contract-illustrations/french-door-v1/curved-cutout.webp": {
+    "width": 768,
+    "height": 2048,
+    "version": "0697c95187b9"
+  },
   "/images/editorial-scroll/breakfast-room-woven-shades.jpg": {
     "width": 1672,
     "height": 941,
@@ -83,6 +228,11 @@
     "width": 1672,
     "height": 941,
     "version": "14a68d824a31"
+  },
+  "/images/homepage-flow/bamboo-shades.jpg": {
+    "width": 1798,
+    "height": 875,
+    "version": "9b9cbc5d2a99"
   },
   "/images/homepage-flow/drapery.jpg": {
     "width": 1672,
@@ -143,6 +293,11 @@
     "width": 1672,
     "height": 941,
     "version": "c1269c8d2c7c"
+  },
+  "/images/homepage-flow/roman-shades.jpg": {
+    "width": 1798,
+    "height": 875,
+    "version": "d5e7caa8e6a3"
   },
   "/images/homepage-flow/sheer-shades.webp": {
     "width": 1600,
@@ -209,10 +364,20 @@
     "height": 1125,
     "version": "287d9c3a7a52"
   },
+  "/images/portfolio-enhanced/arched-bedroom-plantation-shutters-room-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "284b596bcd88"
+  },
   "/images/portfolio-enhanced/arched-plantation-shutters-living-room-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "44c07514519f"
+  },
+  "/images/portfolio-enhanced/arched-plantation-shutters-living-room-natural.jpg": {
+    "width": 1200,
+    "height": 1600,
+    "version": "9af0e68161c3"
   },
   "/images/portfolio-enhanced/arched-window-custom-shutters-card.jpg": {
     "width": 900,
@@ -239,6 +404,11 @@
     "height": 1125,
     "version": "df5e137f00f2"
   },
+  "/images/portfolio-enhanced/bay-window-plantation-shutters-front-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "f6c57ee14e42"
+  },
   "/images/portfolio-enhanced/bay-window-plantation-shutters-front-wide.jpg": {
     "width": 1600,
     "height": 900,
@@ -253,6 +423,11 @@
     "width": 900,
     "height": 1125,
     "version": "216692fd4fc7"
+  },
+  "/images/portfolio-enhanced/bedroom-plantation-shutters-after-front-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "b3ccfc208798"
   },
   "/images/portfolio-enhanced/bedroom-plantation-shutters-after-room-card.jpg": {
     "width": 900,
@@ -269,6 +444,11 @@
     "height": 1125,
     "version": "045432bfdab7"
   },
+  "/images/portfolio-enhanced/bedroom-plantation-shutters-single-window-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "5a9b4c8d20ec"
+  },
   "/images/portfolio-enhanced/bedroom-plantation-shutters-straight-card.jpg": {
     "width": 900,
     "height": 1125,
@@ -284,6 +464,11 @@
     "height": 1125,
     "version": "9f0477b40dbc"
   },
+  "/images/portfolio-enhanced/dark-wood-plantation-shutters-reading-room-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "b4c6f59bd24b"
+  },
   "/images/portfolio-enhanced/dark-wood-plantation-shutters-reading-room-wide.jpg": {
     "width": 1600,
     "height": 900,
@@ -294,40 +479,70 @@
     "height": 675,
     "version": "d7b5322a75f8"
   },
+  "/images/portfolio-enhanced/exterior-patio-shades-detail-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "8d862e7a2d87"
+  },
   "/images/portfolio-enhanced/exterior-patio-shades-pergola-card.jpg": {
     "width": 900,
     "height": 675,
     "version": "4668e7b36a1b"
+  },
+  "/images/portfolio-enhanced/exterior-patio-shades-pergola-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "34d2ac70a226"
   },
   "/images/portfolio-enhanced/exterior-patio-shades-wide-card.jpg": {
     "width": 900,
     "height": 675,
     "version": "befb798880d4"
   },
+  "/images/portfolio-enhanced/exterior-patio-shades-wide-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "58e4e6e8da2c"
+  },
   "/images/portfolio-enhanced/fabric-roller-shade-valance-detail-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "6d85feab67d9"
+  },
+  "/images/portfolio-enhanced/fabric-roller-shade-valance-detail-natural.jpg": {
+    "width": 1600,
+    "height": 943,
+    "version": "4f1232f9d5a4"
   },
   "/images/portfolio-enhanced/kitchen-roman-shade-lowered-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "65237f716b72"
   },
-  "/images/portfolio-enhanced/kitchen-roman-shade-lowered-wide.jpg": {
+  "/images/portfolio-enhanced/kitchen-roman-shade-lowered-natural.jpg": {
     "width": 1600,
-    "height": 900,
-    "version": "68df6d9e53e9"
+    "height": 2844,
+    "version": "6b5355628c1a"
   },
   "/images/portfolio-enhanced/kitchen-roman-shade-raised-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "a2905603a135"
   },
+  "/images/portfolio-enhanced/kitchen-roman-shade-raised-natural.jpg": {
+    "width": 1600,
+    "height": 2844,
+    "version": "8894cc6f0a86"
+  },
   "/images/portfolio-enhanced/plantation-shutters-dining-room-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "2b09b5c38ce5"
+  },
+  "/images/portfolio-enhanced/plantation-shutters-dining-room-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "d851784ddc82"
   },
   "/images/portfolio-enhanced/plantation-shutters-dining-room-wide.jpg": {
     "width": 1600,
@@ -389,6 +604,11 @@
     "height": 1125,
     "version": "beb907091486"
   },
+  "/images/portfolio-enhanced/roller-shade-large-window-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "c95d0e7a3f51"
+  },
   "/images/portfolio-enhanced/roller-shade-large-window-wide.jpg": {
     "width": 1600,
     "height": 900,
@@ -404,10 +624,20 @@
     "height": 1125,
     "version": "ff10a8315a02"
   },
+  "/images/portfolio-enhanced/skylight-plantation-shutters-open-natural.jpg": {
+    "width": 1600,
+    "height": 2133,
+    "version": "5365ae367f79"
+  },
   "/images/portfolio-enhanced/specialty-arch-window-shutters-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "648772056b5c"
+  },
+  "/images/portfolio-enhanced/specialty-arch-window-shutters-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "313da2b99e06"
   },
   "/images/portfolio-enhanced/specialty-arch-window-shutters-wide.jpg": {
     "width": 1600,
@@ -419,35 +649,70 @@
     "height": 1071,
     "version": "cf03f1f7af25"
   },
+  "/images/portfolio-enhanced/split-tilt-shutters-detail-natural.jpg": {
+    "width": 1600,
+    "height": 1714,
+    "version": "5bf343b53c96"
+  },
   "/images/portfolio-enhanced/split-tilt-shutters-light-control-card.jpg": {
     "width": 1000,
     "height": 750,
     "version": "ce79a0acb0cc"
+  },
+  "/images/portfolio-enhanced/split-tilt-shutters-light-control-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "13e45670e207"
   },
   "/images/portfolio-enhanced/split-tilt-shutters-living-room-card.jpg": {
     "width": 1000,
     "height": 750,
     "version": "99d2a4fb15fd"
   },
+  "/images/portfolio-enhanced/split-tilt-shutters-living-room-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "fda99ca62725"
+  },
   "/images/portfolio-enhanced/split-tilt-shutters-open-card.jpg": {
     "width": 1000,
     "height": 750,
     "version": "677d95c16cdf"
+  },
+  "/images/portfolio-enhanced/split-tilt-shutters-open-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "1482a7f465dc"
   },
   "/images/portfolio-enhanced/top-down-bottom-up-shades-bathroom-detail-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "adf957fa4eda"
   },
+  "/images/portfolio-enhanced/top-down-bottom-up-shades-bathroom-detail-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "99cd617d662d"
+  },
   "/images/portfolio-enhanced/top-down-bottom-up-shades-bathroom-wide-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "ebbd31aaacbb"
   },
+  "/images/portfolio-enhanced/top-down-bottom-up-shades-bathroom-wide-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "ce0ea9a08c36"
+  },
   "/images/portfolio-enhanced/top-down-bottom-up-shades-bedroom-angle-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "1bf2f71cc677"
+  },
+  "/images/portfolio-enhanced/top-down-bottom-up-shades-bedroom-angle-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "fe333629e21d"
   },
   "/images/portfolio-enhanced/top-down-bottom-up-shades-bedroom-detail-card.jpg": {
     "width": 900,
@@ -459,10 +724,20 @@
     "height": 1125,
     "version": "18f5a351ddca"
   },
+  "/images/portfolio-enhanced/top-down-bottom-up-shades-bedroom-front-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "873d469a3d09"
+  },
   "/images/portfolio-enhanced/top-down-bottom-up-shades-office-pair-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "bf0ff09934b1"
+  },
+  "/images/portfolio-enhanced/top-down-bottom-up-shades-office-pair-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "aa0928346e7f"
   },
   "/images/portfolio-enhanced/two-story-shutter-installation-detail-card.jpg": {
     "width": 900,
@@ -479,25 +754,50 @@
     "height": 1125,
     "version": "52186bbd90c3"
   },
+  "/images/portfolio-enhanced/uploaded-bedroom-cellular-shades-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "aaa2539ef1b8"
+  },
   "/images/portfolio-enhanced/uploaded-corner-cellular-shades-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "b41f51647358"
+  },
+  "/images/portfolio-enhanced/uploaded-corner-cellular-shades-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "aea3c03f7ebd"
   },
   "/images/portfolio-enhanced/uploaded-corner-room-cellular-shades-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "63fff7f2fc9b"
   },
+  "/images/portfolio-enhanced/uploaded-corner-room-cellular-shades-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "f4d7d75dca6f"
+  },
   "/images/portfolio-enhanced/uploaded-full-height-cellular-shades-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "d649e835426c"
   },
+  "/images/portfolio-enhanced/uploaded-full-height-cellular-shades-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "edb781b10eb0"
+  },
   "/images/portfolio-enhanced/uploaded-shutter-panel-detail-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "4d4a2315b812"
+  },
+  "/images/portfolio-enhanced/uploaded-shutter-panel-detail-natural.jpg": {
+    "width": 1600,
+    "height": 2133,
+    "version": "27888293499d"
   },
   "/images/portfolio-enhanced/uploaded-shutter-panel-detail-wide.jpg": {
     "width": 1600,
@@ -509,10 +809,20 @@
     "height": 1125,
     "version": "8e5629da787f"
   },
+  "/images/portfolio-enhanced/uploaded-single-arch-shutter-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "6de8d0f79911"
+  },
   "/images/portfolio-enhanced/uploaded-stacked-arch-shutters-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "594cc3116fe5"
+  },
+  "/images/portfolio-enhanced/uploaded-stacked-arch-shutters-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "e73c58f7fda0"
   },
   "/images/portfolio-enhanced/uploaded-stacked-arch-shutters-wide.jpg": {
     "width": 1600,
@@ -524,10 +834,20 @@
     "height": 1125,
     "version": "d977c5b353c5"
   },
+  "/images/portfolio-enhanced/uploaded-twin-cellular-shades-natural.jpg": {
+    "width": 1600,
+    "height": 1200,
+    "version": "3526c0ea3d18"
+  },
   "/images/portfolio-enhanced/uploaded-two-story-living-room-shutters-card.jpg": {
     "width": 900,
     "height": 1125,
     "version": "df694b870e01"
+  },
+  "/images/portfolio-enhanced/uploaded-two-story-living-room-shutters-natural.jpg": {
+    "width": 1600,
+    "height": 2133,
+    "version": "2453bd02f8c7"
   },
   "/images/product-previews/aluminum-blinds-window.jpg": {
     "width": 1920,
@@ -618,6 +938,21 @@
     "width": 1920,
     "height": 1080,
     "version": "c0b361e0aed7"
+  },
+  "/images/product-previews/grommet-drapery.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "version": "3e5665819b69"
+  },
+  "/images/product-previews/inverted-box-pleat-drapery.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "version": "4740febd61dc"
+  },
+  "/images/product-previews/rod-pocket-drapery.jpg": {
+    "width": 1920,
+    "height": 1080,
+    "version": "5f024bf87eed"
   },
   "/images/product-previews/vertical-blinds-sliding-door.jpg": {
     "width": 1920,
