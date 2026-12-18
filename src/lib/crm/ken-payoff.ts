@@ -19,9 +19,9 @@ export function kenPayoffResponse(data: CrmDashboardData) {
       identityReview: view.identityReview,
       total: view.total, paidTotal: view.paidTotal, remainingBuyout: view.remainingBuyout, dueDate: view.dueDate,
       ready: view.ready.map(({ row, item }) => ({
-        row: { jobClosedAt: row.jobClosedAt }, automatic: kenPayableReadiness(row).automatic,
+        row: { installedAt: item.eligibleAt }, automatic: kenPayableReadiness(row).automatic,
         item: { canonicalObligationKey: item.canonicalObligationKey, itemKey: item.itemKey, customerName: item.customerName, quoteNumber: item.quoteNumber,
-          dueDate: item.dueDate, eligibleAt: item.eligibleAt, total: item.total,
+          dueDate: item.dueDate, eligibleAt: item.eligibleAt, periodMonth: item.periodMonth, reviewReason: item.reviewReason, total: item.total,
           owedAmount: item.owedAmount, paidAmount: item.paidAmount, remainingAmount: item.remainingAmount }
       })),
       history: view.history.map(payment), review: view.review.map(payment), duplicates: view.duplicates.map(payment)

@@ -6,7 +6,7 @@ import { readActivityRows, type ActivityReadOptions, type ActivityCursor } from 
 import type { KenPayoffAlias } from "./ken-payoff-identity";
 import { assertCustomerFileDeletable } from "./customer-file-delete-guard";
 import { allocateReceivedMoney } from "./payment-allocation";
-import { eligibleBeforeCutoff, pacificDate, nextKenDueDate } from "./ken-monthly-ledger";
+import { eligibleBeforeCutoff, kenInstallCompletionForBookkeepingRow, pacificDate, nextKenDueDate } from "./ken-monthly-ledger";
 import { buildOwnerPayablesLedger, resolveOwnerPaymentAmount, OWNER_PAYABLES_MODEL } from "./owner-payables";
 import {emptyFulfillment,type FulfillmentData} from "./fulfillment";
 import {businessEventToActivity} from "./business-events";
@@ -1290,13 +1290,22 @@ export function buildDashboardData({
 
   const baseBookkeepingRows = buildBookkeepingRows({ quotes: contractProjectedQuotes, entries, payments, credits, expenses });
   const liveJobs = projectLiveJobStatuses(contractProjectedJobs, baseBookkeepingRows);
+  const jobById = new Map(jobs.map((job) => [job.id, job]));
   const sourceJobStatusById = new Map(jobs.map((job) => [job.id, job.status]));
-  const statusBookkeepingRows = projectLiveBookkeepingStatuses(baseBookkeepingRows, liveJobs).map((row) => ({
-    ...row,
-    jobStatus: row.jobId ? sourceJobStatusById.get(row.jobId) || null : null,
-    completedAt: sourceQuotes.find(quote => quote.id === row.quoteId)?.installed_at || row.installationMatchedAt || null,
-    jobClosedAt: (jobs.find(job => job.id === row.jobId)?.meta?.closedAt as string | undefined) || (row.meta?.closedAt as string | undefined) || null
-  }));
+  const quoteById = new Map(sourceQuotes.map((quote) => [quote.id, quote]));
+  const statusBookkeepingRows = projectLiveBookkeepingStatuses(baseBookkeepingRows, liveJobs).map((row) => {
+    const job = row.jobId ? jobById.get(row.jobId) : undefined;
+    const quote = row.quoteId ? quoteById.get(row.quoteId) : undefined;
+    const install = kenInstallCompletionForBookkeepingRow({ row, mtsLink: job?.mts_install_link || null, quote });
+    return {
+      ...row,
+      jobStatus: job?.status || null,
+      completedAt: quote?.installed_at || row.installationMatchedAt || null,
+      installCompletedAt: install?.at ?? null,
+      installCompletionSource: install?.source ?? null,
+      jobClosedAt: (job?.meta?.closedAt as string | undefined) || (row.meta?.closedAt as string | undefined) || null
+    };
+  });
   const liveQuotes = projectLiveQuoteStatuses(contractProjectedQuotes, statusBookkeepingRows);
   const bookkeepingRows = projectBookkeepingRowContacts(statusBookkeepingRows, liveJobs, liveQuotes, customers);
   const bookkeepingTotals = sumBookkeepingRows(bookkeepingRows);

@@ -32,15 +32,24 @@ export function isOwnerPayableJob(row: CrmBookkeepingRow) {
   return row.total > 0 && (row.isPaidInFull || ["sold", "approved", "ordered", "received", "installed", "invoiced", "paid", "legacy", "manual", "closed"].includes(row.liveStatus || row.status));
 }
 
-/** Job cards on Payables show only eligible obligations, not the sales pipeline.
- * Use the recorded parent status; a zero balance alone projects a financial
- * "closed" status even for a job that staff explicitly reopened.
- * Keep this display filter separate from historical payment reconciliation.
+/** Ken's payoff list. An MTS install date qualifies the job even when the customer
+ * still owes a balance. A paid-and-closed job with no install date stays on the
+ * list in its close month. An owner-only readiness override cannot add a job
+ * that is neither installed nor paid and closed.
  */
+function recordedClosedStatus(row: CrmBookkeepingRow) {
+  return (row.jobStatus ?? (!row.jobId ? row.status : null)) === "closed";
+}
+
 export function isPayablesLedgerJob(row: CrmBookkeepingRow) {
-  const recordedStatus = row.jobStatus ?? (!row.jobId ? row.status : null);
-  return row.total > 0 && row.isPaidInFull && recordedStatus === "closed"
-    && ownerPayableReadiness(row).ready && kenPayableReadiness(row).ready;
+  const readiness = kenPayableReadiness(row);
+  if (!(row.total > 0) || !readiness.ready) return false;
+  const meta = row.meta && typeof row.meta === "object" ? row.meta : {};
+  const kenSpecific = Object.prototype.hasOwnProperty.call(meta, "kenPayableReadiness");
+  if (!readiness.automatic && !kenSpecific) return row.isPaidInFull && recordedClosedStatus(row);
+  // A close-date fallback must not treat a linked job as closed when its recorded status is missing.
+  if (!readiness.installSource && readiness.reviewReason) return row.isPaidInFull && recordedClosedStatus(row);
+  return true;
 }
 
 export function projectOwnerPayableRows(rows: CrmBookkeepingRow[]) {

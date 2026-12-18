@@ -21,22 +21,109 @@ export function eligibleBeforeCutoff(eligibleAt: string, cutoff: string) {
     ? pacificDate(eligibleAt) < pacificDate(cutoff)
     : Date.parse(eligibleAt) < Date.parse(cutoff);
 }
+export const KEN_INSTALL_DATE_SOURCE = {
+  mtsLink: "crm_job_mts_install_links.verified_completion_date",
+  tracking: "crm_quote_bookkeeping_entries.meta.job_tracking_dates.installed_at",
+  quote: "crm_quotes.installed_at"
+} as const;
+export type KenInstallDateSource = (typeof KEN_INSTALL_DATE_SOURCE)[keyof typeof KEN_INSTALL_DATE_SOURCE];
+const LEGACY_CLOSE_REVIEW = "No MTS install completion date is stored. The payoff stays in the close-date month so the obligation is not dropped.";
+const MISSING_DATE_REVIEW = "Missing install completion date and closure date. Review readiness before assigning a monthly ledger.";
+const MANUAL_REVIEW = "Manual readiness needs a reason and timestamp.";
+
+function metaRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+/** Staff-recorded install day. Entry meta wins; quote meta is the same key when no entry meta exists. */
+export function trackingInstalledAt(row: { meta?: unknown; costMeta?: unknown }): string | null {
+  for (const meta of [row.costMeta, row.meta]) {
+    const value = metaRecord(metaRecord(meta).job_tracking_dates).installed_at;
+    if (valid(value)) return value;
+  }
+  return null;
+}
+
+/** Invoice and service-report imports stamp installed_at with the import time. That is not an MTS completion date. */
+export function quoteInstalledAtIsInferred(quote: { installed_at?: string | null; meta?: unknown } | null | undefined): boolean {
+  if (!valid(quote?.installed_at)) return false;
+  const meta = metaRecord(quote?.meta);
+  return ["inferredInstalledAt", "installationInvoiceWorkflowAppliedAt", "completedServiceReportAppliedAt"]
+    .some((key) => valid(meta[key]) && Date.parse(String(meta[key])) === Date.parse(quote!.installed_at!));
+}
+
+/**
+ * Ken's month follows the MTS install/completion date stored on 805.
+ * Precedence: verified complete link, then the bookkeeping tracking date, then a non-inferred quote installed_at.
+ * Scheduled dates, invoice-match timestamps, and crm_jobs.meta.closedAt are not install dates.
+ */
+export function resolveKenInstallCompletion(input: {
+  mtsLink?: { match_status?: string | null; install_status?: string | null; verified_completion_date?: string | null } | null;
+  trackingInstalledAt?: string | null;
+  quoteInstalledAt?: string | null;
+  quoteInstallInferred?: boolean;
+}): { at: string; source: KenInstallDateSource } | null {
+  const link = input.mtsLink;
+  if (link?.match_status === "verified" && link.install_status === "complete" && valid(link.verified_completion_date)) {
+    return { at: link.verified_completion_date!, source: KEN_INSTALL_DATE_SOURCE.mtsLink };
+  }
+  if (valid(input.trackingInstalledAt)) return { at: input.trackingInstalledAt!, source: KEN_INSTALL_DATE_SOURCE.tracking };
+  if (!input.quoteInstallInferred && valid(input.quoteInstalledAt)) return { at: input.quoteInstalledAt!, source: KEN_INSTALL_DATE_SOURCE.quote };
+  return null;
+}
+
+function quoteInstallFromCompletedAt(row: { completedAt?: string | null; installationMatchedAt?: string | null }): string | null {
+  if (!valid(row.completedAt)) return null;
+  // completedAt falls back to the invoice-match timestamp when no quote install date exists. That match time is not completion.
+  if (row.installationMatchedAt && row.completedAt === row.installationMatchedAt) return null;
+  return row.completedAt!;
+}
+
+export function kenInstallCompletionForBookkeepingRow(input: {
+  row: CrmBookkeepingRow;
+  mtsLink?: { match_status?: string | null; install_status?: string | null; verified_completion_date?: string | null } | null;
+  quote?: { installed_at?: string | null; meta?: unknown } | null;
+}): { at: string; source: KenInstallDateSource } | null {
+  if (input.row.installCompletedAt !== undefined || input.row.installCompletionSource !== undefined) {
+    if (!valid(input.row.installCompletedAt)) return null;
+    return { at: input.row.installCompletedAt!, source: input.row.installCompletionSource || KEN_INSTALL_DATE_SOURCE.quote };
+  }
+  return resolveKenInstallCompletion({
+    mtsLink: input.mtsLink,
+    trackingInstalledAt: trackingInstalledAt(input.row),
+    quoteInstalledAt: input.quote ? input.quote.installed_at : quoteInstallFromCompletedAt(input.row),
+    quoteInstallInferred: input.quote ? quoteInstalledAtIsInferred(input.quote) : false
+  });
+}
+
+export function kenPayoffPeriodMonth(value: string) {
+  return `${pacificDate(value).slice(0, 7)}-01`;
+}
+
 export function kenPayableReadiness(row: CrmBookkeepingRow) {
   const correction = (row.meta?.kenPayableReadiness || row.meta?.ownerPayableReadiness) as { ready?: unknown; reason?: string; updatedAt?: string } | undefined;
   if (typeof correction?.ready === "boolean") {
     const accepted = Boolean(correction.reason?.trim() && valid(correction.updatedAt));
-    return { ready: correction.ready && accepted, automatic: false, reason: correction.reason || "", revision: correction.updatedAt || null,
-      eligibleAt: correction.ready && accepted ? correction.updatedAt! : null, reviewReason: accepted ? null : "Manual readiness needs a reason and timestamp." };
+    if (accepted) {
+      return { ready: Boolean(correction.ready), automatic: false, reason: correction.reason || "", revision: correction.updatedAt || null,
+        eligibleAt: correction.ready ? correction.updatedAt! : null, reviewReason: null as string | null, installSource: null as KenInstallDateSource | null };
+    }
   }
-  // Paid and closed is enough. Install proof does not gate Ken's 10%, and the
-  // eligible date is the close date even when payment or installation is later.
+  // Any MTS install in a calendar month earns 10% of the contract in that month, paid or not.
+  const install = kenInstallCompletionForBookkeepingRow({ row });
+  if (row.total > 0 && install) {
+    return { ready: true, automatic: true, reason: "", revision: correction?.updatedAt || null,
+      eligibleAt: install.at, reviewReason: null, installSource: install.source };
+  }
+  // Jobs sold before an install date was stored keep the close-date month. They are not dropped.
   const closed = row.jobStatus === "closed" || (!row.jobStatus && row.status === "closed");
-  const ready = row.total > 0 && row.isPaidInFull && closed;
-  const closedAt = row.jobClosedAt;
-  const hasCloseDate = valid(closedAt);
-  return { ready, automatic: true, reason: "", revision: correction?.updatedAt || null,
-    eligibleAt: ready && hasCloseDate ? closedAt : null,
-    reviewReason: ready && !hasCloseDate ? "Missing closure date. Review readiness before assigning a monthly ledger." : null };
+  const paidClosed = row.total > 0 && row.isPaidInFull && closed;
+  if (paidClosed && valid(row.jobClosedAt)) {
+    return { ready: true, automatic: true, reason: "", revision: correction?.updatedAt || null,
+      eligibleAt: row.jobClosedAt!, reviewReason: LEGACY_CLOSE_REVIEW, installSource: null };
+  }
+  return { ready: false, automatic: true, reason: "", revision: correction?.updatedAt || null, eligibleAt: null, installSource: null,
+    reviewReason: paidClosed ? MISSING_DATE_REVIEW : typeof correction?.ready === "boolean" ? MANUAL_REVIEW : null };
 }
 
 function sameIdentity(a: CrmPartnerPaymentHistoryAllocation, b: CrmPartnerPaymentHistoryAllocation) {
@@ -116,7 +203,7 @@ export function reconcileKenMonthlyLedger(ledger: CrmPartnerPaymentLedger, input
     paidAllocations.forEach(a => { remainingAllocations.delete(a.id); a.resolvedItemKey = itemKey; a.resolution = "exact_key"; });
     items.push({ canonicalObligationKey: canonicalKey, aliasKeys, id: itemKey, person: "ken", source: row.source, ...identity, quoteIdAliases: row.quoteIdAliases || [], customerName: row.customerName, quoteNumber: row.quoteNumber,
       closedAt: readiness.eligibleAt, eligibleAt: readiness.eligibleAt, dueDate: readiness.eligibleAt ? nextKenDueDate(readiness.eligibleAt) : null,
-      periodMonth: readiness.eligibleAt ? nextKenDueDate(readiness.eligibleAt) : null, sourceStatus: row.liveStatus || row.status, salesOwner: row.salesOwner, total: row.total, advertisingReserve: row.advertisingReserve,
+      periodMonth: readiness.eligibleAt ? kenPayoffPeriodMonth(readiness.eligibleAt) : null, sourceStatus: row.liveStatus || row.status, salesOwner: row.salesOwner, total: row.total, advertisingReserve: row.advertisingReserve,
       owedAmount, paidAmount, remainingAmount, paymentState: remainingAmount ? paidAmount ? "partial" : "unpaid" : "paid", explicitAllocationIds: paidAllocations.map(a => a.id), legacyPaidAmount: 0,
       rawExplicitPaidAmount: money(allocations.filter(a => identityGroups.resolve({ itemKey: a.item_key, quoteId: a.quote_id, bookkeepingEntryId: a.bookkeeping_entry_id }) === canonicalKey).reduce((sum, a) => sum + a.amount, 0)), reviewReason: readiness.reviewReason });
   }

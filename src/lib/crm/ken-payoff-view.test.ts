@@ -11,8 +11,17 @@ describe("Ken payoff view",()=>{
   const before=structuredClone(ledger); const view=kenPayoffView([row()],ledger);
   expect(view.ready).toHaveLength(1); expect(view.total).toBe(100); expect(ledger).toEqual(before);
  });
- it("excludes unpaid and reopened jobs even if the monthly response includes them",()=>{
-  for(const changed of [{isPaidInFull:false},{jobStatus:"ordered" as const}]) expect(kenPayoffView([{...row(),...changed}],build()).total).toBe(0);
+ it("includes an unpaid or reopened job once it has an install date",()=>{
+  for(const changed of [{isPaidInFull:false,balance:400},{jobStatus:"installed" as const,isPaidInFull:false,balance:400}]) {
+    const installed={...row(),...changed};
+    const ledger=buildOwnerPayablesLedger({rows:[installed],kenPayments:[],commissionPayments:[],now:"2026-09-20"});
+    expect(kenPayoffView([installed],ledger).total).toBe(100);
+  }
+ });
+ it("does not show an unpaid job that has no install date",()=>{
+  const open={...row(),isPaidInFull:false,balance:400,completedAt:null,installationMatchedAt:null,jobClosedAt:null,jobStatus:"sold" as const};
+  const ledger=buildOwnerPayablesLedger({rows:[open],kenPayments:[],commissionPayments:[],now:"2026-09-20"});
+  expect(kenPayoffView([open],ledger).total).toBe(0);
  });
  it("keeps a paid closed quote with no bookkeeping install proof on the ready list",()=>{
   const quoteOnly={...row(),id:"weekas",source:"crm_quote" as const,quoteId:"weekas",quoteNumber:"805-0300",customerName:"Weekas",isInstallationComplete:false,completedAt:null,installationMatchedAt:null,installationMatchStatus:"unmatched" as const,payments:[]};
