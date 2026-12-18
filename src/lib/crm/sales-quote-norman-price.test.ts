@@ -248,10 +248,13 @@ describe("Norman calculation in ordinary legacy quotes", () => {
     expect(state).toEqual(before);
   });
 
-  it.each([2, 3])("preserves once-per-line faux margin and customer fees at quantity %i", quantity => {
+  it.each([2, 3])("prices every faux blind on the line from the grid at quantity %i", quantity => {
     const [result] = prepareNormanLegacyPricing(stateFor("faux_wood", quantity), "2026-09-22");
     const retail = (result.rpcResult.authoritativeSnapshot as { retail: Record<string, number> }).retail;
-    expect(retail.total).toBeCloseTo(103.62 * quantity + 125 + 39 * quantity, 2);
+    // List $314 x 0.30 x 2.5 = $235.50 per blind, plus $39 install and shipping per blind.
+    expect(retail.unitPrice).toBe(274.5);
+    expect(retail.onceTotal).toBe(0);
+    expect(retail.total).toBeCloseTo((235.5 + 39) * quantity, 2);
     expect(retail.unitPrice * quantity + retail.onceTotal).toBeCloseTo(retail.total, 2);
   });
 

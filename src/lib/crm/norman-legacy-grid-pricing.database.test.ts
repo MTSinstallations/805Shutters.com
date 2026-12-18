@@ -179,12 +179,12 @@ describe('real Norman calculator to atomic SQL persistence', () => {
     expect(after.designs[0].options_json.authoritative_v2_snapshot).toEqual(payload.authoritativeSnapshot);
     expect(after.designs.slice(1)).toEqual(before.designs.slice(1));
   });
-  it.each(['faux_wood','smartprivacy_faux'])('%s preserves the real quantity-three cent allocation',async productId=>{
+  it.each(['faux_wood','smartprivacy_faux'])('%s saves the quantity-three grid price with no leftover once charge',async productId=>{
     await configure(productId,3);
     const before=await state();
     const [prepared]=prepareNormanLegacyPricing(before as NormanQuotePricingState,'2026-09-22');
     const retail=(prepared.rpcResult.authoritativeSnapshot as any).retail;
-    expect(retail.onceTotal).toBe(0.02);
+    expect(retail.onceTotal).toBe(0);
     const saved=await save(before,[prepared.rpcResult]);
     expect(saved.total).toBeCloseTo(retail.total+666,2);
     const after=await state();
