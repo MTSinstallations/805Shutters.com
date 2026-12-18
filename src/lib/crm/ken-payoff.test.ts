@@ -10,7 +10,8 @@ it("projects the actual Payoff screen without disclosing the full bookkeeping re
   const response = kenPayoffResponse(data);
   expect(response.view.total).toBe(100);
   expect(response.view.ready).toHaveLength(1);
-  expect(response.view.ready[0].row).toEqual({jobClosedAt:"2026-09-10"});
+  expect(response.view.ready[0].row).toEqual({installedAt:"2026-09-10"});
+  expect(response.view.ready[0].item.periodMonth).toBe("2026-09-01");
   expect(Object.keys(response)).toEqual(["target","view"]);
   expect(JSON.stringify(response)).not.toMatch(/private@example|cogs|mikeProfit|advertisingReserve|createdByEmail/);
 });

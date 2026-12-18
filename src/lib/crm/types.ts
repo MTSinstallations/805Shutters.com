@@ -489,6 +489,10 @@ export type CrmBookkeepingRow = {
   installationMatchStatus: CrmInstallationMatchStatus;
   installationMatchedAt: string | null;
   completedAt?: string | null;
+  /** Resolved MTS install/completion date for Ken's payoff. Null means the dashboard looked and found none. */
+  installCompletedAt?: string | null;
+  /** Which 805 field supplied installCompletedAt. See ken-monthly-ledger. */
+  installCompletionSource?: "crm_job_mts_install_links.verified_completion_date" | "crm_quote_bookkeeping_entries.meta.job_tracking_dates.installed_at" | "crm_quotes.installed_at" | null;
   jobClosedAt?: string | null;
   isInstallationComplete: boolean;
   // Work is done but no MTS installer invoice has been matched yet, so the

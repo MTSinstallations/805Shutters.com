@@ -819,6 +819,64 @@ describe("buildDashboardData", () => {
     expect(data.customerFiles.find((file) => file.customerName === "Paid Balance")?.openBalance).toBe(0);
   });
 
+  it("stores Ken's install date from the verified MTS link, not an inferred quote timestamp", () => {
+    const data = buildDashboardData({
+      jobs: [
+        job({
+          id: "job-phillips",
+          status: "installed",
+          customer_name: "Russell Phillips",
+          mts_install_link: {
+            job_id: "job-phillips",
+            mts_job_id: null,
+            mts_job_number: null,
+            scheduled_install_date: "2026-12-02",
+            install_status: "complete",
+            verified_completion_date: "2026-12-09",
+            open_issues: [],
+            charge_amount: null,
+            charge_basis: null,
+            record_references: {},
+            match_basis: "job_ref",
+            match_status: "verified",
+            last_verified_at: "2026-12-09T18:00:00Z",
+            verified_by: "audit"
+          }
+        }),
+        job({ id: "job-inferred", status: "installed", customer_name: "Inferred Install" })
+      ],
+      quotes: [
+        quote({ id: "quote-phillips", job_id: "job-phillips", quote_number: "805-0527", customer_name: "Russell Phillips", quote_total: 9777.2, status: "installed", installed_at: null }),
+        quote({ id: "quote-inferred", job_id: "job-inferred", quote_number: "805-0002", customer_name: "Inferred Install", status: "installed", installed_at: "2026-12-11T18:00:00Z", meta: { inferredInstalledAt: "2026-12-11T18:00:00Z" } })
+      ],
+      events: [],
+      customers: [],
+      products: [],
+      contracts: [],
+      entries: [],
+      payments: [],
+      credits: [],
+      expenses: [],
+      installationInvoiceEmails: [],
+      kenPayments: [],
+      openingBalance: 0,
+      payoffTarget: 500000,
+      now: "2026-12-18T20:00:00Z"
+    });
+    expect(data.bookkeepingRows.find((item) => item.quoteNumber === "805-0527")).toMatchObject({
+      installCompletedAt: "2026-12-09",
+      installCompletionSource: "crm_job_mts_install_links.verified_completion_date"
+    });
+    const inferred = data.bookkeepingRows.find((item) => item.quoteNumber === "805-0002");
+    expect(inferred?.completedAt).toBe("2026-12-11T18:00:00Z");
+    expect(inferred?.installCompletedAt).toBeNull();
+    const kenItems = data.ownerPayablesLedger?.people.ken.items || [];
+    expect(kenItems.find((item) => item.quoteNumber === "805-0527")).toMatchObject({
+      periodMonth: "2026-12-01", owedAmount: 977.72
+    });
+    expect(kenItems.some((item) => item.quoteNumber === "805-0002")).toBe(false);
+  });
+
   it("projects customer-table phone numbers onto standalone bookkeeping rows", () => {
     const data = buildDashboardData({
       jobs: [],
