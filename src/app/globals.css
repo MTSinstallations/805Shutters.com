@@ -1,4 +1,7 @@
 :root {
+  /* The site is designed light-only: stop browser dark modes from inverting
+     the header, banner and buttons. */
+  color-scheme: only light;
   --ink: #0b0b0b;
   --muted: #5b5b58;
   --line: #d8d8d2;
@@ -18682,3 +18685,104 @@ body.quote-lab-active .assistant-widget {
 .customer-review-grid blockquote { margin: 0 0 16px; }
 .customer-review-grid figcaption { font-size: 14px; }
 .customer-review-rating { color: #8b251f; letter-spacing: 3px; margin: 0 0 16px; }
+
+/* Mobile menu button: a labelled white pill that stays visible over the home
+   photo and on the white header. */
+@media (max-width: 620px) {
+  .mobile-menu-toggle,
+  body:has(.home-editorial) .mobile-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    height: 40px;
+    padding: 0 13px 0 10px;
+    border: 1px solid rgba(17, 17, 17, 0.18);
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  }
+
+  .mobile-menu-toggle svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2.2;
+  }
+
+  .mobile-menu-toggle__label {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  /* Booking is the dominant action in the bottom bar. */
+  .mobile-action-bar {
+    grid-template-columns: 64px 1fr;
+    align-items: stretch;
+  }
+
+  .mobile-action-bar a {
+    min-height: 58px;
+  }
+
+  .mobile-action-bar .mobile-action-bar__book {
+    margin: 6px 6px 6px 0;
+    min-height: 46px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: #fff;
+    color: #111;
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  body:has(.mobile-action-bar) {
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.assistant-widget) .mobile-action-bar {
+    padding-right: 118px;
+  }
+
+  body:has(.mobile-action-bar) .assistant-widget:not(.assistant-widget--open) {
+    bottom: calc(9px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 359px) {
+  body:has(.assistant-widget) .mobile-action-bar {
+    grid-template-columns: 52px 1fr;
+    padding-right: 116px;
+  }
+
+  .mobile-action-bar .mobile-action-bar__book {
+    font-size: 13.5px;
+  }
+}
+
+/* Mobile home: the first screen is just the photo and the headline. The
+   booking action lives in the fixed bottom bar. */
+@media (max-width: 620px) {
+  .wp-studio .hero .hero-inner > .kicker,
+  .wp-studio .hero .hero-inner > .intro,
+  .wp-studio .hero .hero-inner > .wp-block-buttons,
+  .wp-studio .hero .hero-inner > .proof-line {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .mobile-menu-toggle__label {
+    display: none;
+  }
+
+  .mobile-menu-toggle,
+  body:has(.home-editorial) .mobile-menu-toggle {
+    padding: 0 10px;
+  }
+}
