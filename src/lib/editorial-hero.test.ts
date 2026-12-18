@@ -11,7 +11,7 @@ describe("restored homepage photo stack", () => {
     expect(hero.content).toContain("Keep the morning light");
     expect(hero.content).toContain("/book-consultation/");
     expect(hero.content).not.toContain("recent-two-story-arch-plantation-shutters-wide.jpg");
-    expect(hero.remainder).toContain("See the options in your own light.");
+    expect(hero.remainder).toContain("Our showroom is your home.");
     expect(hero.remainder).not.toContain("Two windows, two approaches");
     expect(hero.remainder).not.toContain("Follow the bay");
     expect(hero.remainder).not.toContain("Soften the kitchen light");
