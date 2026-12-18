@@ -44,8 +44,30 @@ export const pageSearchMetadata: Record<string, { title: string; description: st
     title: "Free Blinds, Shutters & Shades Consultation | 805 Shutters",
     description: "Book a free in-home consultation for custom blinds, shutters, and shades anywhere in Ventura County. Family-owned since 1995. Open Mon–Sat, 8–6."
   },
+  // EvenDigit title and meta report (Mrunal Vispute, Dec 17, 2026). Wording as given,
+  // with "We offers" corrected and no claim of free installation.
+  "/": {
+    title: "Custom Shutters, Window Blinds and Shades Ventura County",
+    description: "Explore custom shutters, window blinds, and window shades in Ventura County. We offer professional installation, local measuring & free in-home consultations."
+  },
+  "/blinds/": {
+    title: "Custom Blinds Ventura County | Wood & Faux Wood Blinds",
+    description: "Shop custom blinds installation in Ventura County including wood, faux wood, aluminum, and vertical blinds. Free in-home consultation and professional installation."
+  },
+  "/shades/": {
+    title: "Custom Window Shades Installation Ventura County | 805 Shutters",
+    description: "Explore custom roller, honeycomb, woven wood, Roman, and motorized shades in Ventura County. We offer expert measuring, professional and free in-home consultations."
+  },
   "/drapery/": {
-    title: "Custom Drapery & Curtains in Ventura County | 805 Shutters",
-    description: "Custom drapery and curtains for Ventura County homes, measured and installed by 805 Shutters. Family-owned since 1995. Free in-home consultation. (805) 806-9344."
+    title: "Custom Drapery and Custom Window Curtains in Ventura County",
+    description: "Shop custom drapery and window curtains in Ventura County. Choose from beautiful fabrics and styles with professional and free in-home consultations."
+  },
+  "/shutters/": {
+    title: "Custom Shutters Ventura County | Custom Plantation Shutters",
+    description: "Shop custom plantation shutters and custom window shutters in Ventura County. Explore stylish plantation shutters with professional and free in-home consultations."
+  },
+  "/exterior-shades/": {
+    title: "Exterior Shades for Patios Ventura County | Outdoor Shades",
+    description: "Explore custom exterior and outdoor shades in Ventura County. Enjoy better sun protection, glare control, and privacy with professional and free in-home consultations."
   }
 };
