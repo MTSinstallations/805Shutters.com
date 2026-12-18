@@ -97,7 +97,12 @@ export function SiteHeader() {
             aria-label="Open menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
-            onClick={() => setMenuOpen(true)}
+            onClick={(event) => {
+              // The menu folds out directly under the button, wherever the header sits.
+              const bottom = Math.round(event.currentTarget.getBoundingClientRect().bottom);
+              document.documentElement.style.setProperty("--mobile-menu-top", `${Math.max(bottom, 40) + 6}px`);
+              setMenuOpen(true);
+            }}
           >
             <HamburgerIcon />
           </button>

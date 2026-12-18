@@ -18762,3 +18762,58 @@ body.quote-lab-active .assistant-widget {
     display: none;
   }
 }
+
+/* Mobile menu folds out under the menu button as a compact list instead of a
+   full-height side drawer. Tapping outside it closes it. */
+@media (max-width: 620px) {
+  .mobile-menu-backdrop {
+    background: rgba(17, 17, 17, 0.18);
+  }
+
+  .mobile-menu-panel {
+    inset: var(--mobile-menu-top, 110px) auto auto 10px;
+    gap: 0;
+    width: min(78vw, 300px);
+    height: auto;
+    max-height: calc(100dvh - var(--mobile-menu-top, 110px) - 76px - env(safe-area-inset-bottom));
+    padding: 4px 16px 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    transform: translateY(-8px) scaleY(0.92);
+    transform-origin: top left;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  }
+
+  .mobile-menu.is-open .mobile-menu-panel {
+    opacity: 1;
+    transform: none;
+  }
+
+  .mobile-menu-head,
+  .mobile-menu-book,
+  .mobile-menu-phone,
+  .mobile-menu-email {
+    display: none;
+  }
+
+  .mobile-menu-foot {
+    margin-top: 0;
+    padding: 10px 0 8px;
+  }
+
+  .mobile-menu-products summary {
+    min-height: 50px;
+    font-size: 20px;
+  }
+
+  .mobile-menu-nav a {
+    padding: 13px 2px;
+    font-size: 18px;
+  }
+
+  .mobile-menu-nav a:last-child {
+    border-bottom: 0;
+  }
+}
