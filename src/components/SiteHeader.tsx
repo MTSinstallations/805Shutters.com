@@ -114,6 +114,12 @@ export function SiteHeader() {
             >
               About Us
             </Link>
+            <Link
+              className="masthead-link masthead-about-link"
+              href="/blog/"
+            >
+              Blog
+            </Link>
           </div>
         </div>
         <Link
@@ -302,6 +308,9 @@ export function SiteHeader() {
             )}
             <Link href="/about/" onClick={() => setMenuOpen(false)}>
               About
+            </Link>
+            <Link href="/blog/" onClick={() => setMenuOpen(false)}>
+              Blog
             </Link>
             <Link href="/faq/" onClick={() => setMenuOpen(false)}>
               FAQ

@@ -62,7 +62,13 @@ export function buildSitemapEntries(): MetadataRoute.Sitemap {
     lastModified: new Date("2026-11-18")
   }));
 
-  return [...pageEntries, ...editorialEntries, ...answerEntries, comparisonGuideEntry, bookingEntry, officialIdentityEntry]
+  const blogEntry: MetadataRoute.Sitemap[number] = {
+    url: `${site.baseUrl}/blog/`,
+    changeFrequency: "weekly",
+    priority: 0.8
+  };
+
+  return [...pageEntries, ...editorialEntries, ...answerEntries, comparisonGuideEntry, blogEntry, bookingEntry, officialIdentityEntry]
     .filter((entry) => !isConsolidatedPage(new URL(entry.url).pathname));
 }
 

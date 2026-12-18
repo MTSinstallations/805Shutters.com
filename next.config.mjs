@@ -84,7 +84,6 @@ const legacyRedirectSources = {
     "/portfolio-2d/"
   ],
   "/recent-projects/": [
-    "/blog/",
     "/blog-2/",
     "/blog-post-title/",
     "/inspiration/"

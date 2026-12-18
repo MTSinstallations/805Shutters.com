@@ -5,10 +5,11 @@ import { WordPressContent } from "@/components/WordPressContent";
 import { Metadata } from "next";
 import { PageSections } from "@/components/PageSections";
 import { homePage, ogDefaults, site } from "@/lib/site-data";
+import { pageSearchMetadata } from "@/lib/page-search-metadata";
 
 export const metadata: Metadata = {
-  title: homePage.title,
-  description: homePage.description,
+  title: pageSearchMetadata["/"]?.title ?? homePage.title,
+  description: pageSearchMetadata["/"]?.description ?? homePage.description,
   alternates: {
     canonical: "/"
   },
