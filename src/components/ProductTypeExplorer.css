@@ -1,0 +1,404 @@
+/* Mobile Products experience.
+   Nothing here renders above 620px, the breakpoint the site already uses for
+   its mobile header and fixed call/book bar, so desktop layouts are unchanged. */
+
+.product-tabs,
+.product-grid,
+.product-explorer,
+.mobile-menu-products {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  /* ---- Category tabs ---------------------------------------------------- */
+  .product-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    scrollbar-width: none;
+  }
+
+  .product-tabs::-webkit-scrollbar,
+  .product-explorer__pills::-webkit-scrollbar,
+  .product-explorer__photos::-webkit-scrollbar {
+    display: none;
+  }
+
+  .product-tabs__link {
+    flex: 1 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .product-tabs__link[aria-current="page"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  /* ---- Product pages: no hero. The h1 stays for search and screen readers. */
+  .page-editorial.page-editorial--product {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .product-mobile-hidden,
+  .mobile-collapse {
+    display: none;
+  }
+
+  /* ---- Explorer --------------------------------------------------------- */
+  .product-explorer {
+    display: block;
+    /* Deep links land below the fixed financing banner. */
+    scroll-margin-top: calc(var(--financing-banner-height, 0px) + 8px);
+    padding-bottom: 8px;
+    background: var(--paper);
+  }
+
+  /* Sketch selectors, styled after the CRM quote sketch cards. */
+  .product-explorer__strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 14px 16px;
+  }
+
+  .product-explorer__sketch {
+    display: grid;
+    grid-template-rows: 124px auto;
+    justify-items: center;
+    align-items: start;
+    gap: 6px;
+    width: 100%;
+    min-height: 176px;
+    padding: 12px 8px;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .product-explorer__sketch[aria-selected="true"] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  .product-explorer__sketch-art {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 124px;
+  }
+
+  .product-explorer__sketch-art img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 124px;
+    object-fit: contain;
+  }
+
+  /* Slim label bar shown once the sketches scroll away. Fixed directly below
+     the financing banner (the mobile page scroller does not support sticky),
+     and out of the document flow so it never shifts the page. */
+  .product-explorer__sticky {
+    position: fixed;
+    inset: var(--financing-banner-height, 0px) 0 auto;
+    z-index: 15;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 160ms ease, visibility 160ms;
+  }
+
+  body:not(:has(.financing-banner)) .product-explorer__sticky {
+    top: 0;
+  }
+
+  .product-explorer__sticky.is-visible {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .product-explorer__pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(251, 251, 250, 0.97);
+    scrollbar-width: none;
+  }
+
+  .product-explorer__pill {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .product-explorer__pill[aria-selected="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  /* Height of the slim bar: panels scrolled to from it stay fully visible. */
+  .product-explorer__panels {
+    scroll-margin-top: calc(var(--financing-banner-height, 0px) + 8px);
+  }
+
+  .product-explorer__panel[hidden] {
+    display: none;
+  }
+
+  .product-explorer__panel-title {
+    margin: 0;
+    padding: 6px 14px 10px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  /* ---- Photo filmstrip -------------------------------------------------- */
+  .product-explorer__photos {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 14px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 14px;
+    scrollbar-width: none;
+  }
+
+  .product-photo {
+    position: relative;
+    flex: 0 0 auto;
+    margin: 0;
+    scroll-snap-align: start;
+  }
+
+  .product-photo img {
+    display: block;
+    width: auto;
+    max-width: 82vw;
+    height: 300px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: var(--soft);
+  }
+
+  .product-photo:only-child,
+  .product-photo:only-child img {
+    width: 100%;
+    max-width: none;
+  }
+
+  .product-photo figcaption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+    max-width: 82vw;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .product-photo__badge {
+    flex: 0 0 auto;
+    padding: 3px 7px;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Illustrations and stock photos never look like 805 project photos. */
+  .product-photo--illustration .product-photo__badge,
+  .product-photo--stock .product-photo__badge {
+    border: 1px dashed #5b5b58;
+    background: transparent;
+    color: #5b5b58;
+  }
+
+  /* ---- Home: shop by product ------------------------------------------- */
+  .product-grid {
+    display: block;
+    padding: 22px 14px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .product-grid h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 400;
+  }
+
+  .product-grid__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .product-grid__card {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 10px 6px;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .product-grid__sketch {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 72px;
+    margin-bottom: 4px;
+  }
+
+  .product-grid__sketch img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 72px;
+    object-fit: contain;
+  }
+
+  .product-grid__card strong {
+    font-size: 14px;
+  }
+
+  .product-grid__card small {
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
+  /* ---- Menu: categories open to their types ---------------------------- */
+  .mobile-menu-products {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mobile-menu-products details {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mobile-menu-products summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1.1;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .mobile-menu-products summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-menu-products summary img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+
+  .mobile-menu-products summary::after {
+    content: "+";
+    margin-left: auto;
+    font-family: var(--font-body);
+    font-size: 22px;
+  }
+
+  .mobile-menu-products details[open] summary::after {
+    content: "–";
+  }
+
+  .mobile-menu-products__types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 2px 0 14px;
+  }
+
+  .mobile-menu-products__types a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 8px;
+    border: 1px solid #e7e5e4;
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .mobile-menu-products__types a img {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+
+  .mobile-menu-products__types a.mobile-menu-products__all {
+    grid-column: 1 / -1;
+    justify-content: center;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+}

@@ -185,7 +185,7 @@ describe("Quote V2 authoritative pricing engine", () => {
     });
   });
 
-  it("prices Norman SmartPrivacy from manufacturer wholesale plus $125 per original line", () => {
+  it("prices Norman SmartPrivacy from the grid: list x 0.30 x margin", () => {
     const context = selection(
       "smartprivacy_faux",
       "smartprivacy_faux_2in_and_2_1_2in_slats_cordless",
@@ -219,11 +219,12 @@ describe("Quote V2 authoritative pricing engine", () => {
       productStatus: "documented_limited",
       validationStatus: "valid",
       wholesaleUnitPrice: 61.38,
-      unitPrice: 186.38,
-      total: 186.38,
+      // List $186 x 0.30 x 2.5.
+      base: 139.5,
+      unitPrice: 139.5,
+      total: 139.5,
     });
     if (!result.ok) return;
-    expect(result.unitPrice - result.wholesaleUnitPrice!).toBe(125);
     expect(JSON.stringify(toCustomerQuotePriceResult(result))).not.toMatch(
       /wholesale|margin|profit|cost/i,
     );
@@ -255,7 +256,7 @@ describe("Quote V2 authoritative pricing engine", () => {
     expect(price(100)).toMatchObject({ ok: false, code: "CUSTOMER_PRICE_BELOW_COST" });
   });
 
-  it("sums three explicit SmartPrivacy blind grid cells and adds $125 only once", () => {
+  it("sums three explicit SmartPrivacy blind grid cells at the grid rule", () => {
     const widths = [23, 48.125, 23];
     const context = selection(
       "smartprivacy_faux",
@@ -291,11 +292,10 @@ describe("Quote V2 authoritative pricing engine", () => {
       ok: true,
       componentMatchedWidths: [24, 54, 24],
       wholesaleUnitPrice: 256.41,
-      unitPrice: 381.41,
-      total: 381.41,
+      // List $777 across the three blinds x 0.30 x 2.5.
+      unitPrice: 582.75,
+      total: 582.75,
     });
-    if (!result.ok) return;
-    expect(result.unitPrice - result.wholesaleUnitPrice!).toBe(125);
   });
 
   it.skip("retires Polar pricing even when the manufacturer label is forged", () => {

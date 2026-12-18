@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
-const sources = ['src/lib/home-hero-slides.ts','src/components/PageSections.tsx','src/lib/site-data.ts','src/lib/commercial-mode-data.ts','src/lib/city-service-content.ts','src/lib/product-preview-data.ts','content/wordpress/published.json'];
+const sources = ['src/lib/home-hero-slides.ts','src/components/PageSections.tsx','src/lib/site-data.ts','src/lib/commercial-mode-data.ts','src/lib/city-service-content.ts','src/lib/product-preview-data.ts','src/lib/product-catalog.ts','content/wordpress/published.json'];
 const paths = new Set();
 for (const source of sources) {
  const text = await readFile(source, 'utf8');

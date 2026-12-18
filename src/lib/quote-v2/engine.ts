@@ -17,6 +17,7 @@ import { romanHardware } from "./norman-roman-hardware";
 import { woodComponents, woodValancePriceWidth } from "./norman-wood";
 import { citylightsComponents } from "./norman-citylights";
 import { ultimateFauxComponents } from "./norman-ultimate-faux";
+import instantQuotePolicy from "@/lib/instant-quote/805-pricing-policy.json";
 import { smartprivacyComponents } from "./norman-smartprivacy";
 import { honeycombHardware } from "./norman-honeycomb-hardware";
 import { verticalHoneycombHardware } from "./norman-honeycomb-vertical";
@@ -160,7 +161,15 @@ export type QuoteV2PriceRequest = {
 
 const CUSTOMER_PRICING_FAILURE_MESSAGE =
   "Pricing is currently unavailable for this selection. Please review the configuration or contact us for assistance.";
-const DEFAULT_SOURCE_COST_PLUS_MARGIN_PER_LINE = 125;
+/**
+ * Norman Ultimate faux wood and SmartPrivacy: grid x dealer factor x margin
+ * (Mike, 2026-12-16). The factor is the shared 805 pricing policy value. The
+ * quote screen has no margin control, so it uses the margin Mike and Jessica
+ * set on most quotes; the Quoter's instant-price route takes any allowed margin.
+ */
+export const NORMAN_BLIND_GRID_DEALER_FACTOR: number =
+  instantQuotePolicy.dealerFactors.norman.shadesAndBlinds;
+export const NORMAN_BLIND_GRID_SCREEN_MARGIN = 2.5;
 const SOURCE_COST_PLUS_PRODUCTS = new Set([
   "faux_wood",
   "smartprivacy_faux",
@@ -1204,69 +1213,69 @@ function dealerNetSourceBreakdown(priceInput: PriceInput): PriceResult {
 }
 
 /**
- * Internal retail policy for custom faux-wood lines. The customer price is
- * manufacturer wholesale plus one explicit margin per original quote line.
- * The margin is folded into the customer base amount so neither customer
- * payloads nor documents can expose an internal profit line.
+ * Owner rule (Mike, 2026-12-16): Norman Ultimate faux wood and SmartPrivacy sell
+ * from the grid like every other Norman blind — list x dealer factor x margin.
+ * Installation and shipping are added separately by the customer-charge policy.
+ * The whole per-window list (grid plus options) is multiplied and rounded half-up
+ * once, exactly as the 805 instant engine does, so both paths agree to the cent.
  */
-function sourceCostPlusRetail(
+function normanGridMarginCents(listAmount: number): number {
+  const scaled =
+    moneyCents(listAmount) *
+    Math.round(NORMAN_BLIND_GRID_DEALER_FACTOR * 1000) *
+    Math.round(NORMAN_BLIND_GRID_SCREEN_MARGIN * 1000);
+  return Math.floor((scaled + 500_000) / 1_000_000);
+}
+
+function normanGridMarginRetail(
   costResult: PriceBreakdown,
   requestedDiscountPercent = 0,
-  marginPerLine = DEFAULT_SOURCE_COST_PLUS_MARGIN_PER_LINE,
 ): PriceResult {
-  if (
-    costResult.wholesaleBase == null ||
-    costResult.wholesaleUnitPrice == null ||
-    costResult.wholesaleTotal == null ||
-    costResult.surchargeLines.some((line) => line.wholesaleAmount == null)
-  ) {
-    return costResult;
-  }
+  const product = getProduct(costResult.productId);
   const quantity = Math.max(1, costResult.quantity);
-  const normanLine = ["faux_wood", "smartprivacy_faux"].includes(costResult.productId);
-  const marginPerUnit = moneyFromCents(
-    (normanLine ? Math.floor : Math.round)(moneyCents(marginPerLine) / quantity),
-  );
+  const isOnce = (line: PriceLine) =>
+    !!product && findProductSurcharge(product, line.id)?.per === "once";
   const surchargeLines = costResult.surchargeLines.map((line) => ({
     ...line,
-    amount: line.wholesaleAmount!,
+    amount: moneyFromCents(normanGridMarginCents(line.amount)),
   }));
-  const onceWholesale = moneyFromCents(
-    moneyCents(costResult.wholesaleTotal) -
-      moneyCents(costResult.wholesaleUnitPrice) * quantity,
-  );
-  const base = sumMoney([costResult.wholesaleBase, marginPerUnit]);
-  const unitPrice = sumMoney([
-    costResult.wholesaleUnitPrice,
-    marginPerUnit,
-  ]);
-  // Match ordinary catalog discounts: merchandise only, rounded per unit;
-  // fixed/once charges and manufacturer cost retain their original values.
+  const perWindowOptionCents = surchargeLines
+    .filter((line) => !isOnce(line))
+    .reduce((sum, line) => sum + moneyCents(line.amount), 0);
+  const onceCents = surchargeLines
+    .filter(isOnce)
+    .reduce((sum, line) => sum + moneyCents(line.amount), 0);
+  // costResult.unitPrice is list less any list discount; restore the list.
+  const listUnit = sumMoney([costResult.unitPrice, costResult.discountAmount]);
+  const unitCents = normanGridMarginCents(listUnit);
   const discountPercent = Math.min(100, Math.max(0, Number(requestedDiscountPercent) || 0));
-  const discountAmount = moneyFromCents(Math.round(moneyCents(unitPrice) * discountPercent / 100));
-  const discountedUnitPrice = roundMoney(unitPrice - discountAmount);
-  const total = roundMoney(costResult.wholesaleTotal + marginPerLine - discountAmount * quantity);
-  if (discountedUnitPrice < costResult.wholesaleUnitPrice || total < costResult.wholesaleTotal) {
+  // Match ordinary catalog discounts: merchandise only, rounded per unit.
+  const discountCents = Math.round((unitCents * discountPercent) / 100);
+  const discountedUnitCents = unitCents - discountCents;
+  const totalCents = discountedUnitCents * quantity + onceCents;
+  if (
+    (costResult.wholesaleUnitPrice != null &&
+      discountedUnitCents < moneyCents(costResult.wholesaleUnitPrice)) ||
+    (costResult.wholesaleTotal != null &&
+      totalCents < moneyCents(costResult.wholesaleTotal))
+  ) {
     return { ok: false, code: "CUSTOMER_PRICE_BELOW_COST",
       error: "The requested discount would reduce the customer price below verified dealer cost.",
       warnings: costResult.warnings };
   }
   return {
     ...costResult,
-    base,
+    // The grid carries the rounding remainder so base + options = unit price.
+    base: moneyFromCents(unitCents - perWindowOptionCents),
     surchargeLines,
-    unitPrice: discountedUnitPrice,
+    unitPrice: moneyFromCents(discountedUnitCents),
     discountPercent,
-    discountAmount,
-    // Allocate the indivisible margin cents once so saved unit × quantity +
-    // once charges exactly equals the existing line selling-price policy.
-    onceTotal: normanLine ? sumMoney([onceWholesale, moneyFromCents(
-      moneyCents(marginPerLine) - moneyCents(marginPerUnit) * quantity,
-    )]) : onceWholesale,
-    total,
+    discountAmount: moneyFromCents(discountCents),
+    onceTotal: moneyFromCents(onceCents),
+    total: moneyFromCents(totalCents),
     warnings: [
       ...costResult.warnings,
-      "Draft customer retail uses the internal source-cost-plus policy for this line.",
+      "Draft customer retail uses the 805 Norman blind grid policy for this line.",
     ],
   };
 }
@@ -1929,7 +1938,7 @@ function priceQuoteV2SelectionFromCatalog(request: QuoteV2PriceRequest): QuoteV2
   const result =
     scheduledCostResult.ok &&
     SOURCE_COST_PLUS_PRODUCTS.has(selection.productId)
-      ? sourceCostPlusRetail(scheduledCostResult, authoritativePriceInput.discountPercent)
+      ? normanGridMarginRetail(scheduledCostResult, authoritativePriceInput.discountPercent)
       : scheduledCostResult;
   if (!result.ok) {
     return {

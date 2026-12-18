@@ -336,7 +336,7 @@ describe("authoritative sales quote V2 pricing save", () => {
     }
   });
 
-  it("persists Norman source-cost-plus retail as authoritative despite order-level freight", async () => {
+  it("persists Norman faux wood grid retail as authoritative despite order-level freight", async () => {
     const rows = validRows({
       designOptions: {
         catalog_product_id: "smartprivacy_faux",
@@ -376,7 +376,7 @@ describe("authoritative sales quote V2 pricing save", () => {
         snapshot_id: "88888888-8888-4888-8888-888888888888",
         new_revision: 8,
         quote_status: "priced",
-        quote_total: 225.38,
+        quote_total: 178.5,
         priced_design_count: 1,
         blocked_design_count: 0,
         product_cost_total: 61.38,
@@ -393,12 +393,13 @@ describe("authoritative sales quote V2 pricing save", () => {
     });
     expect(response).toMatchObject({
       priceStatus: "authoritative",
-      quoteTotal: 225.38,
+      // List $186 x 0.30 x 2.5 = $139.50, plus $39 install and shipping.
+      quoteTotal: 178.5,
       price: {
         ok: true,
         productId: "smartprivacy_faux",
-        unitPrice: 225.38,
-        total: 225.38,
+        unitPrice: 178.5,
+        total: 178.5,
       },
     });
     const saved = (
