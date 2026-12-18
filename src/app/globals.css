@@ -18817,3 +18817,12 @@ body.quote-lab-active .assistant-widget {
     border-bottom: 0;
   }
 }
+
+/* Home photo header: the menu icon sits level with the phone icon. Both
+   holders share a top edge, so the menu button takes the phone icon's height. */
+@media (max-width: 620px) {
+  body.home-page-active:not(.site-header-solid) .mobile-header-tools--left,
+  body.home-page-active:not(.site-header-solid) .mobile-header-tools--left .mobile-menu-toggle {
+    height: clamp(31px, 8vw, 38px);
+  }
+}
