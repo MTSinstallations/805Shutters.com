@@ -100,7 +100,6 @@ export function SiteHeader() {
             onClick={() => setMenuOpen(true)}
           >
             <HamburgerIcon />
-            <span className="mobile-menu-toggle__label">Menu</span>
           </button>
         </div>
         <div className="masthead-contact-left">
