@@ -13,7 +13,7 @@ import { AppointmentBooking } from "./booking/AppointmentBooking";
 import { GalleryContactLinks } from "./GalleryContactLinks";
 import { HomeHeroCarousel, type HomeHeroSlide } from "./HomeHeroCarousel";
 import { LazyVideo } from "./LazyVideo";
-import { MobileCollapse, ProductCategoryGrid, ProductCategoryTabs, ProductTypeExplorer } from "./ProductTypeExplorer";
+import { MobileCollapse, MobileShowroomNote, ProductCategoryGrid, ProductCategoryTabs, ProductTypeExplorer } from "./ProductTypeExplorer";
 import { productCategoryForPath } from "@/lib/product-catalog";
 import { SitePage, homeHeroImage, site } from "@/lib/site-data";
 import {
@@ -1421,6 +1421,7 @@ function HomePageSections({ page, commercialMode, editorial }: { page: SitePage;
   return (
     <>
       {!commercialMode && editorial}
+      {!commercialMode && <MobileShowroomNote />}
       {!commercialMode && <ProductCategoryGrid />}
       <section className="home-editorial">
         <div className="home-editorial-panel">

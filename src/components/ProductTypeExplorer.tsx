@@ -35,6 +35,19 @@ export function ProductCategoryTabs({ activeHref }: { activeHref: string }) {
   );
 }
 
+/** Mobile home: one short statement between the photo and the product cards. */
+export function MobileShowroomNote() {
+  return (
+    <section className="showroom-note" aria-labelledby="showroom-note-heading">
+      <h2 id="showroom-note-heading">Our showroom is your home.</h2>
+      <p>
+        We bring the samples to you, so you see every option in your own light. No storefront for us means lower
+        prices for you.
+      </p>
+    </section>
+  );
+}
+
 /** Pencil-sketch category cards for the mobile home page. */
 export function ProductCategoryGrid() {
   return (

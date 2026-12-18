@@ -3,6 +3,7 @@
    its mobile header and fixed call/book bar, so desktop layouts are unchanged. */
 
 .product-tabs,
+.showroom-note,
 .product-grid,
 .product-explorer,
 .mobile-menu-products {
@@ -259,6 +260,32 @@
     border: 1px dashed #5b5b58;
     background: transparent;
     color: #5b5b58;
+  }
+
+  /* ---- Home: showroom statement replaces the consultation block ---------- */
+  .wp-studio .wp-block-group.contact {
+    display: none;
+  }
+
+  .showroom-note {
+    display: block;
+    padding: 26px 14px 6px;
+    background: var(--paper);
+  }
+
+  .showroom-note h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  .showroom-note p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.5;
   }
 
   /* ---- Home: shop by product ------------------------------------------- */
